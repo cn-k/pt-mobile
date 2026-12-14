@@ -1,0 +1,134 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut as firebaseSignOut,
+  updateProfile,
+} from '@firebase/auth';
+import { useQueryClient } from '@tanstack/react-query';
+import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
+
+import { api, setTokenProvider } from './api';
+import { config } from './config';
+import { firebaseAuth } from './firebase';
+
+type AuthUser = { email: string };
+
+type AuthState = {
+  user: AuthUser | null;
+  loading: boolean;
+  signIn: (email: string, password: string) => Promise<void>;
+  signUp: (email: string, password: string, displayName: string) => Promise<void>;
+  signOut: () => Promise<void>;
+};
+
+const AuthContext = createContext<AuthState | null>(null);
+const DEV_EMAIL_KEY = 'dev-auth-email';
+/** Geliştirme modunda giriş yapan e-posta; token sağlayıcısı bunu okur. */
+let devEmail: string | null = null;
+
+/**
+ * İki mod: "firebase" gerçek Firebase girişi yapar; "dev" Firebase olmadan sadece e-postayla girer ve
+ * backend'e "dev:eposta" token'ı gönderir (backend'in de AUTH_MODE=dev olması gerekir).
+ */
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (config.authMode === 'dev') {
+      setTokenProvider(async () => (devEmail ? `dev:${devEmail}` : null));
+      AsyncStorage.getItem(DEV_EMAIL_KEY).then((email) => {
+        devEmail = email;
+        setUser(email ? { email } : null);
+        setLoading(false);
+      });
+      return;
+    }
+
+    const auth = firebaseAuth();
+    setTokenProvider(async () => (auth.currentUser ? auth.currentUser.getIdToken() : null));
+    return onAuthStateChanged(auth, (fbUser) => {
+      setUser(fbUser?.email ? { email: fbUser.email } : null);
+      setLoading(false);
+    });
+  }, []);
+
+  const state: AuthState = {
+    user,
+    loading,
+    async signIn(email, password) {
+      const normalized = email.trim().toLowerCase();
+      if (config.authMode === 'dev') {
+        await AsyncStorage.setItem(DEV_EMAIL_KEY, normalized);
+        devEmail = normalized;
+        setUser({ email: normalized });
+        return;
+      }
+      try {
+        await signInWithEmailAndPassword(firebaseAuth(), normalized, password);
+      } catch (e) {
+        throw new Error(firebaseMessage(e));
+      }
+    },
+    async signUp(email, password, displayName) {
+      const normalized = email.trim().toLowerCase();
+      if (config.authMode === 'dev') {
+        await AsyncStorage.setItem(DEV_EMAIL_KEY, normalized);
+        devEmail = normalized;
+      } else {
+        try {
+          const cred = await createUserWithEmailAndPassword(firebaseAuth(), normalized, password);
+          await updateProfile(cred.user, { displayName });
+        } catch (e) {
+          throw new Error(firebaseMessage(e));
+        }
+      }
+      // İsmi backend'e kaydet (kullanıcı ilk istekte otomatik oluşur).
+      await api('/api/me', { method: 'PATCH', body: { displayName } });
+      setUser({ email: normalized });
+    },
+    async signOut() {
+      if (config.authMode === 'dev') {
+        await AsyncStorage.removeItem(DEV_EMAIL_KEY);
+        devEmail = null;
+        setUser(null);
+      } else {
+        await firebaseSignOut(firebaseAuth());
+      }
+      queryClient.clear();
+    },
+  };
+
+  return <AuthContext.Provider value={state}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthState {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth, AuthProvider içinde kullanılmalı');
+  return ctx;
+}
+
+function firebaseMessage(e: unknown): string {
+  const code = (e as { code?: string })?.code ?? '';
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'E-posta veya şifre hatalı';
+    case 'auth/email-already-in-use':
+      return 'Bu e-posta ile zaten bir hesap var';
+    case 'auth/weak-password':
+      return 'Şifre en az 6 karakter olmalı';
+    case 'auth/invalid-email':
+      return 'Geçerli bir e-posta girin';
+    case 'auth/too-many-requests':
+      return 'Çok fazla deneme yapıldı, biraz sonra tekrar deneyin';
+    case 'auth/network-request-failed':
+      return 'İnternet bağlantısı yok';
+    default:
+      return 'Giriş yapılamadı, tekrar deneyin';
+  }
+}
