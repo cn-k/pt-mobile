@@ -18,6 +18,8 @@ export type Relationship = {
   createdAt: string;
   startedAt: string | null;
   endedAt: string | null;
+  /** Kullanılabilir paket hakkı; hiç paket yoksa null. */
+  creditsRemaining: number | null;
 };
 
 export type Invite = { code: string; link: string; expiresAt: string };
@@ -39,6 +41,54 @@ export type Session = {
   isSeriesRequest: boolean;
   relationshipId: string | null;
   workoutName: string | null;
+  creditState: CreditState;
+  /** Öğrenci şimdi iptal ederse hakkı yanar mı? */
+  lateCancelBurnsCredit: boolean;
+  canMarkAttendance: boolean;
+};
+
+export type CreditState = 'none' | 'reserved' | 'consumed' | 'burned';
+
+export type CreditPolicy = { cancelWindowHours: number; lateCancelBurns: boolean; noShowBurns: boolean };
+
+export type Package = {
+  id: string;
+  totalCredits: number;
+  adjustments: number;
+  reserved: number;
+  consumed: number;
+  burned: number;
+  remaining: number;
+  expiresOn: string | null;
+  expired: boolean;
+  status: 'active' | 'closed';
+  price: number | null;
+  note: string | null;
+  createdAt: string;
+  closedAt: string | null;
+};
+
+export type LedgerEntry = {
+  id: string;
+  packageId: string;
+  kind: 'reserve' | 'consume' | 'release' | 'burn' | 'adjust';
+  amount: number;
+  note: string | null;
+  sessionId: string | null;
+  sessionStartsAt: string | null;
+  createdAt: string;
+};
+
+export type CreditSummary = {
+  relationshipId: string;
+  myRole: 'trainer' | 'student';
+  policy: CreditPolicy;
+  remaining: number;
+  reserved: number;
+  uncoveredUpcoming: number;
+  uncoveredPast: number;
+  packages: Package[];
+  history: LedgerEntry[];
 };
 
 export type MeasureType = 'weight_reps' | 'reps' | 'time';
@@ -185,6 +235,8 @@ const keys = {
   me: ['me'] as const,
   relationships: ['relationships'] as const,
   sessions: ['sessions'] as const,
+  credits: ['credits'] as const,
+  policy: ['policy'] as const,
 };
 
 export function useMe() {
@@ -260,7 +312,7 @@ export function useRespondRelationship() {
 }
 
 export function useEndRelationship() {
-  return useInvalidating((id: string) => api<Relationship>(`/api/relationships/${id}/end`, { method: 'POST' }), [keys.relationships, keys.sessions]);
+  return useInvalidating((id: string) => api<Relationship>(`/api/relationships/${id}/end`, { method: 'POST' }), [keys.relationships, keys.sessions, keys.credits]);
 }
 
 export function useCreateSession() {
@@ -271,7 +323,7 @@ export function useRespondSession() {
   return useInvalidating(
     (vars: { id: string; accept: boolean }) =>
       api<Session[]>(`/api/sessions/${vars.id}/respond`, { method: 'POST', body: { accept: vars.accept } }),
-    [keys.sessions],
+    [keys.sessions, keys.credits, keys.relationships],
   );
 }
 
@@ -279,8 +331,73 @@ export function useCancelSession() {
   return useInvalidating(
     (vars: { id: string; scope: 'this' | 'following'; reason?: string }) =>
       api<Session[]>(`/api/sessions/${vars.id}/cancel`, { method: 'POST', body: { scope: vars.scope, reason: vars.reason } }),
-    [keys.sessions],
+    [keys.sessions, keys.credits, keys.relationships],
   );
+}
+
+export function useAttendance() {
+  return useInvalidating(
+    (vars: { id: string; attended: boolean }) =>
+      api<Session>(`/api/sessions/${vars.id}/attendance`, { method: 'POST', body: { attended: vars.attended } }),
+    [keys.sessions, keys.credits, keys.relationships],
+  );
+}
+
+// ---- Paketler ve haklar ----
+
+export function useCredits(relationshipId: string) {
+  return useQuery({
+    queryKey: [...keys.credits, relationshipId],
+    queryFn: () => api<CreditSummary>(`/api/relationships/${relationshipId}/credits`),
+  });
+}
+
+/** Paket işlemleri güncel özeti döndürür; önbelleğe yazılır, ders ve bağlantı listeleri tazelenir. */
+function useCreditMutation<TVars>(relationshipId: string, fn: (vars: TVars) => Promise<CreditSummary>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (data) => {
+      qc.setQueryData([...keys.credits, relationshipId], data);
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: keys.sessions }),
+        qc.invalidateQueries({ queryKey: keys.relationships }),
+      ]);
+    },
+  });
+}
+
+export function useCreatePackage(relationshipId: string) {
+  return useCreditMutation(relationshipId, (body: { credits: number; expiresOn?: string; price?: number; note?: string }) =>
+    api<CreditSummary>(`/api/relationships/${relationshipId}/packages`, { method: 'POST', body }),
+  );
+}
+
+export function useAdjustPackage(relationshipId: string) {
+  return useCreditMutation(relationshipId, (vars: { packageId: string; amount: number; note?: string }) =>
+    api<CreditSummary>(`/api/packages/${vars.packageId}/adjust`, { method: 'POST', body: { amount: vars.amount, note: vars.note } }),
+  );
+}
+
+export function useClosePackage(relationshipId: string) {
+  return useCreditMutation(relationshipId, (packageId: string) =>
+    api<CreditSummary>(`/api/packages/${packageId}/close`, { method: 'POST', body: {} }),
+  );
+}
+
+export function usePolicy() {
+  return useQuery({ queryKey: keys.policy, queryFn: () => api<CreditPolicy>('/api/me/policy') });
+}
+
+export function useUpdatePolicy() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Partial<CreditPolicy>) => api<CreditPolicy>('/api/me/policy', { method: 'PUT', body }),
+    onSuccess: (data) => {
+      qc.setQueryData(keys.policy, data);
+      return qc.invalidateQueries({ queryKey: keys.credits });
+    },
+  });
 }
 
 // ---- Programlar ve antrenman ----

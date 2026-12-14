@@ -40,6 +40,7 @@ function RootNavigator() {
           <Stack.Screen name="session/[id]" options={{ title: 'Ders' }} />
           <Stack.Screen name="invite/[code]" options={{ title: 'Davet' }} />
           <Stack.Screen name="program/[id]" options={{ title: 'Program' }} />
+          <Stack.Screen name="relationship/[id]" options={{ title: 'Paketler' }} />
           <Stack.Screen name="session/workout/[id]" options={{ title: 'Antrenman' }} />
         </Stack.Protected>
         <Stack.Protected guard={!user}>

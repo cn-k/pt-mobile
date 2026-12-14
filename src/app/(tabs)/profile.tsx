@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { Switch, View } from 'react-native';
 
-import { Button, Card, ErrorText, Field, Loading, Screen, Txt } from '@/components/ui';
-import { useMe, useUpdateMe } from '@/lib/api';
+import { Button, Card, Chip, ErrorText, Field, Loading, Row, Screen, Txt, Wrap } from '@/components/ui';
+import { type CreditPolicy, useMe, usePolicy, useUpdateMe, useUpdatePolicy } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { config } from '@/lib/config';
 
@@ -33,6 +34,8 @@ export default function ProfileScreen() {
         </Card>
       ) : null}
 
+      <PolicyCard />
+
       <Card>
         <Txt muted size={13}>
           Sunucu: {config.apiUrl}
@@ -44,5 +47,52 @@ export default function ProfileScreen() {
 
       <Button variant="danger" title="Çıkış yap" onPress={() => signOut()} />
     </Screen>
+  );
+}
+
+const WINDOW_OPTIONS = [0, 6, 12, 24, 48];
+
+/** Hoca ayarı: öğrenci iptali ve gelmemede hak ne olur? */
+function PolicyCard() {
+  const policy = usePolicy();
+  const update = useUpdatePolicy();
+  const p = policy.data;
+  if (!p) return <ErrorText error={policy.error} />;
+
+  function set(change: Partial<CreditPolicy>) {
+    update.mutate(change);
+  }
+
+  return (
+    <Card>
+      <Txt bold>İptal ve gelmeme kuralları</Txt>
+      <Txt muted size={13}>
+        Hoca olarak öğrencilerinize uygulanır. Öğrenci derse bu süreden daha az kala iptal ederse geç iptal sayılır.
+      </Txt>
+      <Txt size={13}>Ücretsiz iptal süresi (dersten önce)</Txt>
+      <Wrap>
+        {WINDOW_OPTIONS.map((h) => (
+          <Chip
+            key={h}
+            label={h === 0 ? 'Süre yok' : `${h} saat`}
+            selected={p.cancelWindowHours === h}
+            onPress={() => set({ cancelWindowHours: h })}
+          />
+        ))}
+      </Wrap>
+      <Row>
+        <View style={{ flex: 1 }}>
+          <Txt>Geç iptalde hak yansın</Txt>
+        </View>
+        <Switch value={p.lateCancelBurns} onValueChange={(v) => set({ lateCancelBurns: v })} />
+      </Row>
+      <Row>
+        <View style={{ flex: 1 }}>
+          <Txt>Gelmeyen öğrencinin hakkı yansın</Txt>
+        </View>
+        <Switch value={p.noShowBurns} onValueChange={(v) => set({ noShowBurns: v })} />
+      </Row>
+      <ErrorText error={update.error} />
+    </Card>
   );
 }

@@ -203,7 +203,20 @@ function ActiveItem({ r }: { r: Relationship }) {
   const person = other(r);
   return (
     <Card>
-      <Txt bold>{person.displayName}</Txt>
+      <Row>
+        <Txt bold style={{ flex: 1 }}>
+          {person.displayName}
+        </Txt>
+        <Txt muted size={13}>
+          {r.creditsRemaining === null ? 'Paket yok' : `Kalan hak: ${r.creditsRemaining}`}
+        </Txt>
+      </Row>
+      <Button
+        small
+        variant="secondary"
+        title="Paketler"
+        onPress={() => router.push({ pathname: '/relationship/[id]', params: { id: r.id } })}
+      />
       <Row>
         <View style={{ flex: 1 }}>
           <Button
@@ -221,7 +234,7 @@ function ActiveItem({ r }: { r: Relationship }) {
             onPress={() =>
               Alert.alert(
                 'Bağlantıyı bitir',
-                `${person.displayName} ile bağlantınız bitecek. Gelecekteki dersler iptal olur, geçmiş dersler takviminizde kalır.`,
+                `${person.displayName} ile bağlantınız bitecek. Gelecekteki dersler iptal olur ve hakları pakete iade edilir, geçmiş dersler takviminizde kalır.`,
                 [
                   { text: 'Vazgeç', style: 'cancel' },
                   {

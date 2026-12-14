@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { counterpartName } from '@/components/session-row';
-import { Button, Card, ErrorText, Field, Loading, Row, Screen, StatusBadge, Txt } from '@/components/ui';
+import { Button, Card, ErrorText, Field, Loading, Row, Screen, StatusBadge, Txt, useColors } from '@/components/ui';
 import { WorkoutSection } from '@/components/workout-section';
-import { errorMessage, useCancelSession, useRespondSession, useSession } from '@/lib/api';
+import { errorMessage, useAttendance, useCancelSession, useRespondSession, useSession } from '@/lib/api';
+import { CREDIT_LABELS } from '@/lib/credits';
 import { formatDayLong, formatTime } from '@/lib/dates';
 
 const LOCATION_LABELS = { gym: 'Salon', online: 'Online', other: 'Diğer' } as const;
@@ -15,7 +16,9 @@ export default function SessionDetailScreen() {
   const session = useSession(id);
   const respond = useRespondSession();
   const cancel = useCancelSession();
+  const attendance = useAttendance();
   const [reason, setReason] = useState('');
+  const colors = useColors();
 
   if (session.isLoading) return <Loading />;
   if (session.error || !session.data) {
@@ -32,9 +35,10 @@ export default function SessionDetailScreen() {
   function confirmCancel(scope: 'this' | 'following') {
     Alert.alert(
       scope === 'this' ? 'Dersi iptal et' : 'Bu ve sonraki dersleri iptal et',
-      scope === 'this'
+      (scope === 'this'
         ? 'Sadece bu ders iptal edilecek.'
-        : 'Bu ders ve serideki sonraki tüm dersler iptal edilecek, tekrar burada sona erecek.',
+        : 'Bu ders ve serideki sonraki tüm dersler iptal edilecek, tekrar burada sona erecek.') +
+        (s.lateCancelBurnsCredit ? '\n\nGeç iptal: hocanızın kuralı gereği bu dersin hakkı yanacak.' : ''),
       [
         { text: 'Vazgeç', style: 'cancel' },
         {
@@ -67,6 +71,17 @@ export default function SessionDetailScreen() {
           {s.location.text ? ` · ${s.location.text}` : ''}
         </Txt>
         {s.seriesId ? <Txt muted>Her hafta tekrarlayan dersin parçası</Txt> : null}
+        {s.status === 'scheduled' || s.status === 'completed' || s.status === 'no_show' || s.creditState !== 'none' ? (
+          <Txt muted>{CREDIT_LABELS[s.creditState]}</Txt>
+        ) : null}
+        {s.relationshipId ? (
+          <Button
+            small
+            variant="secondary"
+            title="Paket ve kalan haklar"
+            onPress={() => router.push({ pathname: '/relationship/[id]', params: { id: s.relationshipId! } })}
+          />
+        ) : null}
         {s.status === 'requested' && s.requestedByMe ? <Txt muted>Karşı tarafın onayı bekleniyor.</Txt> : null}
       </Card>
 
@@ -100,9 +115,49 @@ export default function SessionDetailScreen() {
         </Card>
       ) : null}
 
+      {s.canMarkAttendance ? (
+        <Card>
+          <Txt bold>Yoklama</Txt>
+          <Txt muted size={13}>
+            {s.status === 'no_show'
+              ? 'Öğrenci gelmedi olarak işaretlendi. Yanlışsa düzeltebilirsiniz.'
+              : 'Ders bitince otomatik "tamamlandı" olur. Öğrenci gelmediyse işaretleyin.'}
+          </Txt>
+          <ErrorText error={attendance.error} />
+          <Row>
+            {s.status !== 'completed' ? (
+              <View style={{ flex: 1 }}>
+                <Button
+                  small
+                  title="Geldi"
+                  loading={attendance.isPending && attendance.variables?.attended}
+                  onPress={() => attendance.mutate({ id: s.id, attended: true })}
+                />
+              </View>
+            ) : null}
+            {s.status !== 'no_show' ? (
+              <View style={{ flex: 1 }}>
+                <Button
+                  small
+                  variant="secondary"
+                  title="Gelmedi"
+                  loading={attendance.isPending && attendance.variables?.attended === false}
+                  onPress={() => attendance.mutate({ id: s.id, attended: false })}
+                />
+              </View>
+            ) : null}
+          </Row>
+        </Card>
+      ) : null}
+
       {cancellable ? (
         <Card>
           <Txt bold>İptal</Txt>
+          {s.lateCancelBurnsCredit ? (
+            <Txt size={13} color={colors.warning}>
+              Hocanızın iptal süresi geçti. Şimdi iptal ederseniz bu dersin hakkı yanar.
+            </Txt>
+          ) : null}
           <Field label="Neden (isteğe bağlı)" value={reason} onChangeText={setReason} placeholder="Örn. hastayım" />
           <Button variant="secondary" title="Bu dersi iptal et" loading={cancel.isPending} onPress={() => confirmCancel('this')} />
           {s.seriesId ? (
