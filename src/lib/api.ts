@@ -38,7 +38,85 @@ export type Session = {
   canRespond: boolean;
   isSeriesRequest: boolean;
   relationshipId: string | null;
+  workoutName: string | null;
 };
+
+export type MeasureType = 'weight_reps' | 'reps' | 'time';
+
+export type Exercise = {
+  id: string;
+  name: string;
+  muscleGroup: string | null;
+  measureType: MeasureType;
+  custom: boolean;
+};
+
+export type ProgramSummary = {
+  id: string;
+  name: string;
+  days: { id: string; name: string; exerciseCount: number }[];
+  updatedAt: string;
+};
+
+export type ProgramExercise = {
+  id: string;
+  exercise: Exercise;
+  position: number;
+  sets: number;
+  targetReps: number | null;
+  targetWeightKg: number | null;
+  targetSeconds: number | null;
+  notes: string | null;
+};
+
+export type Program = {
+  id: string;
+  name: string;
+  notes: string | null;
+  days: { id: string; name: string; position: number; exercises: ProgramExercise[] }[];
+  updatedAt: string;
+};
+
+export type ProgramInput = {
+  name: string;
+  notes?: string;
+  days: {
+    name: string;
+    exercises: {
+      exerciseId: string;
+      sets: number;
+      targetReps?: number;
+      targetWeightKg?: number;
+      targetSeconds?: number;
+      notes?: string;
+    }[];
+  }[];
+};
+
+export type LoggedSet = {
+  setIndex: number;
+  weightKg: number | null;
+  reps: number | null;
+  seconds: number | null;
+  loggedAt: string;
+};
+
+export type WorkoutExercise = Omit<ProgramExercise, 'position'> & {
+  position: number;
+  loggedSets: LoggedSet[];
+  previous: { sessionStartsAt: string; sets: LoggedSet[] } | null;
+};
+
+export type Workout = {
+  id: string;
+  sessionId: string;
+  name: string;
+  canEditPlan: boolean;
+  canLog: boolean;
+  exercises: WorkoutExercise[];
+};
+
+export type WorkoutEnvelope = { workout: Workout | null };
 
 export type CreateSessionBody = {
   relationshipId: string;
@@ -101,6 +179,9 @@ export function errorMessage(e: unknown): string {
 // ---- Sorgular ----
 
 const keys = {
+  exercises: ['exercises'] as const,
+  programs: ['programs'] as const,
+  workout: ['workout'] as const,
   me: ['me'] as const,
   relationships: ['relationships'] as const,
   sessions: ['sessions'] as const,
@@ -199,5 +280,93 @@ export function useCancelSession() {
     (vars: { id: string; scope: 'this' | 'following'; reason?: string }) =>
       api<Session[]>(`/api/sessions/${vars.id}/cancel`, { method: 'POST', body: { scope: vars.scope, reason: vars.reason } }),
     [keys.sessions],
+  );
+}
+
+// ---- Programlar ve antrenman ----
+
+export function useExercises() {
+  return useQuery({ queryKey: keys.exercises, queryFn: () => api<Exercise[]>('/api/exercises'), staleTime: 5 * 60_000 });
+}
+
+export function useCreateExercise() {
+  return useInvalidating(
+    (body: { name: string; muscleGroup?: string; measureType: MeasureType }) =>
+      api<Exercise>('/api/exercises', { method: 'POST', body }),
+    [keys.exercises],
+  );
+}
+
+export function usePrograms() {
+  return useQuery({ queryKey: keys.programs, queryFn: () => api<ProgramSummary[]>('/api/programs') });
+}
+
+export function useProgram(id: string | null) {
+  return useQuery({
+    queryKey: [...keys.programs, 'one', id],
+    queryFn: () => api<Program>(`/api/programs/${id}`),
+    enabled: !!id,
+  });
+}
+
+export function useSaveProgram() {
+  return useInvalidating(
+    (vars: { id: string | null; body: ProgramInput }) =>
+      vars.id
+        ? api<Program>(`/api/programs/${vars.id}`, { method: 'PUT', body: vars.body })
+        : api<Program>('/api/programs', { method: 'POST', body: vars.body }),
+    [keys.programs],
+  );
+}
+
+export function useArchiveProgram() {
+  return useInvalidating((id: string) => api<null>(`/api/programs/${id}`, { method: 'DELETE' }), [keys.programs]);
+}
+
+export function useWorkout(sessionId: string) {
+  return useQuery({
+    queryKey: [...keys.workout, sessionId],
+    queryFn: () => api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout`),
+  });
+}
+
+/** Antrenman değişikliklerinde sunucunun döndürdüğü güncel antrenmanı önbelleğe yazar. */
+function useWorkoutMutation<TVars>(sessionId: string, fn: (vars: TVars) => Promise<WorkoutEnvelope>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (data) => {
+      qc.setQueryData([...keys.workout, sessionId], data);
+      return qc.invalidateQueries({ queryKey: keys.sessions });
+    },
+  });
+}
+
+export function useAttachWorkout(sessionId: string) {
+  return useWorkoutMutation(sessionId, (programDayId: string) =>
+    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout`, { method: 'PUT', body: { programDayId } }),
+  );
+}
+
+export function useDetachWorkout(sessionId: string) {
+  return useWorkoutMutation(sessionId, () => api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout`, { method: 'DELETE' }));
+}
+
+export function useLogSet(sessionId: string) {
+  return useWorkoutMutation(
+    sessionId,
+    (vars: { exerciseId: string; setIndex: number; weightKg?: number; reps?: number; seconds?: number }) =>
+      api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/exercises/${vars.exerciseId}/sets/${vars.setIndex}`, {
+        method: 'PUT',
+        body: { weightKg: vars.weightKg, reps: vars.reps, seconds: vars.seconds },
+      }),
+  );
+}
+
+export function useDeleteSet(sessionId: string) {
+  return useWorkoutMutation(sessionId, (vars: { exerciseId: string; setIndex: number }) =>
+    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/exercises/${vars.exerciseId}/sets/${vars.setIndex}`, {
+      method: 'DELETE',
+    }),
   );
 }

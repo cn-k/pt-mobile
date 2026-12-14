@@ -4,6 +4,7 @@ import { Alert, View } from 'react-native';
 
 import { counterpartName } from '@/components/session-row';
 import { Button, Card, ErrorText, Field, Loading, Row, Screen, StatusBadge, Txt } from '@/components/ui';
+import { WorkoutSection } from '@/components/workout-section';
 import { errorMessage, useCancelSession, useRespondSession, useSession } from '@/lib/api';
 import { formatDayLong, formatTime } from '@/lib/dates';
 
@@ -68,6 +69,8 @@ export default function SessionDetailScreen() {
         {s.seriesId ? <Txt muted>Her hafta tekrarlayan dersin parçası</Txt> : null}
         {s.status === 'requested' && s.requestedByMe ? <Txt muted>Karşı tarafın onayı bekleniyor.</Txt> : null}
       </Card>
+
+      <WorkoutSection session={s} />
 
       {s.canRespond ? (
         <Card>

@@ -38,6 +38,11 @@ export function SessionRow({ session }: { session: Session }) {
           {session.seriesId ? ' · Her hafta' : ''}
           {session.location.text ? ` · ${session.location.text}` : session.location.type === 'online' ? ' · Online' : ''}
         </Txt>
+        {session.workoutName ? (
+          <Txt size={13} color={c.primary}>
+            {session.workoutName}
+          </Txt>
+        ) : null}
         <StatusBadge status={session.status} />
       </View>
     </Pressable>
