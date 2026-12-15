@@ -5,7 +5,8 @@ import { config } from './config';
 // ---- Backend'in döndürdüğü tipler ----
 
 export type UserRef = { id: string; displayName: string };
-export type Me = { id: string; email: string | null; displayName: string };
+/** `isTrainer`: hoca ekranlarını görme tercihi (kayıtta sorulur, Profil'den değişir). Yetki değildir. */
+export type Me = { id: string; email: string | null; displayName: string; isTrainer: boolean };
 
 export type Relationship = {
   id: string;
@@ -247,6 +248,22 @@ export function useRelationships() {
   return useQuery({ queryKey: keys.relationships, queryFn: () => api<Relationship[]>('/api/relationships') });
 }
 
+/** En az bir bağlantısında (reddedilenler hariç) hoca mı? Yüklenirken `false` döner. */
+export function useHasTrainerRelationship() {
+  const rels = useRelationships();
+  return rels.data?.some((r) => r.myRole === 'trainer' && r.status !== 'rejected') ?? false;
+}
+
+/**
+ * Hoca ekranları (Programlar sekmesi, iptal ve gelmeme kuralı) kimlere görünür: hoca özelliğini açanlara
+ * ve en az bir bağlantısında hoca olanlara. Rol yetkisi yine ilişkiden belirlenir, bu sadece görünürlüktür.
+ */
+export function useIsTrainer() {
+  const me = useMe();
+  const hasTrainerRelationship = useHasTrainerRelationship();
+  return (me.data?.isTrainer ?? false) || hasTrainerRelationship;
+}
+
 export function useSessions(from: Date, to: Date) {
   const q = `from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`;
   return useQuery({
@@ -284,7 +301,10 @@ function useInvalidating<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>, 
 }
 
 export function useUpdateMe() {
-  return useInvalidating((displayName: string) => api<Me>('/api/me', { method: 'PATCH', body: { displayName } }), [keys.me, keys.relationships, keys.sessions]);
+  return useInvalidating(
+    (change: { displayName?: string; isTrainer?: boolean }) => api<Me>('/api/me', { method: 'PATCH', body: change }),
+    [keys.me, keys.relationships, keys.sessions],
+  );
 }
 
 export function useCreateInvite() {

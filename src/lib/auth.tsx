@@ -19,7 +19,7 @@ type AuthState = {
   user: AuthUser | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, displayName: string) => Promise<void>;
+  signUp: (email: string, password: string, displayName: string, isTrainer: boolean) => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -73,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error(firebaseMessage(e));
       }
     },
-    async signUp(email, password, displayName) {
+    async signUp(email, password, displayName, isTrainer) {
       const normalized = email.trim().toLowerCase();
       if (config.authMode === 'dev') {
         await AsyncStorage.setItem(DEV_EMAIL_KEY, normalized);
@@ -86,8 +86,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           throw new Error(firebaseMessage(e));
         }
       }
-      // İsmi backend'e kaydet (kullanıcı ilk istekte otomatik oluşur).
-      await api('/api/me', { method: 'PATCH', body: { displayName } });
+      // İsmi ve hoca tercihini backend'e kaydet (kullanıcı ilk istekte otomatik oluşur).
+      await api('/api/me', { method: 'PATCH', body: { displayName, isTrainer } });
       setUser({ email: normalized });
     },
     async signOut() {

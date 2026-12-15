@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 
-import { Button, Card, ErrorText, Field, Screen, Txt } from '@/components/ui';
+import { Button, Card, Chip, ErrorText, Field, Screen, Txt, Wrap } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { config } from '@/lib/config';
 
@@ -11,6 +11,7 @@ export default function SignInScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
+  const [isTrainer, setIsTrainer] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const isDev = config.authMode === 'dev';
@@ -23,7 +24,7 @@ export default function SignInScreen() {
     setBusy(true);
     try {
       if (mode === 'signIn') await signIn(email, password);
-      else await signUp(email, password, name.trim());
+      else await signUp(email, password, name.trim(), isTrainer);
     } catch (e) {
       setError(e);
     } finally {
@@ -64,6 +65,18 @@ export default function SignInScreen() {
               secureTextEntry
               textContentType={mode === 'signUp' ? 'newPassword' : 'password'}
             />
+          ) : null}
+          {mode === 'signUp' ? (
+            <>
+              <Txt>Hoca mısın?</Txt>
+              <Wrap>
+                <Chip label="Hayır, ders alıyorum" selected={!isTrainer} onPress={() => setIsTrainer(false)} />
+                <Chip label="Evet, hocayım" selected={isTrainer} onPress={() => setIsTrainer(true)} />
+              </Wrap>
+              <Txt muted size={13}>
+                Hocalar program yazar, öğrenci davet eder ve paket ekler. Bunu Profil ekranından sonradan değiştirebilirsin.
+              </Txt>
+            </>
           ) : null}
           <ErrorText error={error} />
           <Button title={mode === 'signIn' ? 'Giriş yap' : 'Hesap oluştur'} onPress={submit} loading={busy} />

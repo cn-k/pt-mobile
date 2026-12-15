@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
 import { Button, Card, Chip, ErrorText, Field, Loading, Row, Screen, Txt, Wrap } from '@/components/ui';
-import { type CreditPolicy, useMe, usePolicy, useUpdateMe, useUpdatePolicy } from '@/lib/api';
+import { type CreditPolicy, useHasTrainerRelationship, useIsTrainer, useMe, usePolicy, useUpdateMe, useUpdatePolicy } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { config } from '@/lib/config';
 
@@ -10,6 +10,7 @@ export default function ProfileScreen() {
   const me = useMe();
   const update = useUpdateMe();
   const { signOut } = useAuth();
+  const isTrainer = useIsTrainer();
   // Kullanıcı düzenlemeye başlayana kadar sunucudaki isim gösterilir.
   const [draft, setDraft] = useState<string | null>(null);
   const name = draft ?? me.data?.displayName ?? '';
@@ -29,12 +30,13 @@ export default function ProfileScreen() {
             title={update.isSuccess && draft === null ? 'Kaydedildi' : 'Kaydet'}
             disabled={!name.trim() || name.trim() === me.data.displayName}
             loading={update.isPending}
-            onPress={() => update.mutate(name.trim(), { onSuccess: () => setDraft(null) })}
+            onPress={() => update.mutate({ displayName: name.trim() }, { onSuccess: () => setDraft(null) })}
           />
         </Card>
       ) : null}
 
-      <PolicyCard />
+      {me.data ? <TrainerCard isTrainer={me.data.isTrainer} /> : null}
+      {isTrainer ? <PolicyCard /> : null}
 
       <Card>
         <Txt muted size={13}>
@@ -47,6 +49,32 @@ export default function ProfileScreen() {
 
       <Button variant="danger" title="Çıkış yap" onPress={() => signOut()} />
     </Screen>
+  );
+}
+
+/** Hoca özelliği: hoca ekranlarını açar. Öğrencisi olan için ekranlar her durumda açık kalır. */
+function TrainerCard({ isTrainer }: { isTrainer: boolean }) {
+  const update = useUpdateMe();
+  const hasTrainerRelationship = useHasTrainerRelationship();
+  return (
+    <Card>
+      <Row>
+        <View style={{ flex: 1 }}>
+          <Txt>Hoca olarak kullanıyorum</Txt>
+        </View>
+        <Switch
+          value={isTrainer}
+          disabled={update.isPending}
+          onValueChange={(v) => update.mutate({ isTrainer: v })}
+        />
+      </Row>
+      <Txt muted size={13}>
+        {hasTrainerRelationship
+          ? 'Öğrencileriniz olduğu için Programlar ve iptal kuralları her durumda açık kalır.'
+          : 'Açıkken Programlar sekmesi ve iptal kuralları görünür.'}
+      </Txt>
+      <ErrorText error={update.error} />
+    </Card>
   );
 }
 
