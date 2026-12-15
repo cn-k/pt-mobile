@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 
 import { Button, Card, ErrorText, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
 import { errorMessage, type LoggedSet, useDeleteSet, useLogSet, useWorkout, type WorkoutExercise } from '@/lib/api';
@@ -16,7 +16,7 @@ export default function WorkoutScreen() {
   const w = workout.data?.workout;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <>
       <Screen withTopInset={false} refreshing={workout.isRefetching} onRefresh={() => workout.refetch()}>
         <ErrorText error={workout.error} />
         {!w && !workout.error ? <Txt muted>Bu derse henüz antrenman eklenmemiş.</Txt> : null}
@@ -38,7 +38,7 @@ export default function WorkoutScreen() {
           </>
         ) : null}
       </Screen>
-    </KeyboardAvoidingView>
+    </>
   );
 }
 

@@ -79,6 +79,10 @@ export function Screen({
         gap: 12,
       }}
       keyboardShouldPersistTaps="handled"
+      // Yığın ekranlarında iOS başlık çubuğu yarı saydamdır; içeriğin başlık altında kalmaması için
+      // sistem, başlık yüksekliği kadar boşluğu kendisi ekler. Sekme ekranlarında boşluğu biz veriyoruz.
+      contentInsetAdjustmentBehavior={withTopInset ? 'never' : 'automatic'}
+      automaticallyAdjustKeyboardInsets={!withTopInset}
       refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}>
       {title ? (
         <View style={styles.titleRow}>

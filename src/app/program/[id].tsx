@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { ExercisePicker } from '@/components/exercise-picker';
 import { Button, Card, ErrorText, Field, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
@@ -118,7 +118,7 @@ function ProgramEditor({ programId, initial }: { programId: string | null; initi
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <>
       <Stack.Screen options={{ title: programId ? 'Programı düzenle' : 'Yeni program' }} />
       <Screen withTopInset={false}>
         <Card>
@@ -230,7 +230,7 @@ function ProgramEditor({ programId, initial }: { programId: string | null; initi
           }));
         }}
       />
-    </KeyboardAvoidingView>
+    </>
   );
 }
 
