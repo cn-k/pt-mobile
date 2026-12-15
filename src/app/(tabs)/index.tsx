@@ -1,21 +1,24 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { counterpartName, SessionRow } from '@/components/session-row';
 import { Button, Card, ErrorText, Loading, Row, Screen, SectionTitle, Txt, useColors } from '@/components/ui';
 import { errorMessage, type Session, usePendingSessions, useRespondSession, useSessions } from '@/lib/api';
-import { addDays, formatDayLong, formatTime, formatWeekRange, isSameDay, startOfWeek } from '@/lib/dates';
+import { addDays, dayShortName, formatDayLong, formatTime, formatWeekRange, isSameDay, startOfDay, startOfWeek } from '@/lib/dates';
 
 export default function CalendarScreen() {
-  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
+  const [selectedDay, setSelectedDay] = useState(() => startOfDay(new Date()));
+  const weekStart = startOfWeek(selectedDay);
   const weekEnd = addDays(weekStart, 7);
   const week = useSessions(weekStart, weekEnd);
   const pending = usePendingSessions();
   const c = useColors();
 
-  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
-  const isThisWeek = isSameDay(weekStart, startOfWeek(new Date()));
+  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const today = startOfDay(new Date());
+  const isToday = isSameDay(selectedDay, today);
+  const dayItems = (week.data ?? []).filter((s) => isSameDay(new Date(s.startsAt), selectedDay));
 
   return (
     <Screen
@@ -29,39 +32,106 @@ export default function CalendarScreen() {
       <PendingRequests sessions={pending.data ?? []} />
 
       <Row style={{ justifyContent: 'space-between' }}>
-        <Button small variant="secondary" title="‹ Önceki" onPress={() => setWeekStart(addDays(weekStart, -7))} />
+        <Button small variant="secondary" title="‹" onPress={() => setSelectedDay(addDays(selectedDay, -7))} />
         <Txt bold>{formatWeekRange(weekStart)}</Txt>
-        <Button small variant="secondary" title="Sonraki ›" onPress={() => setWeekStart(addDays(weekStart, 7))} />
+        <Button small variant="secondary" title="›" onPress={() => setSelectedDay(addDays(selectedDay, 7))} />
       </Row>
-      {!isThisWeek ? (
-        <Button small variant="secondary" title="Bu haftaya dön" onPress={() => setWeekStart(startOfWeek(new Date()))} />
-      ) : null}
+
+      <DayStrip days={days} selected={selectedDay} sessions={week.data ?? []} onSelect={setSelectedDay} />
 
       {week.isLoading ? <Loading /> : null}
       {week.error ? <ErrorText error={week.error} /> : null}
 
-      {week.data
-        ? days.map((day) => {
-            const items = week.data.filter((s) => isSameDay(new Date(s.startsAt), day));
-            const today = isSameDay(day, new Date());
-            return (
-              <Card key={day.toISOString()}>
-                <Txt bold color={today ? c.primary : undefined}>
-                  {formatDayLong(day)}
-                  {today ? ' · Bugün' : ''}
+      {week.data ? (
+        <Card>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <Txt bold color={isToday ? c.primary : undefined}>
+              {formatDayLong(selectedDay)}
+              {isToday ? ' · Bugün' : ''}
+            </Txt>
+            {!isToday ? (
+              <Pressable onPress={() => setSelectedDay(today)} hitSlop={8}>
+                <Txt size={14} color={c.primary}>
+                  Bugün
                 </Txt>
-                {items.length === 0 ? (
-                  <Txt muted size={13}>
-                    Ders yok
-                  </Txt>
-                ) : (
-                  items.map((s) => <SessionRow key={s.id} session={s} />)
-                )}
-              </Card>
-            );
-          })
-        : null}
+              </Pressable>
+            ) : null}
+          </Row>
+          {dayItems.length === 0 ? (
+            <Txt muted size={13} style={{ marginTop: 6 }}>
+              Ders yok
+            </Txt>
+          ) : (
+            dayItems.map((s) => <SessionRow key={s.id} session={s} />)
+          )}
+        </Card>
+      ) : null}
     </Screen>
+  );
+}
+
+/** Haftanın günleri yan yana; her günün altında o günün ders sayısı kadar nokta (en çok 3). */
+function DayStrip({
+  days,
+  selected,
+  sessions,
+  onSelect,
+}: {
+  days: Date[];
+  selected: Date;
+  sessions: Session[];
+  onSelect: (day: Date) => void;
+}) {
+  const c = useColors();
+  const today = new Date();
+  return (
+    <Row style={{ gap: 4 }}>
+      {days.map((day) => {
+        const items = sessions.filter((s) => isSameDay(new Date(s.startsAt), day) && s.status !== 'cancelled' && s.status !== 'rejected');
+        const needsAnswer = items.some((s) => s.status === 'requested' && !s.requestedByMe);
+        const isSelected = isSameDay(day, selected);
+        const isToday = isSameDay(day, today);
+        const fg = isSelected ? c.onPrimary : isToday ? c.primary : c.text;
+        return (
+          <Pressable
+            key={day.toISOString()}
+            onPress={() => onSelect(day)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isSelected }}
+            accessibilityLabel={`${formatDayLong(day)}, ${items.length === 0 ? 'ders yok' : `${items.length} ders`}`}
+            style={{
+              flex: 1,
+              alignItems: 'center',
+              paddingVertical: 8,
+              borderRadius: 12,
+              gap: 2,
+              backgroundColor: isSelected ? c.primary : c.card,
+              borderWidth: 1,
+              borderColor: isSelected ? c.primary : isToday ? c.primary : c.border,
+            }}>
+            <Txt size={12} color={isSelected ? c.onPrimary : c.muted}>
+              {dayShortName(day)}
+            </Txt>
+            <Txt bold size={17} color={fg}>
+              {day.getDate()}
+            </Txt>
+            <View style={{ flexDirection: 'row', gap: 3, height: 6 }}>
+              {items.slice(0, 3).map((s, i) => (
+                <View
+                  key={s.id}
+                  style={{
+                    width: 5,
+                    height: 5,
+                    borderRadius: 3,
+                    backgroundColor: isSelected ? c.onPrimary : needsAnswer && i === 0 ? c.warning : c.primary,
+                  }}
+                />
+              ))}
+            </View>
+          </Pressable>
+        );
+      })}
+    </Row>
   );
 }
 

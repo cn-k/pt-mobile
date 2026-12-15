@@ -48,6 +48,11 @@ export function formatDayShort(d: Date): string {
   return `${DAYS_SHORT[d.getDay()]} ${d.getDate()}`;
 }
 
+/** "Pzt" */
+export function dayShortName(d: Date): string {
+  return DAYS_SHORT[d.getDay()];
+}
+
 export function dayName(d: Date | string): string {
   const date = typeof d === 'string' ? new Date(d) : d;
   return DAYS[date.getDay()];

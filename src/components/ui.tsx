@@ -227,13 +227,34 @@ const STATUS_LABELS: Record<Session['status'], string> = {
   no_show: 'Gelmedi',
 };
 
-export function StatusBadge({ status }: { status: Session['status'] }) {
+/** For a pending request, `requestedByMe` tells an outgoing request (nothing to do) from an incoming one (needs my answer). */
+export function StatusBadge({
+  status,
+  requestedByMe,
+}: {
+  status: Session['status'];
+  requestedByMe?: boolean;
+}) {
   const c = useColors();
-  const color =
-    status === 'scheduled' ? c.success : status === 'requested' ? c.warning : status === 'completed' ? c.primary : c.muted;
+  const outgoing = status === 'requested' && requestedByMe === true;
+  const incoming = status === 'requested' && requestedByMe === false;
+  const color = outgoing
+    ? c.muted
+    : status === 'scheduled'
+      ? c.success
+      : status === 'requested'
+        ? c.warning
+        : status === 'completed'
+          ? c.primary
+          : c.muted;
+  const label = outgoing
+    ? 'Karşı tarafın onayı bekleniyor'
+    : incoming
+      ? 'Yanıtın bekleniyor'
+      : STATUS_LABELS[status];
   return (
     <View style={[styles.badge, { borderColor: color }]}>
-      <Text style={{ color, fontSize: 12, fontWeight: '600' }}>{STATUS_LABELS[status]}</Text>
+      <Text style={{ color, fontSize: 12, fontWeight: '600' }}>{label}</Text>
     </View>
   );
 }

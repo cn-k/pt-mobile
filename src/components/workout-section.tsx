@@ -8,6 +8,7 @@ import {
   useAttachWorkout,
   useDetachWorkout,
   usePrograms,
+  useRelationships,
   useWorkout,
 } from '@/lib/api';
 
@@ -21,6 +22,8 @@ export function WorkoutSection({ session }: { session: Session }) {
   const attach = useAttachWorkout(session.id);
   const detach = useDetachWorkout(session.id);
   const [picking, setPicking] = useState(false);
+  const rels = useRelationships();
+  const assignedProgramId = rels.data?.find((r) => r.id === session.relationshipId)?.assignedProgram?.id ?? null;
 
   const w = workout.data?.workout ?? null;
   const isTrainer = session.myRole === 'trainer';
@@ -78,6 +81,7 @@ export function WorkoutSection({ session }: { session: Session }) {
         </>
       )}
       <ProgramDayPicker
+        assignedProgramId={assignedProgramId}
         visible={picking}
         onClose={() => setPicking(false)}
         onPick={(dayId) => {
@@ -89,21 +93,37 @@ export function WorkoutSection({ session }: { session: Session }) {
   );
 }
 
+/**
+ * Program günü seçici. Öğrenciye atanmış program varsa sadece o gösterilir;
+ * "Başka program seç" ile tüm programlar listelenir.
+ */
 function ProgramDayPicker({
+  assignedProgramId,
   visible,
   onClose,
   onPick,
 }: {
+  assignedProgramId: string | null;
   visible: boolean;
   onClose: () => void;
   onPick: (programDayId: string) => void;
 }) {
   const c = useColors();
   const programs = usePrograms();
+  const [showAll, setShowAll] = useState(false);
+
+  const all = programs.data ?? [];
+  const assigned = all.find((p) => p.id === assignedProgramId) ?? null;
+  const shown = assigned && !showAll ? [assigned] : all;
+
+  function close() {
+    setShowAll(false);
+    onClose();
+  }
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <Screen title="Program günü seç" right={<Button small variant="secondary" title="Kapat" onPress={onClose} />}>
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
+      <Screen title="Program günü seç" right={<Button small variant="secondary" title="Kapat" onPress={close} />}>
         <ErrorText error={programs.error} />
         {programs.data?.length === 0 ? (
           <>
@@ -111,19 +131,36 @@ function ProgramDayPicker({
             <Button
               title="Program oluştur"
               onPress={() => {
-                onClose();
+                close();
                 router.push({ pathname: '/program/[id]', params: { id: 'new' } });
               }}
             />
           </>
         ) : null}
-        {programs.data?.map((p) => (
+        {assigned && !showAll ? (
+          <Txt muted size={13}>
+            Öğrenciye atanmış program
+          </Txt>
+        ) : null}
+        {shown.map((p) => (
           <Card key={p.id}>
-            <Txt bold>{p.name}</Txt>
+            <Row>
+              <Txt bold style={{ flex: 1 }}>
+                {p.name}
+              </Txt>
+              {p.id === assignedProgramId && showAll ? (
+                <Txt muted size={12}>
+                  Atanmış
+                </Txt>
+              ) : null}
+            </Row>
             {p.days.map((d) => (
               <Pressable
                 key={d.id}
-                onPress={() => onPick(d.id)}
+                onPress={() => {
+                  setShowAll(false);
+                  onPick(d.id);
+                }}
                 style={({ pressed }) => ({
                   paddingVertical: 10,
                   borderTopWidth: 1,
@@ -138,6 +175,9 @@ function ProgramDayPicker({
             ))}
           </Card>
         ))}
+        {assigned && !showAll && all.length > 1 ? (
+          <Button variant="secondary" title="Başka program seç" onPress={() => setShowAll(true)} />
+        ) : null}
       </Screen>
     </Modal>
   );

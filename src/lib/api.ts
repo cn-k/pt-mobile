@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { config } from './config';
+import type { Gender } from './profile';
 
 // ---- Backend'in döndürdüğü tipler ----
 
-export type UserRef = { id: string; displayName: string };
+/** `email`: sadece bağlantı listesinde ve bağlantı aktifken ya da bekliyorken dolu. */
+export type UserRef = { id: string; displayName: string; email?: string | null };
 /**
  * `isTrainer`: hoca ekranlarını görme tercihi (kayıtta sorulur, Profil'den değişir). Yetki değildir.
  * `acceptsEmailRequests`: başkaları e-posta adresimle bana bağlantı isteği gönderebilir mi (varsayılan kapalı).
@@ -15,6 +17,20 @@ export type Me = {
   displayName: string;
   isTrainer: boolean;
   acceptsEmailRequests: boolean;
+  /** "YYYY-MM-DD" */
+  birthDate: string | null;
+  gender: Gender | null;
+  phone: string | null;
+};
+
+/** Karşı tarafın profili; sadece aktif bağlantıda alınabilir. */
+export type ContactProfile = {
+  id: string;
+  displayName: string;
+  email: string | null;
+  birthDate: string | null;
+  gender: Gender | null;
+  phone: string | null;
 };
 
 export type Relationship = {
@@ -30,6 +46,8 @@ export type Relationship = {
   endedAt: string | null;
   /** Kullanılabilir paket hakkı; hiç paket yoksa null. */
   creditsRemaining: number | null;
+  /** Hocanın bu öğrenciye atadığı program; yoksa veya arşivlendiyse null. */
+  assignedProgram: { id: string; name: string } | null;
 };
 
 export type Invite = { code: string; link: string; expiresAt: string };
@@ -246,6 +264,7 @@ const keys = {
   relationships: ['relationships'] as const,
   sessions: ['sessions'] as const,
   credits: ['credits'] as const,
+  profiles: ['profiles'] as const,
   policy: ['policy'] as const,
 };
 
@@ -311,8 +330,16 @@ function useInvalidating<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>, 
 
 export function useUpdateMe() {
   return useInvalidating(
-    (change: { displayName?: string; isTrainer?: boolean; acceptsEmailRequests?: boolean }) => api<Me>('/api/me', { method: 'PATCH', body: change }),
-    [keys.me, keys.relationships, keys.sessions],
+    // birthDate ("YYYY-MM-DD"), gender ve phone için "" alanı temizler.
+    (change: {
+      displayName?: string;
+      isTrainer?: boolean;
+      acceptsEmailRequests?: boolean;
+      birthDate?: string;
+      gender?: Gender | '';
+      phone?: string;
+    }) => api<Me>('/api/me', { method: 'PATCH', body: change }),
+    [keys.me, keys.relationships, keys.sessions, keys.profiles],
   );
 }
 
@@ -327,7 +354,7 @@ export function useAcceptInvite() {
 export function useRequestRelationship() {
   return useInvalidating(
     // Yanıt her durumda aynıdır; hedef hesabın var olup olmadığı anlaşılmaz.
-    (vars: { email: string; counterpartRole: 'student' | 'trainer' }) =>
+    (vars: { email: string; counterpartRole: 'student' }) =>
       api<{ message: string }>('/api/relationships', { method: 'POST', body: vars }),
     [keys.relationships],
   );
@@ -337,6 +364,15 @@ export function useRespondRelationship() {
   return useInvalidating(
     (vars: { id: string; accept: boolean }) =>
       api<Relationship>(`/api/relationships/${vars.id}/respond`, { method: 'POST', body: { accept: vars.accept } }),
+    [keys.relationships],
+  );
+}
+
+/** Hoca öğrenciye program atar; `programId` null ise atamayı kaldırır. */
+export function useAssignProgram(relationshipId: string) {
+  return useInvalidating(
+    (programId: string | null) =>
+      api<Relationship>(`/api/relationships/${relationshipId}/program`, { method: 'PUT', body: { programId } }),
     [keys.relationships],
   );
 }
@@ -374,6 +410,22 @@ export function useAttendance() {
 }
 
 // ---- Paketler ve haklar ----
+
+export function useCounterpartProfile(relationshipId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...keys.profiles, relationshipId],
+    queryFn: () => api<ContactProfile>(`/api/relationships/${relationshipId}/profile`),
+    enabled,
+  });
+}
+
+/** Bağlantının geçmiş dersleri (yapılan ve gelinmeyen), en yeniden eskiye. */
+export function useRelationshipHistory(relationshipId: string) {
+  return useQuery({
+    queryKey: [...keys.sessions, 'history', relationshipId],
+    queryFn: () => api<Session[]>(`/api/relationships/${relationshipId}/history`),
+  });
+}
 
 export function useCredits(relationshipId: string) {
   return useQuery({

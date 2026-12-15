@@ -15,12 +15,14 @@ yerel kod içeren paket eklemek development build gerektirir, eklemeden önce ku
 
 ## Yapı
 
-- `src/app/(tabs)`: Takvim (`index`), Programlar, Bağlantılar (`people`), Profil.
+- `src/app/(tabs)`: Takvim (`index`, gün şeridi + seçili günün dersleri), Programlar, Bağlantılar (`people`; hocada sekme adı "Öğrenciler", Aktif/Pasif öğrenci listesi), Profil.
 - `src/app/session/[id]` ders detayı, `session/new` ders isteği (modal), `session/workout/[id]` set girişi,
-  `program/[id]` program düzenleyici (`new` = yeni), `relationship/[id]` paketler ve haklar, `invite/[code]`, `sign-in`.
+  `program/[id]` program düzenleyici (`new` = yeni), `relationship/[id]` öğrenci sayfası (iletişim ve kişisel bilgiler, atanmış program, antrenman geçmişi, paketler ve haklar, ders iste, bağlantıyı bitir), `invite-student` hocanın davet ekranı (kod ve e-postayla davet, modal), `invite/[code]`, `sign-in`.
+  Bağlantı tek yönlü: sadece hoca öğrenci ekler; öğrenci davet kodunu girer.
   Yeni yığın ekranını `src/app/_layout.tsx`'teki `Stack.Protected` içine kaydedin.
 - `src/lib/api.ts`: backend tipleri, `api()` fetch sarmalayıcı, tüm TanStack Query hook'ları. Backend yanıt şekli değişirse tipler burada güncellenir.
   Mutasyonlar ilgili sorgu anahtarlarını geçersiz kılar; antrenman ve paket işlemleri sunucunun döndürdüğü güncel veriyi önbelleğe yazar.
+- `src/lib/profile.ts`: cinsiyet etiketleri, doğum tarihi biçimleri (GG.AA.YYYY ↔ YYYY-MM-DD), yaş.
 - `src/lib/auth.tsx`: `dev` modu (şifresiz, e-posta = kimlik) ve `firebase` modu.
 - `src/components/ui.tsx`: ortak bileşenler (`Screen`, `Card`, `Txt`, `Button`, `Field`, `Chip` ...). Renkler `useColors()`.
   `Screen`: sekme ekranlarında varsayılan; yığın ekranlarında `withTopInset={false}` verin (iOS'ta başlık ve klavye boşluğunu sistem ayarlar,
@@ -34,7 +36,7 @@ npx tsc --noEmit
 npx expo lint
 ```
 
-`.env`: `EXPO_PUBLIC_API_URL` telefonda bilgisayarın yerel IP'si olmalı (localhost değil), `EXPO_PUBLIC_AUTH_MODE` backend'deki `AUTH_MODE` ile aynı olmalı.
+`.env`: `EXPO_PUBLIC_API_URL` boşsa geliştirmede backend adresi Expo sunucusunun adresinden türetilir (`http://<IP>:7070`, `src/lib/config.ts`), ağ değişince elle güncellenmez. `EXPO_PUBLIC_AUTH_MODE` backend'deki `AUTH_MODE` ile aynı olmalı.
 `EXPO_PUBLIC_*` değerleri uygulamaya gömülür, gizli bilgi koymayın.
 
 ## Durum (2026-12-15)

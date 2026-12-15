@@ -1,39 +1,22 @@
 import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
-import { Button, Card, Chip, ErrorText, Field, Loading, Row, Screen, Txt, Wrap } from '@/components/ui';
-import { type CreditPolicy, useHasTrainerRelationship, useIsTrainer, useMe, usePolicy, useUpdateMe, useUpdatePolicy } from '@/lib/api';
+import { Button, Card, Chip, ErrorText, Field, Loading, Row, Screen, Txt, useColors, Wrap } from '@/components/ui';
+import { type CreditPolicy, type Me, useHasTrainerRelationship, useIsTrainer, useMe, usePolicy, useUpdateMe, useUpdatePolicy } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { config } from '@/lib/config';
+import { formatBirthDate, type Gender, GENDER_LABELS, parseBirthDate } from '@/lib/profile';
 
 export default function ProfileScreen() {
   const me = useMe();
-  const update = useUpdateMe();
   const { signOut } = useAuth();
   const isTrainer = useIsTrainer();
-  // Kullanıcı düzenlemeye başlayana kadar sunucudaki isim gösterilir.
-  const [draft, setDraft] = useState<string | null>(null);
-  const name = draft ?? me.data?.displayName ?? '';
 
   return (
     <Screen title="Profil" refreshing={me.isRefetching} onRefresh={() => me.refetch()}>
       {me.isLoading ? <Loading /> : null}
       <ErrorText error={me.error} />
-      {me.data ? (
-        <Card>
-          <Field label="Ad soyad" value={name} onChangeText={setDraft} autoCapitalize="words" />
-          <Txt muted size={13}>
-            {me.data.email}
-          </Txt>
-          <ErrorText error={update.error} />
-          <Button
-            title={update.isSuccess && draft === null ? 'Kaydedildi' : 'Kaydet'}
-            disabled={!name.trim() || name.trim() === me.data.displayName}
-            loading={update.isPending}
-            onPress={() => update.mutate({ displayName: name.trim() }, { onSuccess: () => setDraft(null) })}
-          />
-        </Card>
-      ) : null}
+      {me.data ? <PersonalInfoCard me={me.data} /> : null}
 
       {me.data ? <TrainerCard isTrainer={me.data.isTrainer} /> : null}
       {me.data ? <EmailRequestsCard enabled={me.data.acceptsEmailRequests} /> : null}
@@ -50,6 +33,84 @@ export default function ProfileScreen() {
 
       <Button variant="danger" title="Çıkış yap" onPress={() => signOut()} />
     </Screen>
+  );
+}
+
+/**
+ * Ad, doğum tarihi, cinsiyet ve telefon. Hepsi isteğe bağlı (ad hariç); bağlantılı olduğunuz hoca veya öğrenci
+ * bağlantı aktifken görür.
+ */
+function PersonalInfoCard({ me }: { me: Me }) {
+  const update = useUpdateMe();
+  const c = useColors();
+  const initial = {
+    name: me.displayName,
+    birthDate: me.birthDate ? formatBirthDate(me.birthDate) : '',
+    gender: (me.gender ?? '') as Gender | '',
+    phone: me.phone ?? '',
+  };
+  // Kullanıcı düzenlemeye başlayana kadar sunucudaki değerler gösterilir.
+  const [draft, setDraft] = useState<typeof initial | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const v = draft ?? initial;
+  const set = (change: Partial<typeof initial>) => setDraft({ ...v, ...change });
+  const changed = draft !== null && JSON.stringify(draft) !== JSON.stringify(initial);
+
+  function save() {
+    const birthDate = parseBirthDate(v.birthDate);
+    if (birthDate === null) {
+      setError('Doğum tarihini GG.AA.YYYY olarak girin, ör. 12.04.1995');
+      return;
+    }
+    setError(null);
+    update.mutate(
+      { displayName: v.name.trim(), birthDate, gender: v.gender, phone: v.phone.trim() },
+      { onSuccess: () => setDraft(null) },
+    );
+  }
+
+  return (
+    <Card>
+      <Field label="Ad soyad" value={v.name} onChangeText={(name) => set({ name })} autoCapitalize="words" />
+      <Txt muted size={13}>
+        {me.email}
+      </Txt>
+      <Field
+        label="Doğum tarihi (isteğe bağlı)"
+        value={v.birthDate}
+        onChangeText={(birthDate) => set({ birthDate })}
+        placeholder="GG.AA.YYYY"
+        keyboardType="numbers-and-punctuation"
+        maxLength={10}
+      />
+      <Txt size={13} muted>
+        Cinsiyet (isteğe bağlı)
+      </Txt>
+      <Wrap>
+        {(Object.keys(GENDER_LABELS) as Gender[]).map((g) => (
+          <Chip key={g} label={GENDER_LABELS[g]} selected={v.gender === g} onPress={() => set({ gender: v.gender === g ? '' : g })} />
+        ))}
+      </Wrap>
+      <Field
+        label="Telefon (isteğe bağlı)"
+        value={v.phone}
+        onChangeText={(phone) => set({ phone })}
+        placeholder="+90 5xx xxx xx xx"
+        keyboardType="phone-pad"
+        maxLength={20}
+      />
+      <Txt muted size={13}>
+        Bu bilgileri sadece bağlantılı olduğunuz hoca veya öğrenciler, bağlantı sürerken görür.
+      </Txt>
+      {error ? <Txt color={c.danger}>{error}</Txt> : null}
+      <ErrorText error={update.error} />
+      <Button
+        title={update.isSuccess && !changed ? 'Kaydedildi' : 'Kaydet'}
+        disabled={!changed || !v.name.trim()}
+        loading={update.isPending}
+        onPress={save}
+      />
+    </Card>
   );
 }
 

@@ -15,7 +15,7 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon sf="dumbbell" md="fitness_center" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="people">
-        <NativeTabs.Trigger.Label>Bağlantılar</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{isTrainer ? 'Öğrenciler' : 'Bağlantılar'}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="person.2" md="group" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profile">

@@ -1,18 +1,19 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Share, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
-import { Button, Card, Chip, ErrorText, Field, Loading, Row, Screen, SectionTitle, Txt, useColors, Wrap } from '@/components/ui';
+import { Button, Card, Chip, ErrorText, Field, Loading, Row, Screen, SectionTitle, Txt, useColors } from '@/components/ui';
 import {
   errorMessage,
   type Relationship,
   useAcceptInvite,
-  useCreateInvite,
   useEndRelationship,
+  useIsTrainer,
   useRelationships,
-  useRequestRelationship,
   useRespondRelationship,
 } from '@/lib/api';
+import { formatDate } from '@/lib/credits';
+import { toLocalDateString } from '@/lib/dates';
 
 function other(r: Relationship) {
   return r.myRole === 'trainer' ? r.student : r.trainer;
@@ -20,17 +21,17 @@ function other(r: Relationship) {
 
 export default function PeopleScreen() {
   const rels = useRelationships();
+  const isTrainer = useIsTrainer();
   const list = rels.data ?? [];
   const pending = list.filter((r) => r.status === 'pending');
   const students = list.filter((r) => r.status === 'active' && r.myRole === 'trainer');
   const trainers = list.filter((r) => r.status === 'active' && r.myRole === 'student');
+  const pastStudents = endedStudents(list);
+  const showStudents = isTrainer || students.length > 0 || pastStudents.length > 0;
+  const showTrainers = !isTrainer || trainers.length > 0;
 
   return (
-    <Screen title="Bağlantılar" refreshing={rels.isRefetching} onRefresh={() => rels.refetch()}>
-      <InviteCard />
-      <JoinWithCode />
-      <AddByEmail />
-
+    <Screen title={isTrainer ? 'Öğrenciler' : 'Bağlantılar'} refreshing={rels.isRefetching} onRefresh={() => rels.refetch()}>
       {rels.isLoading ? <Loading /> : null}
       <ErrorText error={rels.error} />
 
@@ -43,54 +44,107 @@ export default function PeopleScreen() {
         </>
       ) : null}
 
-      <SectionTitle>Öğrencilerim</SectionTitle>
-      {students.length === 0 ? <Txt muted>Henüz öğrenciniz yok. Davet kodu oluşturup paylaşın.</Txt> : null}
-      {students.map((r) => (
-        <ActiveItem key={r.id} r={r} />
-      ))}
+      {showStudents ? (
+        <>
+          <StudentList active={students} past={pastStudents} />
+          <Button title="Öğrenci davet et" onPress={() => router.push('/invite-student')} />
+        </>
+      ) : null}
 
-      <SectionTitle>Hocalarım</SectionTitle>
-      {trainers.length === 0 ? <Txt muted>Henüz bir hocanız yok. Hocanızın davet kodunu girin.</Txt> : null}
-      {trainers.map((r) => (
-        <ActiveItem key={r.id} r={r} />
-      ))}
+      {showTrainers ? (
+        <>
+          <SectionTitle>Hocalarım</SectionTitle>
+          {trainers.length === 0 ? <Txt muted>Henüz bir hocanız yok. Hocanızın davet kodunu girin.</Txt> : null}
+          {trainers.map((r) => (
+            <ActiveItem key={r.id} r={r} />
+          ))}
+          <JoinWithCode />
+        </>
+      ) : null}
+
     </Screen>
   );
 }
 
-function InviteCard() {
-  const create = useCreateInvite();
-  const c = useColors();
+/**
+ * Bağlantısı biten öğrenciler (pasif). Aynı öğrenciyle yeniden aktif ya da bekleyen bir bağlantı varsa gösterilmez;
+ * aynı öğrencinin birden fazla eski bağlantısı varsa en yenisi gösterilir (liste en yeniden eskiye sıralı gelir).
+ */
+function endedStudents(list: Relationship[]): Relationship[] {
+  const current = new Set(
+    list.filter((r) => r.myRole === 'trainer' && (r.status === 'active' || r.status === 'pending')).map((r) => r.student.id),
+  );
+  const seen = new Set<string>();
+  return list.filter((r) => {
+    if (r.myRole !== 'trainer' || r.status !== 'ended' || current.has(r.student.id) || seen.has(r.student.id)) return false;
+    seen.add(r.student.id);
+    return true;
+  });
+}
+
+function StudentList({ active, past }: { active: Relationship[]; past: Relationship[] }) {
+  const [tab, setTab] = useState<'active' | 'past'>('active');
+  const shown = tab === 'active' ? active : past;
   return (
-    <Card>
-      <Txt bold>Öğrenci davet et</Txt>
-      <Txt muted size={13}>
-        Kodu öğrencinize gönderin. Öğrenci kodu girdiğinde öğrencileriniz arasına eklenir. Kod 7 gün geçerli ve tek kullanımlık.
-      </Txt>
-      {create.data ? (
-        <View style={{ alignItems: 'center', gap: 8 }}>
-          <Txt bold size={32} color={c.primary} style={{ letterSpacing: 6 }}>
-            {create.data.code}
-          </Txt>
-          <Button
-            small
-            title="Paylaş"
-            onPress={() =>
-              Share.share({
-                message: `Antrenman uygulamasında öğrencim olmak için davet kodun: ${create.data.code}\n${create.data.link}`,
-              })
-            }
-          />
-        </View>
+    <>
+      <SectionTitle>Öğrencilerim</SectionTitle>
+      <Row>
+        <Chip label={`Aktif (${active.length})`} selected={tab === 'active'} onPress={() => setTab('active')} />
+        <Chip label={`Pasif (${past.length})`} selected={tab === 'past'} onPress={() => setTab('past')} />
+      </Row>
+      {shown.length === 0 ? (
+        <Txt muted>
+          {tab === 'active'
+            ? 'Henüz öğrenciniz yok. "Öğrenci davet et" ile davet kodu paylaşın.'
+            : 'Bağlantısı biten öğrenci yok.'}
+        </Txt>
       ) : null}
-      <ErrorText error={create.error} />
-      <Button
-        variant={create.data ? 'secondary' : 'primary'}
-        title={create.data ? 'Yeni kod oluştur' : 'Davet kodu oluştur'}
-        loading={create.isPending}
-        onPress={() => create.mutate()}
-      />
-    </Card>
+      {shown.length > 0 ? (
+        <Card style={{ paddingVertical: 4 }}>
+          {shown.map((r, i) => (
+            <StudentRow key={r.id} r={r} first={i === 0} />
+          ))}
+        </Card>
+      ) : null}
+    </>
+  );
+}
+
+function StudentRow({ r, first }: { r: Relationship; first: boolean }) {
+  const c = useColors();
+  const details =
+    r.status === 'ended'
+      ? [r.endedAt ? `Bağlantı bitti: ${formatDate(toLocalDateString(new Date(r.endedAt)))}` : 'Bağlantı bitti']
+      : [
+          r.creditsRemaining === null ? 'Paket yok' : `Kalan hak: ${r.creditsRemaining}`,
+          r.assignedProgram ? r.assignedProgram.name : null,
+        ].filter(Boolean);
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/relationship/[id]', params: { id: r.id } })}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: 10,
+        borderTopWidth: first ? 0 : 1,
+        borderTopColor: c.border,
+        opacity: pressed ? 0.6 : 1,
+      })}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Txt bold>{r.student.displayName}</Txt>
+        {r.student.email ? (
+          <Txt muted size={13}>
+            {r.student.email}
+          </Txt>
+        ) : null}
+        <Txt muted size={13}>
+          {details.join(' · ')}
+        </Txt>
+      </View>
+      <Txt muted size={20}>
+        ›
+      </Txt>
+    </Pressable>
   );
 }
 
@@ -119,49 +173,6 @@ function JoinWithCode() {
               Alert.alert('Bağlandınız', `${r.trainer.displayName} artık hocanız.`);
             },
           })
-        }
-      />
-    </Card>
-  );
-}
-
-function AddByEmail() {
-  const request = useRequestRelationship();
-  const [email, setEmail] = useState('');
-  const [role, setRole] = useState<'student' | 'trainer'>('student');
-  return (
-    <Card>
-      <Txt bold>E-posta ile ekle</Txt>
-      <Txt muted size={13}>
-        Sadece e-postayla istek almayı açmış kişilere ulaşır. Karşı taraf onaylayınca bağlantı kurulur. En kolay yol
-        davet linki veya kodudur.
-      </Txt>
-      <Wrap>
-        <Chip label="Öğrencim olsun" selected={role === 'student'} onPress={() => setRole('student')} />
-        <Chip label="Hocam olsun" selected={role === 'trainer'} onPress={() => setRole('trainer')} />
-      </Wrap>
-      <Field
-        value={email}
-        onChangeText={setEmail}
-        placeholder="eposta@ornek.com"
-        autoCapitalize="none"
-        keyboardType="email-address"
-      />
-      <ErrorText error={request.error} />
-      <Button
-        title="İstek gönder"
-        disabled={!email.includes('@')}
-        loading={request.isPending}
-        onPress={() =>
-          request.mutate(
-            { email: email.trim(), counterpartRole: role },
-            {
-              onSuccess: (res) => {
-                setEmail('');
-                Alert.alert('İstek', res.message);
-              },
-            },
-          )
         }
       />
     </Card>

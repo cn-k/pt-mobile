@@ -1,23 +1,30 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Linking, Pressable, View } from 'react-native';
 
 import { Button, Card, Chip, ErrorText, Field, Loading, Row, Screen, SectionTitle, Txt, useColors, Wrap } from '@/components/ui';
 import {
   type CreditSummary,
   errorMessage,
   type Package,
+  type Relationship,
   useAdjustPackage,
+  useAssignProgram,
+  useCounterpartProfile,
   useClosePackage,
   useCreatePackage,
   useCredits,
+  useEndRelationship,
+  usePrograms,
+  useRelationshipHistory,
   useRelationships,
 } from '@/lib/api';
 import { formatDate, formatPrice, LEDGER_LABELS, policyText } from '@/lib/credits';
 import { addDays, formatDayLong, formatTime, toLocalDateString } from '@/lib/dates';
+import { ageFrom, formatBirthDate, GENDER_LABELS } from '@/lib/profile';
 import { parseNumber } from '@/lib/workout-format';
 
-/** Bir bağlantının paketleri, kalan hakları ve hak geçmişi. */
+/** Bir bağlantının sayfası: hoca için öğrenci sayfası (program, paketler, dersler), öğrenci için paketleri. */
 export default function RelationshipCreditsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const credits = useCredits(id);
@@ -34,6 +41,34 @@ export default function RelationshipCreditsScreen() {
       <ErrorText error={credits.error} />
       {c ? (
         <>
+          {rel?.status === 'ended' ? (
+            <Card>
+              <Txt bold>Bağlantı bitti</Txt>
+              <Txt muted size={13}>
+                {rel.myRole === 'trainer'
+                  ? 'Geçmiş dersler ve paketler burada kalır. Yeniden çalışmaya başlamak için yeni bir davet kodu paylaşın.'
+                  : 'Geçmiş dersler ve paketler burada kalır.'}
+              </Txt>
+            </Card>
+          ) : null}
+          {rel ? <ContactCard rel={rel} /> : null}
+          {rel?.status === 'active' ? (
+            <Button
+              title="Ders iste"
+              onPress={() => router.push({ pathname: '/session/new', params: { relationshipId: id } })}
+            />
+          ) : null}
+          {rel && rel.myRole === 'trainer' && rel.status === 'active' ? <AssignedProgramCard rel={rel} /> : null}
+          {rel && rel.myRole === 'student' && rel.assignedProgram ? (
+            <Card>
+              <Txt muted size={13}>
+                Programınız
+              </Txt>
+              <Txt bold>{rel.assignedProgram.name}</Txt>
+            </Card>
+          ) : null}
+
+          <SectionTitle>Ders hakları</SectionTitle>
           <SummaryCard c={c} />
           {c.myRole === 'trainer' && rel?.status === 'active' ? <NewPackageCard relationshipId={id} /> : null}
 
@@ -70,9 +105,200 @@ export default function RelationshipCreditsScreen() {
               </Card>
             </>
           ) : null}
+
+          <HistorySection relationshipId={id} />
+
+          {rel?.status === 'active' ? <EndRelationshipLink rel={rel} /> : null}
         </>
       ) : null}
     </Screen>
+  );
+}
+
+/** Karşı tarafın iletişim ve kişisel bilgileri; bağlantı bitince sadece adı kalır. */
+function ContactCard({ rel }: { rel: Relationship }) {
+  const c = useColors();
+  const active = rel.status === 'active';
+  const profile = useCounterpartProfile(rel.id, active);
+  const p = profile.data;
+  const person = rel.myRole === 'trainer' ? rel.student : rel.trainer;
+  const email = p?.email ?? person.email;
+  const facts = p
+    ? [
+        p.birthDate ? `${ageFrom(p.birthDate)} yaş (${formatBirthDate(p.birthDate)})` : null,
+        p.gender ? GENDER_LABELS[p.gender] : null,
+      ].filter(Boolean)
+    : [];
+  if (!email && !p) return null;
+  return (
+    <Card>
+      {email ? (
+        <Pressable onPress={() => Linking.openURL(`mailto:${email}`)}>
+          <Txt color={c.primary}>{email}</Txt>
+        </Pressable>
+      ) : null}
+      {p?.phone ? (
+        <Pressable onPress={() => Linking.openURL(`tel:${p.phone!.replace(/[^+0-9]/g, '')}`)}>
+          <Txt color={c.primary}>{p.phone}</Txt>
+        </Pressable>
+      ) : null}
+      {facts.length > 0 ? <Txt muted>{facts.join(' · ')}</Txt> : null}
+      {p && !p.phone && facts.length === 0 ? (
+        <Txt muted size={13}>
+          Doğum tarihi, cinsiyet ve telefon girilmemiş.
+        </Txt>
+      ) : null}
+    </Card>
+  );
+}
+
+/** Geçmiş dersler: tarih, antrenman ve durum. Derse dokununca detayı (girilen setler) açılır. */
+function HistorySection({ relationshipId }: { relationshipId: string }) {
+  const c = useColors();
+  const history = useRelationshipHistory(relationshipId);
+  const [all, setAll] = useState(false);
+  const items = history.data ?? [];
+  if (items.length === 0) return null;
+  const shown = all ? items : items.slice(0, 5);
+  return (
+    <>
+      <SectionTitle>Antrenman geçmişi</SectionTitle>
+      <Card style={{ paddingVertical: 4 }}>
+        {shown.map((s, i) => (
+          <Pressable
+            key={s.id}
+            onPress={() => router.push({ pathname: '/session/[id]', params: { id: s.id } })}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingVertical: 10,
+              borderTopWidth: i === 0 ? 0 : 1,
+              borderTopColor: c.border,
+              opacity: pressed ? 0.6 : 1,
+            })}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt>
+                {formatDayLong(s.startsAt)} · {formatTime(s.startsAt)}
+              </Txt>
+              <Txt muted size={13}>
+                {s.status === 'no_show' ? 'Gelmedi' : (s.workoutName ?? 'Antrenman eklenmedi')}
+              </Txt>
+            </View>
+            <Txt muted size={20}>
+              ›
+            </Txt>
+          </Pressable>
+        ))}
+      </Card>
+      {items.length > 5 && !all ? <Button small variant="secondary" title={`Tümünü göster (${items.length})`} onPress={() => setAll(true)} /> : null}
+    </>
+  );
+}
+
+/** Hocanın bu öğrenciye atadığı program. Derse antrenman eklerken önce bu program gösterilir. */
+function AssignedProgramCard({ rel }: { rel: Relationship }) {
+  const c = useColors();
+  const programs = usePrograms();
+  const assign = useAssignProgram(rel.id);
+  const [open, setOpen] = useState(false);
+  const current = rel.assignedProgram;
+
+  function pick(programId: string | null) {
+    assign.mutate(programId, {
+      onSuccess: () => setOpen(false),
+      onError: (e) => Alert.alert('Hata', errorMessage(e)),
+    });
+  }
+
+  return (
+    <Card>
+      <Row>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt muted size={13}>
+            Program
+          </Txt>
+          <Txt bold>{current ? current.name : 'Program atanmadı'}</Txt>
+        </View>
+        <Button small variant="secondary" title={open ? 'Kapat' : current ? 'Değiştir' : 'Program ata'} onPress={() => setOpen(!open)} />
+      </Row>
+      {!open && !current ? (
+        <Txt muted size={13}>
+          Atadığınız program, bu öğrencinin derslerine antrenman eklerken önce gösterilir.
+        </Txt>
+      ) : null}
+      {open ? (
+        <View>
+          <ErrorText error={programs.error} />
+          {programs.data?.length === 0 ? (
+            <Button
+              small
+              title="Program oluştur"
+              onPress={() => router.push({ pathname: '/program/[id]', params: { id: 'new' } })}
+            />
+          ) : null}
+          {programs.data?.map((p) => {
+            const selected = current?.id === p.id;
+            return (
+              <Pressable
+                key={p.id}
+                disabled={assign.isPending}
+                onPress={() => pick(p.id)}
+                style={({ pressed }) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  paddingVertical: 10,
+                  borderTopWidth: 1,
+                  borderTopColor: c.border,
+                  opacity: pressed ? 0.6 : 1,
+                })}>
+                <View style={{ flex: 1 }}>
+                  <Txt bold={selected}>{p.name}</Txt>
+                  <Txt muted size={13}>
+                    {p.days.length} gün
+                  </Txt>
+                </View>
+                {selected ? <Txt color={c.primary}>✓</Txt> : null}
+              </Pressable>
+            );
+          })}
+          {current ? (
+            <Pressable
+              onPress={() => pick(null)}
+              disabled={assign.isPending}
+              style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.border }}>
+              <Txt color={c.danger}>Atamayı kaldır</Txt>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
+function EndRelationshipLink({ rel }: { rel: Relationship }) {
+  const c = useColors();
+  const end = useEndRelationship();
+  const person = rel.myRole === 'trainer' ? rel.student : rel.trainer;
+  return (
+    <Pressable
+      hitSlop={8}
+      style={{ alignSelf: 'center', paddingVertical: 12 }}
+      onPress={() =>
+        Alert.alert(
+          'Bağlantıyı bitir',
+          `${person.displayName} ile bağlantınız bitecek. Gelecekteki dersler iptal olur ve hakları pakete iade edilir, geçmiş dersler takviminizde kalır.`,
+          [
+            { text: 'Vazgeç', style: 'cancel' },
+            {
+              text: 'Bitir',
+              style: 'destructive',
+              onPress: () => end.mutate(rel.id, { onError: (e) => Alert.alert('Hata', errorMessage(e)) }),
+            },
+          ],
+        )
+      }>
+      <Txt color={c.danger}>Bağlantıyı bitir</Txt>
+    </Pressable>
   );
 }
 
