@@ -1,35 +1,17 @@
-import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Alert, Pressable, View } from 'react-native';
 
-import { counterpartName } from "@/components/session-row";
-import {
-  Button,
-  Card,
-  ErrorText,
-  Field,
-  Loading,
-  Row,
-  Screen,
-  StatusBadge,
-  Txt,
-  useColors,
-} from "@/components/ui";
-import { WorkoutSection } from "@/components/workout-section";
-import {
-  errorMessage,
-  useAttendance,
-  useCancelSession,
-  useRespondSession,
-  useSession,
-} from "@/lib/api";
-import { CREDIT_LABELS } from "@/lib/credits";
-import { formatDayLong, formatTime } from "@/lib/dates";
+import { counterpartName } from '@/components/session-row';
+import { Button, Card, ErrorText, Field, Loading, Row, Screen, StatusBadge, Txt, useColors } from '@/components/ui';
+import { WorkoutSection } from '@/components/workout-section';
+import { errorMessage, useAttendance, useCancelSession, useRespondSession, useSession } from '@/lib/api';
+import { formatDayLong, formatTime } from '@/lib/dates';
 
 const LOCATION_LABELS = {
-  gym: "Salon",
-  online: "Online",
-  other: "Diğer",
+  gym: 'Salon',
+  online: 'Online',
+  other: 'Diğer',
 } as const;
 
 export default function SessionDetailScreen() {
@@ -38,7 +20,7 @@ export default function SessionDetailScreen() {
   const respond = useRespondSession();
   const cancel = useCancelSession();
   const attendance = useAttendance();
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState('');
   const [cancelOpen, setCancelOpen] = useState(false);
   const colors = useColors();
 
@@ -46,36 +28,32 @@ export default function SessionDetailScreen() {
   if (session.error || !session.data) {
     return (
       <Screen withTopInset={false}>
-        <ErrorText error={session.error ?? new Error("Ders bulunamadı")} />
+        <ErrorText error={session.error ?? new Error('Ders bulunamadı')} />
       </Screen>
     );
   }
 
   const s = session.data;
-  const cancellable =
-    (s.status === "requested" || s.status === "scheduled") &&
-    new Date(s.startsAt) > new Date();
+  const cancellable = (s.status === 'requested' || s.status === 'scheduled') && new Date(s.startsAt) > new Date();
 
-  function confirmCancel(scope: "this" | "following") {
+  function confirmCancel(scope: 'this' | 'following') {
     Alert.alert(
-      scope === "this" ? "Dersi iptal et" : "Bu ve sonraki dersleri iptal et",
-      (scope === "this"
-        ? "Sadece bu ders iptal edilecek."
-        : "Bu ders ve serideki sonraki tüm dersler iptal edilecek, tekrar burada sona erecek.") +
-        (s.lateCancelBurnsCredit
-          ? "\n\nGeç iptal: hocanızın kuralı gereği bu dersin hakkı yanacak."
-          : ""),
+      scope === 'this' ? 'Dersi iptal et' : 'Bu ve sonraki dersleri iptal et',
+      (scope === 'this'
+        ? 'Sadece bu ders iptal edilecek.'
+        : 'Bu ders ve serideki sonraki tüm dersler iptal edilecek, tekrar burada sona erecek.') +
+        (s.lateCancelBurnsCredit ? '\n\nGeç iptal: hocanızın kuralı gereği bu dersin hakkı yanacak.' : ''),
       [
-        { text: "Vazgeç", style: "cancel" },
+        { text: 'Vazgeç', style: 'cancel' },
         {
-          text: "İptal et",
-          style: "destructive",
+          text: 'İptal et',
+          style: 'destructive',
           onPress: () =>
             cancel.mutate(
               { id: s.id, scope, reason: reason.trim() || undefined },
               {
                 onSuccess: () => router.back(),
-                onError: (e) => Alert.alert("Hata", errorMessage(e)),
+                onError: (e) => Alert.alert('Hata', errorMessage(e)),
               },
             ),
         },
@@ -83,37 +61,28 @@ export default function SessionDetailScreen() {
     );
   }
 
-  const showCredit =
-    s.status === "scheduled" ||
-    s.status === "completed" ||
-    s.status === "no_show" ||
-    s.creditState !== "none";
+  // Paket bilgisinin yeri öğrenci sayfası; burada sadece hocayı ilgilendiren istisna gösterilir.
+  const noCreditWarning = s.myRole === 'trainer' && (s.status === 'scheduled' || s.status === 'requested') && s.creditState === 'none';
   const details = [
-    LOCATION_LABELS[s.location.type] +
-      (s.location.text ? ` · ${s.location.text}` : ""),
-    s.seriesId ? "Her hafta" : null,
+    LOCATION_LABELS[s.location.type] + (s.location.text ? ` · ${s.location.text}` : ''),
+    s.seriesId ? 'Her hafta' : null,
   ].filter(Boolean);
 
   return (
-    <Screen
-      withTopInset={false}
-      refreshing={session.isRefetching}
-      onRefresh={() => session.refetch()}
-    >
+    <Screen withTopInset={false} refreshing={session.isRefetching} onRefresh={() => session.refetch()}>
       {/* What, when, where. */}
       <View style={{ gap: 4 }}>
         <Txt bold size={22}>
           {counterpartName(s)}
         </Txt>
         <Txt muted size={13}>
-          {s.myRole === "trainer" ? "Öğrenciniz" : "Hocanız"}
+          {s.myRole === 'trainer' ? 'Öğrenciniz' : 'Hocanız'}
         </Txt>
         <Txt size={16} style={{ marginTop: 6 }}>
-          {formatDayLong(s.startsAt)} · {formatTime(s.startsAt)}-
-          {formatTime(s.endsAt)}
+          {formatDayLong(s.startsAt)} · {formatTime(s.startsAt)}-{formatTime(s.endsAt)}
         </Txt>
-        <Txt muted>{details.join(" · ")}</Txt>
-        {s.status !== "scheduled" ? (
+        <Txt muted>{details.join(' · ')}</Txt>
+        {s.status !== 'scheduled' ? (
           <View style={{ marginTop: 4 }}>
             <StatusBadge status={s.status} requestedByMe={s.requestedByMe} />
           </View>
@@ -142,12 +111,7 @@ export default function SessionDetailScreen() {
               <Button
                 variant="secondary"
                 title="Reddet"
-                onPress={() =>
-                  respond.mutate(
-                    { id: s.id, accept: false },
-                    { onSuccess: () => router.back() },
-                  )
-                }
+                onPress={() => respond.mutate({ id: s.id, accept: false }, { onSuccess: () => router.back() })}
               />
             </View>
           </Row>
@@ -157,40 +121,31 @@ export default function SessionDetailScreen() {
       {s.canMarkAttendance ? (
         <Card>
           <Txt bold>Öğrenci geldi mi?</Txt>
-          {s.status === "no_show" ? (
+          {s.status === 'no_show' ? (
             <Txt muted size={13}>
               Gelmedi olarak işaretlendi. Yanlışsa düzeltebilirsiniz.
             </Txt>
           ) : null}
           <ErrorText error={attendance.error} />
           <Row>
-            {s.status !== "completed" ? (
+            {s.status !== 'completed' ? (
               <View style={{ flex: 1 }}>
                 <Button
                   small
                   title="Geldi"
-                  loading={
-                    attendance.isPending && attendance.variables?.attended
-                  }
-                  onPress={() =>
-                    attendance.mutate({ id: s.id, attended: true })
-                  }
+                  loading={attendance.isPending && attendance.variables?.attended}
+                  onPress={() => attendance.mutate({ id: s.id, attended: true })}
                 />
               </View>
             ) : null}
-            {s.status !== "no_show" ? (
+            {s.status !== 'no_show' ? (
               <View style={{ flex: 1 }}>
                 <Button
                   small
                   variant="secondary"
                   title="Gelmedi"
-                  loading={
-                    attendance.isPending &&
-                    attendance.variables?.attended === false
-                  }
-                  onPress={() =>
-                    attendance.mutate({ id: s.id, attended: false })
-                  }
+                  loading={attendance.isPending && attendance.variables?.attended === false}
+                  onPress={() => attendance.mutate({ id: s.id, attended: false })}
                 />
               </View>
             ) : null}
@@ -200,23 +155,22 @@ export default function SessionDetailScreen() {
 
       <WorkoutSection session={s} />
 
-      {s.relationshipId ? (
+      {noCreditWarning && s.relationshipId ? (
         <Pressable
           onPress={() =>
             router.push({
-              pathname: "/relationship/[id]",
+              pathname: '/relationship/[id]/packages',
               params: { id: s.relationshipId! },
             })
           }
-          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-        >
-          <Card style={{ flexDirection: "row", alignItems: "center" }}>
+          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+          <Card style={{ flexDirection: 'row', alignItems: 'center' }}>
             <View style={{ flex: 1, gap: 2 }}>
-              <Txt bold>Paket</Txt>
+              <Txt bold color={colors.warning}>
+                Pakette hak yok
+              </Txt>
               <Txt muted size={13}>
-                {showCredit
-                  ? CREDIT_LABELS[s.creditState]
-                  : "Paket ve kalan haklar"}
+                Bu ders öğrencinin paketinden düşmeyecek. Paket eklemek için dokunun.
               </Txt>
             </View>
             <Txt muted size={20}>
@@ -232,41 +186,23 @@ export default function SessionDetailScreen() {
             <Txt bold>Dersi iptal et</Txt>
             {s.lateCancelBurnsCredit ? (
               <Txt size={13} color={colors.warning}>
-                Hocanızın iptal süresi geçti. Şimdi iptal ederseniz bu dersin
-                hakkı yanar.
+                Hocanızın iptal süresi geçti. Şimdi iptal ederseniz bu dersin hakkı yanar.
               </Txt>
             ) : null}
-            <Field
-              label="Neden (isteğe bağlı)"
-              value={reason}
-              onChangeText={setReason}
-              placeholder="Örn. hastayım"
-            />
+            <Field label="Neden (isteğe bağlı)" value={reason} onChangeText={setReason} placeholder="Örn. hastayım" />
             <Button
               variant="danger"
-              title={s.seriesId ? "Sadece bu dersi iptal et" : "İptal et"}
+              title={s.seriesId ? 'Sadece bu dersi iptal et' : 'İptal et'}
               loading={cancel.isPending}
-              onPress={() => confirmCancel("this")}
+              onPress={() => confirmCancel('this')}
             />
             {s.seriesId ? (
-              <Button
-                variant="danger"
-                title="Bu ve sonraki dersleri iptal et"
-                onPress={() => confirmCancel("following")}
-              />
+              <Button variant="danger" title="Bu ve sonraki dersleri iptal et" onPress={() => confirmCancel('following')} />
             ) : null}
-            <Button
-              variant="secondary"
-              title="Vazgeç"
-              onPress={() => setCancelOpen(false)}
-            />
+            <Button variant="secondary" title="Vazgeç" onPress={() => setCancelOpen(false)} />
           </Card>
         ) : (
-          <Pressable
-            onPress={() => setCancelOpen(true)}
-            hitSlop={8}
-            style={{ alignSelf: "center", paddingVertical: 12 }}
-          >
+          <Pressable onPress={() => setCancelOpen(true)} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 12 }}>
             <Txt color={colors.danger}>Dersi iptal et</Txt>
           </Pressable>
         )

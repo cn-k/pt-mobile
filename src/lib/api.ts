@@ -6,7 +6,11 @@ import type { Gender } from './profile';
 // ---- Backend'in döndürdüğü tipler ----
 
 /** `email`: sadece bağlantı listesinde ve bağlantı aktifken ya da bekliyorken dolu. */
-export type UserRef = { id: string; displayName: string; email?: string | null };
+export type UserRef = {
+  id: string;
+  displayName: string;
+  email?: string | null;
+};
 /**
  * `isTrainer`: hoca ekranlarını görme tercihi (kayıtta sorulur, Profil'den değişir). Yetki değildir.
  * `acceptsEmailRequests`: başkaları e-posta adresimle bana bağlantı isteği gönderebilir mi (varsayılan kapalı).
@@ -21,6 +25,36 @@ export type Me = {
   birthDate: string | null;
   gender: Gender | null;
   phone: string | null;
+};
+
+/** Bir bağlantının ders metrikleri (mevcut derslerden hesaplanır). */
+export type RelationshipMetrics = {
+  completedTotal: number;
+  completedThisMonth: number;
+  noShowTotal: number;
+  lateCancelTotal: number;
+  /** 0..1; hiç ders yoksa null */
+  attendanceRate: number | null;
+  weeklyAverage: number;
+  firstSessionAt: string | null;
+  lastSessionAt: string | null;
+};
+
+/** Hocanın özeti. Satılan paketler ve yapılan dersler döneme göre; kalan hak ve azalanlar bugünün durumu. */
+export type TrainerSummary = {
+  packagesSold: number;
+  revenue: number;
+  packagesWithoutPrice: number;
+  lessonsCompleted: number;
+  creditsUsed: number;
+  activeStudents: number;
+  remainingCredits: number;
+  lowCreditStudents: {
+    relationshipId: string;
+    studentId: string;
+    displayName: string;
+    remaining: number;
+  }[];
 };
 
 /** Karşı tarafın profili; sadece aktif bağlantıda alınabilir. */
@@ -77,7 +111,11 @@ export type Session = {
 
 export type CreditState = 'none' | 'reserved' | 'consumed' | 'burned';
 
-export type CreditPolicy = { cancelWindowHours: number; lateCancelBurns: boolean; noShowBurns: boolean };
+export type CreditPolicy = {
+  cancelWindowHours: number;
+  lateCancelBurns: boolean;
+  noShowBurns: boolean;
+};
 
 export type Package = {
   id: string;
@@ -151,7 +189,12 @@ export type Program = {
   id: string;
   name: string;
   notes: string | null;
-  days: { id: string; name: string; position: number; exercises: ProgramExercise[] }[];
+  days: {
+    id: string;
+    name: string;
+    position: number;
+    exercises: ProgramExercise[];
+  }[];
   updatedAt: string;
 };
 
@@ -236,14 +279,21 @@ export async function api<T>(path: string, options: { method?: string; body?: un
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
   } catch {
-    throw new ApiError(
-      `Sunucuya ulaşılamadı (${config.apiUrl}). Backend çalışıyor mu, telefon ve bilgisayar aynı ağda mı?`,
-      0,
-      'network',
-    );
+    throw new ApiError(`Sunucuya ulaşılamadı (${config.apiUrl}). Backend çalışıyor mu, telefon ve bilgisayar aynı ağda mı?`, 0, 'network');
   }
   const text = await response.text();
-  const data = text ? JSON.parse(text) : null;
+  let data: any = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    // JSON olmayan yanıt: çoğunlukla backend eski sürümde çalışıyor ve bu adresi tanımıyor.
+    if (response.ok) throw new ApiError('Sunucudan beklenmeyen bir yanıt geldi', response.status, 'invalid_response');
+    throw new ApiError(
+      response.status === 404 ? 'Sunucu bu işlemi tanımıyor. Backend güncel sürümle yeniden başlatıldı mı?' : `Beklenmeyen hata (${response.status})`,
+      response.status,
+      'invalid_response',
+    );
+  }
   if (!response.ok) {
     throw new ApiError(data?.error?.message ?? `Beklenmeyen hata (${response.status})`, response.status, data?.error?.code ?? 'unknown');
   }
@@ -266,6 +316,7 @@ const keys = {
   credits: ['credits'] as const,
   profiles: ['profiles'] as const,
   policy: ['policy'] as const,
+  measurements: ['measurements'] as const,
 };
 
 export function useMe() {
@@ -273,7 +324,10 @@ export function useMe() {
 }
 
 export function useRelationships() {
-  return useQuery({ queryKey: keys.relationships, queryFn: () => api<Relationship[]>('/api/relationships') });
+  return useQuery({
+    queryKey: keys.relationships,
+    queryFn: () => api<Relationship[]>('/api/relationships'),
+  });
 }
 
 /** En az bir bağlantısında (reddedilenler hariç) hoca mı? Yüklenirken `false` döner. */
@@ -315,7 +369,10 @@ export function usePendingSessions() {
 }
 
 export function useSession(id: string) {
-  return useQuery({ queryKey: [...keys.sessions, 'one', id], queryFn: () => api<Session>(`/api/sessions/${id}`) });
+  return useQuery({
+    queryKey: [...keys.sessions, 'one', id],
+    queryFn: () => api<Session>(`/api/sessions/${id}`),
+  });
 }
 
 // ---- Değişiklikler ----
@@ -344,18 +401,30 @@ export function useUpdateMe() {
 }
 
 export function useCreateInvite() {
-  return useMutation({ mutationFn: () => api<Invite>('/api/invites', { method: 'POST' }) });
+  return useMutation({
+    mutationFn: () => api<Invite>('/api/invites', { method: 'POST' }),
+  });
 }
 
 export function useAcceptInvite() {
-  return useInvalidating((code: string) => api<Relationship>('/api/invites/accept', { method: 'POST', body: { code } }), [keys.relationships]);
+  return useInvalidating(
+    (code: string) =>
+      api<Relationship>('/api/invites/accept', {
+        method: 'POST',
+        body: { code },
+      }),
+    [keys.relationships],
+  );
 }
 
 export function useRequestRelationship() {
   return useInvalidating(
     // Yanıt her durumda aynıdır; hedef hesabın var olup olmadığı anlaşılmaz.
     (vars: { email: string; counterpartRole: 'student' }) =>
-      api<{ message: string }>('/api/relationships', { method: 'POST', body: vars }),
+      api<{ message: string }>('/api/relationships', {
+        method: 'POST',
+        body: vars,
+      }),
     [keys.relationships],
   );
 }
@@ -363,7 +432,10 @@ export function useRequestRelationship() {
 export function useRespondRelationship() {
   return useInvalidating(
     (vars: { id: string; accept: boolean }) =>
-      api<Relationship>(`/api/relationships/${vars.id}/respond`, { method: 'POST', body: { accept: vars.accept } }),
+      api<Relationship>(`/api/relationships/${vars.id}/respond`, {
+        method: 'POST',
+        body: { accept: vars.accept },
+      }),
     [keys.relationships],
   );
 }
@@ -372,13 +444,19 @@ export function useRespondRelationship() {
 export function useAssignProgram(relationshipId: string) {
   return useInvalidating(
     (programId: string | null) =>
-      api<Relationship>(`/api/relationships/${relationshipId}/program`, { method: 'PUT', body: { programId } }),
+      api<Relationship>(`/api/relationships/${relationshipId}/program`, {
+        method: 'PUT',
+        body: { programId },
+      }),
     [keys.relationships],
   );
 }
 
 export function useEndRelationship() {
-  return useInvalidating((id: string) => api<Relationship>(`/api/relationships/${id}/end`, { method: 'POST' }), [keys.relationships, keys.sessions, keys.credits]);
+  return useInvalidating(
+    (id: string) => api<Relationship>(`/api/relationships/${id}/end`, { method: 'POST' }),
+    [keys.relationships, keys.sessions, keys.credits],
+  );
 }
 
 export function useCreateSession() {
@@ -388,7 +466,10 @@ export function useCreateSession() {
 export function useRespondSession() {
   return useInvalidating(
     (vars: { id: string; accept: boolean }) =>
-      api<Session[]>(`/api/sessions/${vars.id}/respond`, { method: 'POST', body: { accept: vars.accept } }),
+      api<Session[]>(`/api/sessions/${vars.id}/respond`, {
+        method: 'POST',
+        body: { accept: vars.accept },
+      }),
     [keys.sessions, keys.credits, keys.relationships],
   );
 }
@@ -396,7 +477,10 @@ export function useRespondSession() {
 export function useCancelSession() {
   return useInvalidating(
     (vars: { id: string; scope: 'this' | 'following'; reason?: string }) =>
-      api<Session[]>(`/api/sessions/${vars.id}/cancel`, { method: 'POST', body: { scope: vars.scope, reason: vars.reason } }),
+      api<Session[]>(`/api/sessions/${vars.id}/cancel`, {
+        method: 'POST',
+        body: { scope: vars.scope, reason: vars.reason },
+      }),
     [keys.sessions, keys.credits, keys.relationships],
   );
 }
@@ -404,7 +488,10 @@ export function useCancelSession() {
 export function useAttendance() {
   return useInvalidating(
     (vars: { id: string; attended: boolean }) =>
-      api<Session>(`/api/sessions/${vars.id}/attendance`, { method: 'POST', body: { attended: vars.attended } }),
+      api<Session>(`/api/sessions/${vars.id}/attendance`, {
+        method: 'POST',
+        body: { attended: vars.attended },
+      }),
     [keys.sessions, keys.credits, keys.relationships],
   );
 }
@@ -419,12 +506,103 @@ export function useCounterpartProfile(relationshipId: string, enabled: boolean) 
   });
 }
 
+export function useRelationshipMetrics(relationshipId: string) {
+  return useQuery({
+    queryKey: [...keys.sessions, 'metrics', relationshipId],
+    queryFn: () => api<RelationshipMetrics>(`/api/relationships/${relationshipId}/metrics`),
+  });
+}
+
+/** `from` verilmezse tüm zamanlar. */
+export function useTrainerSummary(from: Date | null, enabled: boolean) {
+  const q = from ? `?from=${encodeURIComponent(from.toISOString())}` : '';
+  return useQuery({
+    queryKey: [...keys.credits, 'summary', from?.toISOString() ?? 'all'],
+    queryFn: () => api<TrainerSummary>(`/api/me/summary${q}`),
+    enabled,
+  });
+}
+
 /** Bağlantının geçmiş dersleri (yapılan ve gelinmeyen), en yeniden eskiye. */
 export function useRelationshipHistory(relationshipId: string) {
   return useQuery({
     queryKey: [...keys.sessions, 'history', relationshipId],
     queryFn: () => api<Session[]>(`/api/relationships/${relationshipId}/history`),
   });
+}
+
+export type ExerciseProgress = {
+  exerciseId: string;
+  name: string;
+  measureType: 'weight_reps' | 'reps' | 'time';
+  workouts: number;
+  /** Pencerede egzersizin yapıldığı ilk ve son antrenmandaki en iyi değer: kg, tekrar ya da saniye. */
+  first: number;
+  last: number;
+  best: number;
+  firstEst1Rm: number | null;
+  lastEst1Rm: number | null;
+  lastAt: string;
+};
+
+export type TrainingProgress = {
+  window: number;
+  workoutsInWindow: number;
+  volumeRecentKg: number;
+  volumePreviousKg: number | null;
+  exercises: ExerciseProgress[];
+  recentWorkouts: { sessionId: string; startsAt: string; name: string; volumeKg: number; sets: number }[];
+};
+
+/** Derslerde girilen setlerden antrenman gelişimi; son `window` antrenman, önceki aynı sayıda antrenmanla karşılaştırılır. */
+export function useTrainingProgress(relationshipId: string, window: number, enabled = true) {
+  return useQuery({
+    queryKey: [...keys.sessions, 'progress', relationshipId, window],
+    queryFn: () => api<TrainingProgress>(`/api/relationships/${relationshipId}/progress?window=${window}`),
+    enabled,
+  });
+}
+
+/** Vücut ölçümü; değerler kg, % ya da cm. Girilmeyen değer null. */
+export type Measurement = {
+  id: string;
+  measuredOn: string;
+  weightKg: number | null;
+  bodyFatPct: number | null;
+  waistCm: number | null;
+  hipCm: number | null;
+  chestCm: number | null;
+  armCm: number | null;
+  thighCm: number | null;
+  note: string | null;
+  recordedByMe: boolean;
+  createdAt: string;
+};
+
+export type MeasurementInput = Partial<Omit<Measurement, 'id' | 'recordedByMe' | 'createdAt' | 'note'>> & { note?: string };
+
+/** Bağlantının öğrencisine ait ölçümler, en yeniden eskiye. */
+export function useMeasurements(relationshipId: string, enabled = true) {
+  return useQuery({
+    queryKey: [...keys.measurements, relationshipId],
+    queryFn: () => api<Measurement[]>(`/api/relationships/${relationshipId}/measurements`),
+    enabled,
+  });
+}
+
+export function useCreateMeasurement(relationshipId: string) {
+  return useInvalidating(
+    (body: MeasurementInput) =>
+      api<Measurement>(`/api/relationships/${relationshipId}/measurements`, {
+        method: 'POST',
+        body,
+      }),
+    [keys.measurements],
+  );
+}
+
+export function useDeleteMeasurement() {
+  return useInvalidating((id: string) => api<null>(`/api/measurements/${id}`, { method: 'DELETE' }), [keys.measurements]);
 }
 
 export function useCredits(relationshipId: string) {
@@ -441,34 +619,43 @@ function useCreditMutation<TVars>(relationshipId: string, fn: (vars: TVars) => P
     mutationFn: fn,
     onSuccess: (data) => {
       qc.setQueryData([...keys.credits, relationshipId], data);
-      return Promise.all([
-        qc.invalidateQueries({ queryKey: keys.sessions }),
-        qc.invalidateQueries({ queryKey: keys.relationships }),
-      ]);
+      return Promise.all([qc.invalidateQueries({ queryKey: keys.sessions }), qc.invalidateQueries({ queryKey: keys.relationships })]);
     },
   });
 }
 
 export function useCreatePackage(relationshipId: string) {
   return useCreditMutation(relationshipId, (body: { credits: number; expiresOn?: string; price?: number; note?: string }) =>
-    api<CreditSummary>(`/api/relationships/${relationshipId}/packages`, { method: 'POST', body }),
+    api<CreditSummary>(`/api/relationships/${relationshipId}/packages`, {
+      method: 'POST',
+      body,
+    }),
   );
 }
 
 export function useAdjustPackage(relationshipId: string) {
   return useCreditMutation(relationshipId, (vars: { packageId: string; amount: number; note?: string }) =>
-    api<CreditSummary>(`/api/packages/${vars.packageId}/adjust`, { method: 'POST', body: { amount: vars.amount, note: vars.note } }),
+    api<CreditSummary>(`/api/packages/${vars.packageId}/adjust`, {
+      method: 'POST',
+      body: { amount: vars.amount, note: vars.note },
+    }),
   );
 }
 
 export function useClosePackage(relationshipId: string) {
   return useCreditMutation(relationshipId, (packageId: string) =>
-    api<CreditSummary>(`/api/packages/${packageId}/close`, { method: 'POST', body: {} }),
+    api<CreditSummary>(`/api/packages/${packageId}/close`, {
+      method: 'POST',
+      body: {},
+    }),
   );
 }
 
 export function usePolicy() {
-  return useQuery({ queryKey: keys.policy, queryFn: () => api<CreditPolicy>('/api/me/policy') });
+  return useQuery({
+    queryKey: keys.policy,
+    queryFn: () => api<CreditPolicy>('/api/me/policy'),
+  });
 }
 
 export function useUpdatePolicy() {
@@ -485,19 +672,25 @@ export function useUpdatePolicy() {
 // ---- Programlar ve antrenman ----
 
 export function useExercises() {
-  return useQuery({ queryKey: keys.exercises, queryFn: () => api<Exercise[]>('/api/exercises'), staleTime: 5 * 60_000 });
+  return useQuery({
+    queryKey: keys.exercises,
+    queryFn: () => api<Exercise[]>('/api/exercises'),
+    staleTime: 5 * 60_000,
+  });
 }
 
 export function useCreateExercise() {
   return useInvalidating(
-    (body: { name: string; muscleGroup?: string; measureType: MeasureType }) =>
-      api<Exercise>('/api/exercises', { method: 'POST', body }),
+    (body: { name: string; muscleGroup?: string; measureType: MeasureType }) => api<Exercise>('/api/exercises', { method: 'POST', body }),
     [keys.exercises],
   );
 }
 
 export function usePrograms() {
-  return useQuery({ queryKey: keys.programs, queryFn: () => api<ProgramSummary[]>('/api/programs') });
+  return useQuery({
+    queryKey: keys.programs,
+    queryFn: () => api<ProgramSummary[]>('/api/programs'),
+  });
 }
 
 export function useProgram(id: string | null) {
@@ -512,7 +705,10 @@ export function useSaveProgram() {
   return useInvalidating(
     (vars: { id: string | null; body: ProgramInput }) =>
       vars.id
-        ? api<Program>(`/api/programs/${vars.id}`, { method: 'PUT', body: vars.body })
+        ? api<Program>(`/api/programs/${vars.id}`, {
+            method: 'PUT',
+            body: vars.body,
+          })
         : api<Program>('/api/programs', { method: 'POST', body: vars.body }),
     [keys.programs],
   );
@@ -543,12 +739,19 @@ function useWorkoutMutation<TVars>(sessionId: string, fn: (vars: TVars) => Promi
 
 export function useAttachWorkout(sessionId: string) {
   return useWorkoutMutation(sessionId, (programDayId: string) =>
-    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout`, { method: 'PUT', body: { programDayId } }),
+    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout`, {
+      method: 'PUT',
+      body: { programDayId },
+    }),
   );
 }
 
 export function useDetachWorkout(sessionId: string) {
-  return useWorkoutMutation(sessionId, () => api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout`, { method: 'DELETE' }));
+  return useWorkoutMutation(sessionId, () =>
+    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout`, {
+      method: 'DELETE',
+    }),
+  );
 }
 
 export function useLogSet(sessionId: string) {
@@ -557,7 +760,11 @@ export function useLogSet(sessionId: string) {
     (vars: { exerciseId: string; setIndex: number; weightKg?: number; reps?: number; seconds?: number }) =>
       api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/exercises/${vars.exerciseId}/sets/${vars.setIndex}`, {
         method: 'PUT',
-        body: { weightKg: vars.weightKg, reps: vars.reps, seconds: vars.seconds },
+        body: {
+          weightKg: vars.weightKg,
+          reps: vars.reps,
+          seconds: vars.seconds,
+        },
       }),
   );
 }

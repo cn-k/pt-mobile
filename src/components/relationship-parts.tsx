@@ -1,8 +1,8 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Linking, Pressable, View } from 'react-native';
 
-import { Button, Card, Chip, ErrorText, Field, Loading, Row, Screen, SectionTitle, Txt, useColors, Wrap } from '@/components/ui';
+import { Button, Card, Chip, ErrorText, Field, Loading, Row, SectionTitle, Txt, useColors, Wrap } from '@/components/ui';
 import {
   type CreditSummary,
   errorMessage,
@@ -13,110 +13,76 @@ import {
   useCounterpartProfile,
   useClosePackage,
   useCreatePackage,
-  useCredits,
   useEndRelationship,
   usePrograms,
   useRelationshipHistory,
+  useRelationshipMetrics,
   useRelationships,
 } from '@/lib/api';
-import { formatDate, formatPrice, LEDGER_LABELS, policyText } from '@/lib/credits';
+import { formatDate, formatPrice, policyText } from '@/lib/credits';
 import { addDays, formatDayLong, formatTime, toLocalDateString } from '@/lib/dates';
 import { ageFrom, formatBirthDate, GENDER_LABELS } from '@/lib/profile';
 import { parseNumber } from '@/lib/workout-format';
 
-/** Bir bağlantının sayfası: hoca için öğrenci sayfası (program, paketler, dersler), öğrenci için paketleri. */
-export default function RelationshipCreditsScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const credits = useCredits(id);
+/* Öğrenci sayfasının (relationship/[id]) ekranlarında ortak kullanılan parçalar. */
+
+/** Sayfanın bağlantısı ve karşı taraf. */
+export function usePageRelationship(id: string) {
   const rels = useRelationships();
   const rel = rels.data?.find((r) => r.id === id);
   const person = rel ? (rel.myRole === 'trainer' ? rel.student : rel.trainer) : null;
+  return { rels, rel, person };
+}
 
-  if (credits.isLoading) return <Loading />;
-  const c = credits.data;
+/** Hoca, bağlantı bitince öğrencinin antrenman ve ölçüm verisini göremez; öğrenci her zaman görür. */
+export function canSeeBodyData(rel: Relationship): boolean {
+  return rel.myRole === 'student' || rel.status === 'active';
+}
 
+/** Derse gelme ve ders sayıları; mevcut derslerden hesaplanır. */
+export function AttendanceSection({ relationshipId }: { relationshipId: string }) {
+  const metrics = useRelationshipMetrics(relationshipId);
+  const m = metrics.data;
+  if (metrics.isLoading) return <Loading />;
+  if (!m) return <ErrorText error={metrics.error} />;
+  const rate = m.attendanceRate === null ? '-' : `%${Math.round(m.attendanceRate * 100)}`;
+  const tiles: [string, string][] = [
+    ['Bu ay yapılan ders', String(m.completedThisMonth)],
+    ['Toplam yapılan ders', String(m.completedTotal)],
+    ['Haftalık ortalama', m.weeklyAverage.toLocaleString('tr-TR', { maximumFractionDigits: 1 })],
+    ['Derse gelme oranı', rate],
+    ['Gelmediği ders', String(m.noShowTotal)],
+    ['Geç iptal', String(m.lateCancelTotal)],
+  ];
   return (
-    <Screen withTopInset={false} refreshing={credits.isRefetching} onRefresh={() => credits.refetch()}>
-      {person ? <Stack.Screen options={{ title: person.displayName }} /> : null}
-      <ErrorText error={credits.error} />
-      {c ? (
-        <>
-          {rel?.status === 'ended' ? (
-            <Card>
-              <Txt bold>Bağlantı bitti</Txt>
+    <>
+      {[0, 2, 4].map((i) => (
+        <Row key={i} style={{ alignItems: 'stretch' }}>
+          {tiles.slice(i, i + 2).map(([label, value]) => (
+            <Card key={label} style={{ flex: 1 }}>
+              <Txt bold size={24}>
+                {value}
+              </Txt>
               <Txt muted size={13}>
-                {rel.myRole === 'trainer'
-                  ? 'Geçmiş dersler ve paketler burada kalır. Yeniden çalışmaya başlamak için yeni bir davet kodu paylaşın.'
-                  : 'Geçmiş dersler ve paketler burada kalır.'}
+                {label}
               </Txt>
             </Card>
-          ) : null}
-          {rel ? <ContactCard rel={rel} /> : null}
-          {rel?.status === 'active' ? (
-            <Button
-              title="Ders iste"
-              onPress={() => router.push({ pathname: '/session/new', params: { relationshipId: id } })}
-            />
-          ) : null}
-          {rel && rel.myRole === 'trainer' && rel.status === 'active' ? <AssignedProgramCard rel={rel} /> : null}
-          {rel && rel.myRole === 'student' && rel.assignedProgram ? (
-            <Card>
-              <Txt muted size={13}>
-                Programınız
-              </Txt>
-              <Txt bold>{rel.assignedProgram.name}</Txt>
-            </Card>
-          ) : null}
-
-          <SectionTitle>Ders hakları</SectionTitle>
-          <SummaryCard c={c} />
-          {c.myRole === 'trainer' && rel?.status === 'active' ? <NewPackageCard relationshipId={id} /> : null}
-
-          <SectionTitle>Paketler</SectionTitle>
-          {c.packages.length === 0 ? (
-            <Txt muted>
-              {c.myRole === 'trainer' ? 'Henüz paket eklemediniz.' : 'Hocanız henüz paket eklemedi.'}
-            </Txt>
-          ) : null}
-          {c.packages.map((p) => (
-            <PackageCard key={p.id} relationshipId={id} p={p} canEdit={c.myRole === 'trainer'} />
           ))}
-
-          {c.history.length > 0 ? (
-            <>
-              <SectionTitle>Hak geçmişi</SectionTitle>
-              <Card>
-                {c.history.map((e) => (
-                  <View key={e.id} style={{ gap: 2, paddingVertical: 4 }}>
-                    <Row>
-                      <Txt style={{ flex: 1 }}>{LEDGER_LABELS[e.kind]}</Txt>
-                      {e.amount !== 0 ? (
-                        <Txt bold>{e.amount > 0 ? `+${e.amount}` : e.amount}</Txt>
-                      ) : null}
-                    </Row>
-                    <Txt muted size={12}>
-                      {e.sessionStartsAt
-                        ? `${formatDayLong(e.sessionStartsAt)} ${formatTime(e.sessionStartsAt)} dersi`
-                        : formatDayLong(e.createdAt)}
-                      {e.note ? ` · ${e.note}` : ''}
-                    </Txt>
-                  </View>
-                ))}
-              </Card>
-            </>
-          ) : null}
-
-          <HistorySection relationshipId={id} />
-
-          {rel?.status === 'active' ? <EndRelationshipLink rel={rel} /> : null}
-        </>
-      ) : null}
-    </Screen>
+        </Row>
+      ))}
+      <Txt muted size={13}>
+        {m.firstSessionAt ? `İlk ders: ${formatDayLong(m.firstSessionAt)}` : 'Henüz yapılan ders yok.'}
+        {m.lastSessionAt ? ` · Son ders: ${formatDayLong(m.lastSessionAt)}` : ''}
+      </Txt>
+      <Txt muted size={13}>
+        Haftalık ortalama son 8 haftaya göre. Gelme oranı: yapılan / (yapılan + gelmediği + geç iptal).
+      </Txt>
+    </>
   );
 }
 
 /** Karşı tarafın iletişim ve kişisel bilgileri; bağlantı bitince sadece adı kalır. */
-function ContactCard({ rel }: { rel: Relationship }) {
+export function ContactCard({ rel }: { rel: Relationship }) {
   const c = useColors();
   const active = rel.status === 'active';
   const profile = useCounterpartProfile(rel.id, active);
@@ -153,16 +119,26 @@ function ContactCard({ rel }: { rel: Relationship }) {
 }
 
 /** Geçmiş dersler: tarih, antrenman ve durum. Derse dokununca detayı (girilen setler) açılır. */
-function HistorySection({ relationshipId }: { relationshipId: string }) {
+export function HistorySection({
+  relationshipId,
+  limit,
+  title,
+  emptyText,
+}: {
+  relationshipId: string;
+  limit: number;
+  title: string;
+  emptyText?: string;
+}) {
   const c = useColors();
   const history = useRelationshipHistory(relationshipId);
   const [all, setAll] = useState(false);
   const items = history.data ?? [];
-  if (items.length === 0) return null;
-  const shown = all ? items : items.slice(0, 5);
+  if (items.length === 0) return emptyText && !history.isLoading ? <Txt muted>{emptyText}</Txt> : null;
+  const shown = all ? items : items.slice(0, limit);
   return (
     <>
-      <SectionTitle>Antrenman geçmişi</SectionTitle>
+      <SectionTitle>{title}</SectionTitle>
       <Card style={{ paddingVertical: 4 }}>
         {shown.map((s, i) => (
           <Pressable
@@ -190,13 +166,15 @@ function HistorySection({ relationshipId }: { relationshipId: string }) {
           </Pressable>
         ))}
       </Card>
-      {items.length > 5 && !all ? <Button small variant="secondary" title={`Tümünü göster (${items.length})`} onPress={() => setAll(true)} /> : null}
+      {items.length > limit && !all ? (
+        <Button small variant="secondary" title={`Tümünü göster (${items.length})`} onPress={() => setAll(true)} />
+      ) : null}
     </>
   );
 }
 
 /** Hocanın bu öğrenciye atadığı program. Derse antrenman eklerken önce bu program gösterilir. */
-function AssignedProgramCard({ rel }: { rel: Relationship }) {
+export function AssignedProgramCard({ rel }: { rel: Relationship }) {
   const c = useColors();
   const programs = usePrograms();
   const assign = useAssignProgram(rel.id);
@@ -233,7 +211,12 @@ function AssignedProgramCard({ rel }: { rel: Relationship }) {
             <Button
               small
               title="Program oluştur"
-              onPress={() => router.push({ pathname: '/program/[id]', params: { id: 'new' } })}
+              onPress={() =>
+                router.push({
+                  pathname: '/program/[id]',
+                  params: { id: 'new' },
+                })
+              }
             />
           ) : null}
           {programs.data?.map((p) => {
@@ -265,7 +248,11 @@ function AssignedProgramCard({ rel }: { rel: Relationship }) {
             <Pressable
               onPress={() => pick(null)}
               disabled={assign.isPending}
-              style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.border }}>
+              style={{
+                paddingVertical: 10,
+                borderTopWidth: 1,
+                borderTopColor: c.border,
+              }}>
               <Txt color={c.danger}>Atamayı kaldır</Txt>
             </Pressable>
           ) : null}
@@ -275,7 +262,7 @@ function AssignedProgramCard({ rel }: { rel: Relationship }) {
   );
 }
 
-function EndRelationshipLink({ rel }: { rel: Relationship }) {
+export function EndRelationshipLink({ rel }: { rel: Relationship }) {
   const c = useColors();
   const end = useEndRelationship();
   const person = rel.myRole === 'trainer' ? rel.student : rel.trainer;
@@ -292,7 +279,10 @@ function EndRelationshipLink({ rel }: { rel: Relationship }) {
             {
               text: 'Bitir',
               style: 'destructive',
-              onPress: () => end.mutate(rel.id, { onError: (e) => Alert.alert('Hata', errorMessage(e)) }),
+              onPress: () =>
+                end.mutate(rel.id, {
+                  onError: (e) => Alert.alert('Hata', errorMessage(e)),
+                }),
             },
           ],
         )
@@ -302,7 +292,7 @@ function EndRelationshipLink({ rel }: { rel: Relationship }) {
   );
 }
 
-function SummaryCard({ c }: { c: CreditSummary }) {
+export function SummaryCard({ c }: { c: CreditSummary }) {
   const colors = useColors();
   return (
     <Card>
@@ -310,7 +300,11 @@ function SummaryCard({ c }: { c: CreditSummary }) {
       <Txt bold size={40} color={c.remaining > 0 ? colors.primary : colors.danger}>
         {c.remaining}
       </Txt>
-      {c.reserved > 0 ? <Txt muted size={13}>{c.reserved} ders için hak ayrıldı (henüz yapılmadı)</Txt> : null}
+      {c.reserved > 0 ? (
+        <Txt muted size={13}>
+          {c.reserved} ders için hak ayrıldı (henüz yapılmadı)
+        </Txt>
+      ) : null}
       {c.uncoveredUpcoming > 0 ? (
         <Txt color={colors.warning} size={13}>
           {c.uncoveredUpcoming} planlı ders paketten karşılanmıyor. Yeni paket eklenince otomatik karşılanır.
@@ -343,7 +337,7 @@ const EXPIRY_OPTIONS: { label: string; days: number | null }[] = [
   { label: '3 ay', days: 90 },
 ];
 
-function NewPackageCard({ relationshipId }: { relationshipId: string }) {
+export function NewPackageCard({ relationshipId }: { relationshipId: string }) {
   const create = useCreatePackage(relationshipId);
   const [open, setOpen] = useState(false);
   const [credits, setCredits] = useState('10');
@@ -413,7 +407,7 @@ function NewPackageCard({ relationshipId }: { relationshipId: string }) {
   );
 }
 
-function PackageCard({ relationshipId, p, canEdit }: { relationshipId: string; p: Package; canEdit: boolean }) {
+export function PackageCard({ relationshipId, p, canEdit }: { relationshipId: string; p: Package; canEdit: boolean }) {
   const colors = useColors();
   const adjust = useAdjustPackage(relationshipId);
   const close = useClosePackage(relationshipId);
@@ -478,7 +472,11 @@ function PackageCard({ relationshipId, p, canEdit }: { relationshipId: string; p
                   `Kalan ${p.remaining} hak artık kullanılmayacak. Henüz yapılmamış derslere ayrılan ${p.reserved} hak geri alınır; varsa başka paketten karşılanır.`,
                   [
                     { text: 'Vazgeç', style: 'cancel' },
-                    { text: 'Kapat', style: 'destructive', onPress: () => close.mutate(p.id, { onError }) },
+                    {
+                      text: 'Kapat',
+                      style: 'destructive',
+                      onPress: () => close.mutate(p.id, { onError }),
+                    },
                   ],
                 )
               }
@@ -499,7 +497,14 @@ function ProgressBar({ used, reserved, total }: { used: number; reserved: number
   const c = useColors();
   const pct = (n: number) => `${Math.min(100, total > 0 ? (n / total) * 100 : 0)}%` as const;
   return (
-    <View style={{ height: 8, borderRadius: 4, backgroundColor: c.border, overflow: 'hidden', flexDirection: 'row' }}>
+    <View
+      style={{
+        height: 8,
+        borderRadius: 4,
+        backgroundColor: c.border,
+        overflow: 'hidden',
+        flexDirection: 'row',
+      }}>
       <View style={{ width: pct(used), backgroundColor: c.primary }} />
       <View style={{ width: pct(reserved), backgroundColor: c.warning }} />
     </View>

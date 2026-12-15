@@ -107,6 +107,7 @@ export function Txt({
   size = 15,
   color,
   style,
+  numberOfLines,
 }: {
   children: ReactNode;
   muted?: boolean;
@@ -114,10 +115,13 @@ export function Txt({
   size?: number;
   color?: string;
   style?: TextStyle;
+  numberOfLines?: number;
 }) {
   const c = useColors();
   return (
-    <Text style={[{ color: color ?? (muted ? c.muted : c.text), fontSize: size, fontWeight: bold ? '600' : '400' }, style]}>
+    <Text
+      numberOfLines={numberOfLines}
+      style={[{ color: color ?? (muted ? c.muted : c.text), fontSize: size, fontWeight: bold ? '600' : '400' }, style]}>
       {children}
     </Text>
   );

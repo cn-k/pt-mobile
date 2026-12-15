@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
-import { Button, Card, Chip, ErrorText, Field, Loading, Row, Screen, SectionTitle, Txt, useColors } from '@/components/ui';
+import { Button, Card, Chip, ErrorText, Field, Loading, Row, Screen, SectionTitle, Txt, useColors, Wrap } from '@/components/ui';
 import {
   errorMessage,
   type Relationship,
@@ -11,8 +11,9 @@ import {
   useIsTrainer,
   useRelationships,
   useRespondRelationship,
+  useTrainerSummary,
 } from '@/lib/api';
-import { formatDate } from '@/lib/credits';
+import { formatDate, formatPrice } from '@/lib/credits';
 import { toLocalDateString } from '@/lib/dates';
 
 function other(r: Relationship) {
@@ -44,6 +45,8 @@ export default function PeopleScreen() {
         </>
       ) : null}
 
+      {isTrainer ? <SummaryCard /> : null}
+
       {showStudents ? (
         <>
           <StudentList active={students} past={pastStudents} />
@@ -63,6 +66,106 @@ export default function PeopleScreen() {
       ) : null}
 
     </Screen>
+  );
+}
+
+type Period = 'month' | 'quarter' | 'year' | 'all';
+
+const PERIODS: { key: Period; label: string }[] = [
+  { key: 'month', label: 'Bu ay' },
+  { key: 'quarter', label: 'Son 3 ay' },
+  { key: 'year', label: 'Bu yıl' },
+  { key: 'all', label: 'Tümü' },
+];
+
+function periodStart(p: Period): Date | null {
+  const now = new Date();
+  if (p === 'month') return new Date(now.getFullYear(), now.getMonth(), 1);
+  if (p === 'quarter') return new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
+  if (p === 'year') return new Date(now.getFullYear(), 0, 1);
+  return null;
+}
+
+/** Hocanın özeti: satılan paketler ve yapılan dersler seçili döneme göre, kalan haklar bugünün durumu. */
+function SummaryCard() {
+  const c = useColors();
+  const [period, setPeriod] = useState<Period>('month');
+  // Dönem başlangıcı gün içinde sabit kalsın diye bir kez hesaplanır.
+  const [from] = useState(() => Object.fromEntries(PERIODS.map((p) => [p.key, periodStart(p.key)])) as Record<Period, Date | null>);
+  const summary = useTrainerSummary(from[period], true);
+  const s = summary.data;
+  return (
+    <Card>
+      <Wrap>
+        {PERIODS.map((p) => (
+          <Chip key={p.key} label={p.label} selected={period === p.key} onPress={() => setPeriod(p.key)} />
+        ))}
+      </Wrap>
+      <ErrorText error={summary.error} />
+      {s ? (
+        <>
+          <Row style={{ alignItems: 'flex-start' }}>
+            <View style={{ flex: 1 }}>
+              <Txt bold size={22}>
+                {s.packagesSold}
+              </Txt>
+              <Txt muted size={13}>
+                Satılan paket
+              </Txt>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Txt bold size={22}>
+                {formatPrice(s.revenue)}
+              </Txt>
+              <Txt muted size={13}>
+                Tutar{s.packagesWithoutPrice > 0 ? ` (${s.packagesWithoutPrice} paket fiyatsız)` : ''}
+              </Txt>
+            </View>
+          </Row>
+          <Row style={{ alignItems: 'flex-start' }}>
+            <View style={{ flex: 1 }}>
+              <Txt bold size={22}>
+                {s.lessonsCompleted}
+              </Txt>
+              <Txt muted size={13}>
+                Yapılan ders
+              </Txt>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Txt bold size={22}>
+                {s.creditsUsed}
+              </Txt>
+              <Txt muted size={13}>
+                Kullanılan hak
+              </Txt>
+            </View>
+          </Row>
+          <View style={{ borderTopWidth: 1, borderTopColor: c.border, paddingTop: 8, gap: 4 }}>
+            <Txt muted size={13}>
+              Bugün: {s.activeStudents} aktif öğrenci · elinde toplam {s.remainingCredits} ders hakkı
+            </Txt>
+            {s.lowCreditStudents.length > 0 ? (
+              <>
+                <Txt size={13} color={c.warning}>
+                  Paketi bitmek üzere: {s.lowCreditStudents.length} öğrenci
+                </Txt>
+                {s.lowCreditStudents.map((st) => (
+                  <Pressable
+                    key={st.relationshipId}
+                    onPress={() => router.push({ pathname: '/relationship/[id]', params: { id: st.relationshipId } })}>
+                    <Txt size={13} color={c.primary}>
+                      {st.displayName} · {st.remaining === 0 ? 'hakkı kalmadı' : `${st.remaining} hak kaldı`}
+                    </Txt>
+                  </Pressable>
+                ))}
+              </>
+            ) : null}
+          </View>
+        </>
+      ) : summary.isLoading ? (
+        <Loading />
+      ) : null}
+    </Card>
   );
 }
 

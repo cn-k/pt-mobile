@@ -9,9 +9,7 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const [queryClient] = useState(
-    () => new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } }),
-  );
+  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } }));
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
@@ -40,7 +38,11 @@ function RootNavigator() {
           <Stack.Screen name="session/[id]" options={{ title: 'Ders' }} />
           <Stack.Screen name="invite/[code]" options={{ title: 'Davet' }} />
           <Stack.Screen name="program/[id]" options={{ title: 'Program' }} />
-          <Stack.Screen name="relationship/[id]" options={{ title: 'Öğrenci' }} />
+          <Stack.Screen name="relationship/[id]/index" options={{ title: 'Öğrenci' }} />
+          <Stack.Screen name="relationship/[id]/progress" options={{ title: 'Gelişim' }} />
+          <Stack.Screen name="relationship/[id]/measurements" options={{ title: 'Ölçümler' }} />
+          <Stack.Screen name="relationship/[id]/sessions" options={{ title: 'Dersler' }} />
+          <Stack.Screen name="relationship/[id]/packages" options={{ title: 'Paketler' }} />
           <Stack.Screen name="invite-student" options={{ title: 'Öğrenci davet et', presentation: 'modal' }} />
           <Stack.Screen name="session/workout/[id]" options={{ title: 'Antrenman' }} />
         </Stack.Protected>

@@ -15,9 +15,9 @@ yerel kod içeren paket eklemek development build gerektirir, eklemeden önce ku
 
 ## Yapı
 
-- `src/app/(tabs)`: Takvim (`index`, gün şeridi + seçili günün dersleri), Programlar, Bağlantılar (`people`; hocada sekme adı "Öğrenciler", Aktif/Pasif öğrenci listesi), Profil.
+- `src/app/(tabs)`: Takvim (`index`, gün şeridi + seçili günün dersleri), Programlar, Bağlantılar (`people`; hocada sekme adı "Öğrenciler", üstte dönem seçmeli özet kartı, Aktif/Pasif öğrenci listesi), Profil.
 - `src/app/session/[id]` ders detayı, `session/new` ders isteği (modal), `session/workout/[id]` set girişi,
-  `program/[id]` program düzenleyici (`new` = yeni), `relationship/[id]` öğrenci sayfası (iletişim ve kişisel bilgiler, atanmış program, antrenman geçmişi, paketler ve haklar, ders iste, bağlantıyı bitir), `invite-student` hocanın davet ekranı (kod ve e-postayla davet, modal), `invite/[code]`, `sign-in`.
+  `program/[id]` program düzenleyici (`new` = yeni), `relationship/[id]/` öğrenci sayfası: `index` (kişi kartı, Ders iste / Ölçüm ekle, özet kutuları: kalan hak, bu ay ders, kilo; atanmış program; Gelişim, Ölçümler, Dersler, Paketler ekranlarına giden liste; bağlantıyı bitir), `progress` (antrenman gelişimi: hacim ve egzersiz bazında en iyi set), `measurements` (`add=1` formu açar), `sessions` (gelme oranı ve geçmiş dersler), `packages` (paketler ve hak geçmişi). Ortak parçalar `components/relationship-parts.tsx`. Her bilginin tek yeri var: ders detayında paket sadece hocaya "pakette hak yok" uyarısı olarak görünür. `invite-student` hocanın davet ekranı (kod ve e-postayla davet, modal), `invite/[code]`, `sign-in`.
   Bağlantı tek yönlü: sadece hoca öğrenci ekler; öğrenci davet kodunu girer.
   Yeni yığın ekranını `src/app/_layout.tsx`'teki `Stack.Protected` içine kaydedin.
 - `src/lib/api.ts`: backend tipleri, `api()` fetch sarmalayıcı, tüm TanStack Query hook'ları. Backend yanıt şekli değişirse tipler burada güncellenir.
