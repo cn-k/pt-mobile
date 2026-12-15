@@ -39,5 +39,5 @@ npx expo lint
 
 ## Durum (2026-12-15)
 
-Kullanıcı Expo Go ile telefonda dev modunda deniyor. Telefonda bildirilen ilk sorun (içeriğin iOS başlık çubuğu altında kalması) düzeltildi,
-düzeltme telefonda henüz doğrulanmadı. Bilinen açık konu: Programlar sekmesi öğrencilere de görünüyor (rol ilişkiye bağlı olduğu için).
+Kullanıcı Expo Go ile telefonda dev modunda deniyor. Telefonda bildirilen ilk sorun (içeriğin iOS başlık çubuğu altında kalması) düzeltildi
+ve telefonda doğrulandı. Bilinen açık konu: Programlar sekmesi öğrencilere de görünüyor (rol ilişkiye bağlı olduğu için).
