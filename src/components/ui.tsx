@@ -15,20 +15,25 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon, type IconName } from '@/components/icon';
+
 import type { Session } from '@/lib/api';
 
 const light = {
-  bg: '#F5F6F8',
+  bg: '#F2F3F7',
   card: '#FFFFFF',
   text: '#11181C',
-  muted: '#687076',
-  border: '#E3E5E8',
-  primary: '#208AEF',
+  muted: '#6B7280',
+  border: '#E5E7EB',
+  primary: '#0A6CDB',
+  primaryTint: 'rgba(10, 108, 219, 0.10)',
   onPrimary: '#FFFFFF',
   danger: '#D93F3F',
   success: '#2E9E5B',
   warning: '#B7791F',
-  chip: '#ECEEF1',
+  chip: '#E9EBEF',
+  // Liste ve özet simgelerinin renkleri.
+  accent: { blue: '#2F7FE6', green: '#2E9E5B', orange: '#E8833A', purple: '#8A5CF6', pink: '#E0497A', teal: '#1C9AA8' },
 };
 
 const dark: typeof light = {
@@ -37,15 +42,18 @@ const dark: typeof light = {
   text: '#ECEDEE',
   muted: '#9BA1A6',
   border: '#2A2E33',
-  primary: '#3B9CF5',
+  primary: '#4A9DF8',
   onPrimary: '#FFFFFF',
   danger: '#F06262',
   success: '#45C27A',
   warning: '#E0A43A',
   chip: '#262A2F',
+  primaryTint: 'rgba(74, 157, 248, 0.18)',
+  accent: { blue: '#3B9CF5', green: '#45C27A', orange: '#F09A55', purple: '#A07CF8', pink: '#F06C98', teal: '#3BB7C4' },
 };
 
 export type Colors = typeof light;
+export type Accent = keyof Colors['accent'];
 
 export function useColors(): Colors {
   return useColorScheme() === 'dark' ? dark : light;
@@ -97,7 +105,12 @@ export function Screen({
 
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   const c = useColors();
-  return <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }, style]}>{children}</View>;
+  const dark = useColorScheme() === 'dark';
+  return (
+    <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border, borderWidth: dark ? StyleSheet.hairlineWidth : 0 }, !dark && styles.shadow, style]}>
+      {children}
+    </View>
+  );
 }
 
 export function Txt({
@@ -129,7 +142,7 @@ export function Txt({
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <Txt bold size={13} muted style={{ marginTop: 8, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+    <Txt bold size={13} muted style={{ marginTop: 8, marginLeft: 4, textTransform: 'uppercase', letterSpacing: 0.5 }}>
       {children}
     </Txt>
   );
@@ -142,17 +155,20 @@ export function Button({
   disabled,
   loading,
   small,
+  icon,
 }: {
   title: string;
   onPress: () => void;
+  /** secondary: açık mavi zemin, mavi yazı (ikincil ama aynı aileden). */
   variant?: 'primary' | 'secondary' | 'danger';
   disabled?: boolean;
   loading?: boolean;
   small?: boolean;
+  icon?: IconName;
 }) {
   const c = useColors();
-  const bg = variant === 'primary' ? c.primary : variant === 'danger' ? c.danger : c.chip;
-  const fg = variant === 'secondary' ? c.text : c.onPrimary;
+  const bg = variant === 'primary' ? c.primary : variant === 'danger' ? c.danger : c.primaryTint;
+  const fg = variant === 'secondary' ? c.primary : c.onPrimary;
   const inactive = disabled || loading;
   return (
     <Pressable
@@ -163,7 +179,14 @@ export function Button({
         small && styles.buttonSmall,
         { backgroundColor: bg, opacity: inactive ? 0.5 : pressed ? 0.8 : 1 },
       ]}>
-      {loading ? <ActivityIndicator color={fg} /> : <Text style={{ color: fg, fontWeight: '600', fontSize: small ? 14 : 16 }}>{title}</Text>}
+      {loading ? (
+        <ActivityIndicator color={fg} />
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          {icon ? <Icon name={icon} size={small ? 15 : 17} color={fg} /> : null}
+          {title ? <Text style={{ color: fg, fontWeight: '600', fontSize: small ? 14 : 16 }}>{title}</Text> : null}
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -271,10 +294,217 @@ export function Wrap({ children }: { children: ReactNode }) {
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View>;
 }
 
+/** iOS tarzı bölümlü seçici: aynı ekrandaki içeriği süzen birkaç seçenek. */
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { key: T; label: string }[];
+  value: T;
+  onChange: (key: T) => void;
+}) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: 'row', backgroundColor: c.chip, borderRadius: 10, padding: 2 }}>
+      {options.map((o) => {
+        const selected = o.key === value;
+        return (
+          <Pressable
+            key={o.key}
+            onPress={() => onChange(o.key)}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            style={[
+              { flex: 1, alignItems: 'center', paddingVertical: 7, borderRadius: 8 },
+              selected && { backgroundColor: c.card },
+              selected && styles.shadow,
+            ]}>
+            <Text numberOfLines={1} style={{ color: c.text, fontSize: 13, fontWeight: selected ? '600' : '400' }}>
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Yuvarlak simge düğmesi (başlıktaki "+" ve hafta okları gibi). */
+export function IconButton({
+  icon,
+  onPress,
+  accessibilityLabel,
+  filled,
+}: {
+  icon: IconName;
+  onPress: () => void;
+  accessibilityLabel: string;
+  filled?: boolean;
+}) {
+  const c = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      style={({ pressed }) => ({
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        backgroundColor: filled ? c.primary : c.primaryTint,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: pressed ? 0.6 : 1,
+      })}>
+      <Icon name={icon} size={16} color={filled ? c.onPrimary : c.primary} />
+    </Pressable>
+  );
+}
+
+/** Baş harflerden oluşan yuvarlak profil simgesi. */
+export function Avatar({ name, size = 56 }: { name: string; size?: number }) {
+  const c = useColors();
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toLocaleUpperCase('tr-TR') ?? '')
+    .join('');
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.primaryTint, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: c.primary, fontSize: size * 0.38, fontWeight: '700' }}>{initials || '?'}</Text>
+    </View>
+  );
+}
+
+/** Kişi kartındaki yuvarlak eylem düğmesi: simge ve altında kısa etiket (iOS Kişiler gibi). */
+export function ActionButton({
+  icon,
+  label,
+  onPress,
+  disabled,
+  tone = 'primary',
+  selected,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  tone?: 'primary' | 'success' | 'danger';
+  /** Seçili durumda daire dolu çizilir (ör. "Geldi" işaretliyken). */
+  selected?: boolean;
+}) {
+  const c = useColors();
+  const color = tone === 'success' ? c.success : tone === 'danger' ? c.danger : c.primary;
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled, selected }}
+      style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 6, opacity: disabled && !selected ? 0.35 : pressed ? 0.6 : 1 })}>
+      <View
+        style={{
+          width: 48,
+          height: 48,
+          borderRadius: 24,
+          backgroundColor: selected ? color : tone === 'primary' ? c.primaryTint : `${color}22`,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+        <Icon name={icon} size={21} color={selected ? c.onPrimary : color} />
+      </View>
+      <Text style={{ color, fontSize: 12, fontWeight: '600' }} numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** Özet kutusu: renkli simge, büyük değer, kısa etiket. */
+export function StatTile({ icon, accent, value, label }: { icon: IconName; accent: Accent; value: string; label: string }) {
+  const c = useColors();
+  return (
+    <Card style={{ flex: 1, gap: 6, padding: 12 }}>
+      <Icon name={icon} size={18} color={c.accent[accent]} />
+      <Txt bold size={20} numberOfLines={1}>
+        {value}
+      </Txt>
+      <Txt muted size={12} numberOfLines={1}>
+        {label}
+      </Txt>
+    </Card>
+  );
+}
+
+/** Ayarlar ekranındaki gibi gruplu liste; içine `ListRow` konur. */
+export function ListGroup({ children }: { children: ReactNode }) {
+  return <Card style={{ paddingVertical: 0, paddingHorizontal: 0, gap: 0, overflow: 'hidden' }}>{children}</Card>;
+}
+
+/** Renkli kare simge, başlık, isteğe bağlı alt satır ve ok. */
+export function ListRow({
+  icon,
+  accent = 'blue',
+  title,
+  subtitle,
+  onPress,
+  first,
+  right,
+  subtitleLines = 1,
+}: {
+  icon: IconName;
+  accent?: Accent;
+  title: string;
+  subtitle?: ReactNode;
+  onPress?: () => void;
+  first?: boolean;
+  /** Sağdaki öğe, ör. bir anahtar (Switch). Verilirse ok gösterilmez. */
+  right?: ReactNode;
+  subtitleLines?: number;
+}) {
+  const c = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 14, backgroundColor: pressed ? c.chip : undefined })}>
+      <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: c.accent[accent], alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={17} color="#FFFFFF" />
+      </View>
+      <View
+        style={{
+          flex: 1,
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingVertical: 12,
+          paddingRight: 12,
+          gap: 8,
+          borderTopWidth: first ? 0 : StyleSheet.hairlineWidth,
+          borderTopColor: c.border,
+        }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt bold>{title}</Txt>
+          {subtitle ? (
+            <Txt muted size={13} numberOfLines={subtitleLines}>
+              {subtitle}
+            </Txt>
+          ) : null}
+        </View>
+        {right ?? (onPress ? <Icon name="chevron" size={14} color={c.muted} /> : null)}
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 28, fontWeight: '700' },
-  card: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, padding: 14, gap: 10 },
+  card: { borderRadius: 16, padding: 14, gap: 10 },
+  shadow: { shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   button: { borderRadius: 12, paddingVertical: 14, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   buttonSmall: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10 },
   chip: { borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14 },

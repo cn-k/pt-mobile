@@ -1,43 +1,84 @@
 import { router } from 'expo-router';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Button, Card, ErrorText, Loading, Screen, Txt } from '@/components/ui';
-import { usePrograms } from '@/lib/api';
+import { Icon } from '@/components/icon';
+import { Button, Card, ErrorText, IconButton, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
+import { type ProgramSummary, usePrograms } from '@/lib/api';
+
+const openProgram = (id: string) => router.push({ pathname: '/program/[id]', params: { id } });
 
 export default function ProgramsScreen() {
   const programs = usePrograms();
+  const c = useColors();
+  const list = programs.data ?? [];
 
   return (
     <Screen
       title="Programlar"
-      right={
-        <Button small title="+ Yeni" onPress={() => router.push({ pathname: '/program/[id]', params: { id: 'new' } })} />
-      }
+      right={<IconButton icon="plus" accessibilityLabel="Yeni program" onPress={() => openProgram('new')} />}
       refreshing={programs.isRefetching}
       onRefresh={() => programs.refetch()}>
-      <Txt muted>
-        Program şablonlarınızı burada yazın. Bir dersin detayından programın bir gününü (ör. Pull Day) derse ekleyebilirsiniz.
-      </Txt>
       {programs.isLoading ? <Loading /> : null}
       <ErrorText error={programs.error} />
-      {programs.data?.length === 0 ? <Txt muted>Henüz programınız yok.</Txt> : null}
-      {programs.data?.map((p) => (
-        <Pressable
-          key={p.id}
-          onPress={() => router.push({ pathname: '/program/[id]', params: { id: p.id } })}
-          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-          <Card>
-            <Txt bold size={17}>
-              {p.name}
-            </Txt>
-            {p.days.map((d) => (
-              <Txt key={d.id} muted size={14}>
-                {d.name} · {d.exerciseCount} egzersiz
-              </Txt>
-            ))}
-          </Card>
-        </Pressable>
+
+      {programs.data && list.length === 0 ? (
+        <Card style={{ alignItems: 'center', gap: 8, paddingVertical: 28 }}>
+          <View
+            style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.primaryTint, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="dumbbell" size={26} color={c.primary} />
+          </View>
+          <Txt bold size={17}>
+            Henüz programınız yok
+          </Txt>
+          <Txt muted size={13} style={{ textAlign: 'center' }}>
+            Program şablonlarınızı burada yazın. Bir derse programın bir gününü (ör. Pull Day) antrenman olarak ekleyebilirsiniz.
+          </Txt>
+          <Button small variant="secondary" icon="plus" title="Program oluştur" onPress={() => openProgram('new')} />
+        </Card>
+      ) : null}
+
+      {list.map((p) => (
+        <ProgramCard key={p.id} p={p} />
       ))}
     </Screen>
+  );
+}
+
+/** Program kartı: ad, gün ve egzersiz sayısı, günlerin adları. */
+function ProgramCard({ p }: { p: ProgramSummary }) {
+  const c = useColors();
+  const exerciseCount = p.days.reduce((sum, d) => sum + d.exerciseCount, 0);
+  return (
+    <Pressable onPress={() => openProgram(p.id)} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+      <Card>
+        <Row style={{ gap: 12 }}>
+          <View
+            style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: c.accent.teal, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="dumbbell" size={20} color="#FFFFFF" />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Txt bold size={17} numberOfLines={1}>
+              {p.name}
+            </Txt>
+            <Txt muted size={13}>
+              {p.days.length} gün · {exerciseCount} egzersiz
+            </Txt>
+          </View>
+          <Icon name="chevron" size={14} color={c.muted} />
+        </Row>
+        {p.days.length > 0 ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {p.days.map((d) => (
+              <View key={d.id} style={{ backgroundColor: c.chip, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
+                <Txt size={13}>
+                  {d.name}
+                  <Txt size={13} muted>{` · ${d.exerciseCount}`}</Txt>
+                </Txt>
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </Card>
+    </Pressable>
   );
 }

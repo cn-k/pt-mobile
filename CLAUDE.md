@@ -24,7 +24,7 @@ yerel kod içeren paket eklemek development build gerektirir, eklemeden önce ku
   Mutasyonlar ilgili sorgu anahtarlarını geçersiz kılar; antrenman ve paket işlemleri sunucunun döndürdüğü güncel veriyi önbelleğe yazar.
 - `src/lib/profile.ts`: cinsiyet etiketleri, doğum tarihi biçimleri (GG.AA.YYYY ↔ YYYY-MM-DD), yaş.
 - `src/lib/auth.tsx`: `dev` modu (şifresiz, e-posta = kimlik) ve `firebase` modu.
-- `src/components/ui.tsx`: ortak bileşenler (`Screen`, `Card`, `Txt`, `Button`, `Field`, `Chip` ...). Renkler `useColors()`.
+- `src/components/ui.tsx`: ortak bileşenler (`Screen`, `Card`, `Txt`, `Button`, `Field`, `Chip`, `Avatar`, `ActionButton`, `StatTile`, `ListGroup`/`ListRow` ...). Renkler `useColors()` (`accent` simge renkleri, `primaryTint`). `Button` `secondary` açık mavi zeminli. Simgeler `components/icon.tsx` (`expo-symbols`: iOS SF Symbols, Android Material); yeni simgeyi oradaki listeye ekleyin.
   `Screen`: sekme ekranlarında varsayılan; yığın ekranlarında `withTopInset={false}` verin (iOS'ta başlık ve klavye boşluğunu sistem ayarlar,
   ayrıca `KeyboardAvoidingView` eklemeyin).
 

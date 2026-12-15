@@ -1,9 +1,10 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, TextInput, View } from 'react-native';
 
 import { ExercisePicker } from '@/components/exercise-picker';
-import { Button, Card, ErrorText, Field, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
+import { Icon, type IconName } from '@/components/icon';
+import { Button, Card, ErrorText, IconButton, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
 import { type Exercise, type Program, type ProgramInput, useArchiveProgram, useProgram, useSaveProgram } from '@/lib/api';
 import { kg, parseNumber } from '@/lib/workout-format';
 
@@ -119,56 +120,95 @@ function ProgramEditor({ programId, initial }: { programId: string | null; initi
 
   return (
     <>
-      <Stack.Screen options={{ title: programId ? 'Programı düzenle' : 'Yeni program' }} />
+      <Stack.Screen
+        options={{
+          title: programId ? 'Programı düzenle' : 'Yeni program',
+          headerRight: () =>
+            save.isPending ? (
+              <ActivityIndicator color={c.primary} />
+            ) : (
+              <IconButton icon="check" filled accessibilityLabel="Kaydet" onPress={submit} />
+            ),
+        }}
+      />
       <Screen withTopInset={false}>
         <Card>
-          <Field
-            label="Program adı"
+          <TextInput
             value={draft.name}
             onChangeText={(name) => setDraft((p) => ({ ...p, name }))}
-            placeholder="Örn. Hipertrofi 3 gün"
+            placeholder="Program adı"
+            placeholderTextColor={c.muted}
+            style={{ fontSize: 22, fontWeight: '700', color: c.text, paddingVertical: 4 }}
           />
-          <Field
-            label="Not (isteğe bağlı)"
+          <TextInput
             value={draft.notes}
             onChangeText={(notes) => setDraft((p) => ({ ...p, notes }))}
+            placeholder="Not ekle (isteğe bağlı)"
+            placeholderTextColor={c.muted}
             multiline
+            style={{ fontSize: 15, color: c.text, paddingVertical: 4 }}
           />
+          <Txt muted size={13}>
+            {draft.days.length} gün · {draft.days.reduce((n, d) => n + d.exercises.length, 0)} egzersiz
+          </Txt>
         </Card>
 
+        {validation ? <Txt color={c.danger}>{validation}</Txt> : null}
+        <ErrorText error={save.error} />
+
         {draft.days.map((day, dayIndex) => (
-          <Card key={day.key}>
-            <Row>
-              <View style={{ flex: 1 }}>
-                <Field value={day.name} onChangeText={(name) => updateDay(day.key, (d) => ({ ...d, name }))} placeholder="Örn. Pull Day" />
-              </View>
-              <Button
-                small
-                variant="secondary"
-                title="Sil"
-                onPress={() => setDraft((p) => ({ ...p, days: p.days.filter((d) => d.key !== day.key) }))}
+          <View key={day.key} style={{ gap: 8 }}>
+            <Row style={{ gap: 10, marginTop: 6 }}>
+              <NumberBadge n={dayIndex + 1} color={c.accent.teal} />
+              <TextInput
+                value={day.name}
+                onChangeText={(name) => updateDay(day.key, (d) => ({ ...d, name }))}
+                placeholder="Gün adı, ör. Pull Day"
+                placeholderTextColor={c.muted}
+                style={{ flex: 1, fontSize: 18, fontWeight: '700', color: c.text, paddingVertical: 4 }}
+              />
+              <SmallIcon
+                icon="trash"
+                color={c.danger}
+                label="Günü sil"
+                onPress={() =>
+                  day.exercises.length === 0
+                    ? setDraft((p) => ({ ...p, days: p.days.filter((d) => d.key !== day.key) }))
+                    : Alert.alert('Günü sil', `${day.name || 'Bu gün'} ve içindeki ${day.exercises.length} egzersiz silinecek.`, [
+                        { text: 'Vazgeç', style: 'cancel' },
+                        {
+                          text: 'Sil',
+                          style: 'destructive',
+                          onPress: () => setDraft((p) => ({ ...p, days: p.days.filter((d) => d.key !== day.key) })),
+                        },
+                      ])
+                }
               />
             </Row>
-            <Txt muted size={13}>
-              {dayIndex + 1}. gün · {day.exercises.length} egzersiz
-            </Txt>
 
             {day.exercises.map((e, i) => (
-              <View key={e.key} style={{ gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: c.border }}>
-                <Row style={{ justifyContent: 'space-between' }}>
-                  <Txt bold style={{ flex: 1 }}>
-                    {i + 1}. {e.exercise.name}
+              <Card key={e.key} style={{ gap: 10 }}>
+                <Row style={{ gap: 10 }}>
+                  <NumberBadge n={i + 1} color={c.primary} small />
+                  <Txt bold style={{ flex: 1 }} numberOfLines={2}>
+                    {e.exercise.name}
                   </Txt>
-                  <Button small variant="secondary" title="↑" onPress={() => moveExercise(day.key, i, -1)} />
-                  <Button small variant="secondary" title="↓" onPress={() => moveExercise(day.key, i, 1)} />
-                  <Button
-                    small
-                    variant="secondary"
-                    title="×"
+                  <SmallIcon icon="arrowUp" color={c.muted} label="Yukarı taşı" disabled={i === 0} onPress={() => moveExercise(day.key, i, -1)} />
+                  <SmallIcon
+                    icon="arrowDown"
+                    color={c.muted}
+                    label="Aşağı taşı"
+                    disabled={i === day.exercises.length - 1}
+                    onPress={() => moveExercise(day.key, i, 1)}
+                  />
+                  <SmallIcon
+                    icon="xmark"
+                    color={c.danger}
+                    label="Egzersizi çıkar"
                     onPress={() => updateDay(day.key, (d) => ({ ...d, exercises: d.exercises.filter((x) => x.key !== e.key) }))}
                   />
                 </Row>
-                <Row>
+                <Row style={{ alignItems: 'stretch' }}>
                   <NumberBox label="Set" value={e.sets} onChange={(sets) => updateExercise(day.key, e.key, { sets })} />
                   {e.exercise.measureType !== 'time' ? (
                     <NumberBox label="Tekrar" value={e.reps} onChange={(reps) => updateExercise(day.key, e.key, { reps })} />
@@ -179,40 +219,41 @@ function ProgramEditor({ programId, initial }: { programId: string | null; initi
                     <NumberBox label="Kg" value={e.weight} decimal onChange={(weight) => updateExercise(day.key, e.key, { weight })} />
                   ) : null}
                 </Row>
-                <Field
+                <TextInput
                   value={e.notes}
                   onChangeText={(notes) => updateExercise(day.key, e.key, { notes })}
-                  placeholder="Not (ör. tempo 3-1-1)"
+                  placeholder="Not ekle (ör. tempo 3-1-1)"
+                  placeholderTextColor={c.muted}
+                  style={{ fontSize: 14, color: c.text, paddingVertical: 2 }}
                 />
-              </View>
+              </Card>
             ))}
 
-            <Button small variant="secondary" title="+ Egzersiz ekle" onPress={() => setPickerDay(day.key)} />
-          </Card>
+            <Button small variant="secondary" icon="plus" title="Egzersiz ekle" onPress={() => setPickerDay(day.key)} />
+          </View>
         ))}
 
         <Button
           variant="secondary"
-          title="+ Gün ekle"
+          icon="calendar"
+          title="Gün ekle"
           onPress={() =>
             setDraft((p) => ({ ...p, days: [...p.days, { key: newKey(), name: `Gün ${p.days.length + 1}`, exercises: [] }] }))
           }
         />
 
-        {validation ? <Txt color={c.danger}>{validation}</Txt> : null}
-        <ErrorText error={save.error} />
-        <Button title="Kaydet" loading={save.isPending} onPress={submit} />
         {programId ? (
-          <Button
-            variant="danger"
-            title="Programı sil"
+          <Pressable
+            hitSlop={8}
+            style={{ alignSelf: 'center', paddingVertical: 12 }}
             onPress={() =>
               Alert.alert('Programı sil', 'Program listeden kaldırılacak. Derslere eklenmiş antrenmanlar etkilenmez.', [
                 { text: 'Vazgeç', style: 'cancel' },
                 { text: 'Sil', style: 'destructive', onPress: () => archive.mutate(programId, { onSuccess: () => router.back() }) },
               ])
-            }
-          />
+            }>
+            <Txt color={c.danger}>Programı sil</Txt>
+          </Pressable>
         ) : null}
       </Screen>
 
@@ -234,6 +275,7 @@ function ProgramEditor({ programId, initial }: { programId: string | null; initi
   );
 }
 
+/** Etiketli küçük sayı kutusu: üstte etiket, altta büyük sayı. */
 function NumberBox({
   label,
   value,
@@ -245,9 +287,58 @@ function NumberBox({
   onChange: (v: string) => void;
   decimal?: boolean;
 }) {
+  const c = useColors();
   return (
-    <View style={{ flex: 1 }}>
-      <Field label={label} value={value} onChangeText={onChange} keyboardType={decimal ? 'decimal-pad' : 'number-pad'} />
+    <View style={{ flex: 1, backgroundColor: c.bg, borderRadius: 12, paddingVertical: 8, alignItems: 'center' }}>
+      <Txt muted size={12}>
+        {label}
+      </Txt>
+      <TextInput
+        value={value}
+        onChangeText={onChange}
+        keyboardType={decimal ? 'decimal-pad' : 'number-pad'}
+        selectTextOnFocus
+        placeholder="-"
+        placeholderTextColor={c.muted}
+        style={{ fontSize: 20, fontWeight: '700', color: c.text, textAlign: 'center', minWidth: 48, paddingVertical: 2 }}
+      />
     </View>
+  );
+}
+
+function NumberBadge({ n, color, small }: { n: number; color: string; small?: boolean }) {
+  const size = small ? 24 : 28;
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
+      <Txt bold size={small ? 12 : 14} color="#FFFFFF">
+        {n}
+      </Txt>
+    </View>
+  );
+}
+
+function SmallIcon({
+  icon,
+  color,
+  label,
+  onPress,
+  disabled,
+}: {
+  icon: IconName;
+  color: string;
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => ({ padding: 4, opacity: disabled ? 0.25 : pressed ? 0.5 : 1 })}>
+      <Icon name={icon} size={16} color={color} />
+    </Pressable>
   );
 }

@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { counterpartName, SessionRow } from '@/components/session-row';
-import { Button, Card, ErrorText, Loading, Row, Screen, SectionTitle, Txt, useColors } from '@/components/ui';
+import { Avatar, Button, Card, ErrorText, IconButton, Loading, Row, Screen, SectionTitle, Txt, useColors } from '@/components/ui';
 import { errorMessage, type Session, usePendingSessions, useRespondSession, useSessions } from '@/lib/api';
 import { addDays, dayShortName, formatDayLong, formatTime, formatWeekRange, isSameDay, startOfDay, startOfWeek } from '@/lib/dates';
 
@@ -23,7 +23,7 @@ export default function CalendarScreen() {
   return (
     <Screen
       title="Takvim"
-      right={<Button small title="+ Ders iste" onPress={() => router.push('/session/new')} />}
+      right={<IconButton icon="plus" accessibilityLabel="Ders iste" onPress={() => router.push('/session/new')} />}
       refreshing={week.isRefetching || pending.isRefetching}
       onRefresh={() => {
         week.refetch();
@@ -32,9 +32,9 @@ export default function CalendarScreen() {
       <PendingRequests sessions={pending.data ?? []} />
 
       <Row style={{ justifyContent: 'space-between' }}>
-        <Button small variant="secondary" title="‹" onPress={() => setSelectedDay(addDays(selectedDay, -7))} />
+        <IconButton icon="chevronLeft" accessibilityLabel="Önceki hafta" onPress={() => setSelectedDay(addDays(selectedDay, -7))} />
         <Txt bold>{formatWeekRange(weekStart)}</Txt>
-        <Button small variant="secondary" title="›" onPress={() => setSelectedDay(addDays(selectedDay, 7))} />
+        <IconButton icon="chevron" accessibilityLabel="Sonraki hafta" onPress={() => setSelectedDay(addDays(selectedDay, 7))} />
       </Row>
 
       <DayStrip days={days} selected={selectedDay} sessions={week.data ?? []} onSelect={setSelectedDay} />
@@ -58,11 +58,15 @@ export default function CalendarScreen() {
             ) : null}
           </Row>
           {dayItems.length === 0 ? (
-            <Txt muted size={13} style={{ marginTop: 6 }}>
+            <Txt muted size={13}>
               Ders yok
             </Txt>
           ) : (
-            dayItems.map((s) => <SessionRow key={s.id} session={s} />)
+            <View>
+              {dayItems.map((s, i) => (
+                <SessionRow key={s.id} session={s} first={i === 0} />
+              ))}
+            </View>
           )}
         </Card>
       ) : null}
@@ -103,11 +107,9 @@ function DayStrip({
               flex: 1,
               alignItems: 'center',
               paddingVertical: 8,
-              borderRadius: 12,
+              borderRadius: 14,
               gap: 2,
-              backgroundColor: isSelected ? c.primary : c.card,
-              borderWidth: 1,
-              borderColor: isSelected ? c.primary : isToday ? c.primary : c.border,
+              backgroundColor: isSelected ? c.primary : isToday ? c.primaryTint : c.card,
             }}>
             <Txt size={12} color={isSelected ? c.onPrimary : c.muted}>
               {dayShortName(day)}
@@ -160,11 +162,16 @@ function PendingRequests({ sessions }: { sessions: Session[] }) {
         const first = group[0];
         const isSeries = first.isSeriesRequest;
         return (
-          <Card key={first.id}>
-            <Txt bold>{counterpartName(first)}</Txt>
-            <Txt>
-              {formatDayLong(first.startsAt)}, {formatTime(first.startsAt)}-{formatTime(first.endsAt)}
-            </Txt>
+          <Card key={first.id} style={{ borderLeftWidth: 4, borderLeftColor: c.warning }}>
+            <Row style={{ gap: 12 }}>
+              <Avatar name={counterpartName(first)} size={40} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Txt bold>{counterpartName(first)}</Txt>
+                <Txt muted size={13}>
+                  {formatDayLong(first.startsAt)}, {formatTime(first.startsAt)}-{formatTime(first.endsAt)}
+                </Txt>
+              </View>
+            </Row>
             {isSeries ? (
               <Txt muted size={13}>
                 Her hafta tekrarlayan ders ({group.length} ders görünüyor). Yanıtınız tüm seriye uygulanır.
@@ -179,6 +186,7 @@ function PendingRequests({ sessions }: { sessions: Session[] }) {
               <View style={{ flex: 1 }}>
                 <Button
                   small
+                  icon="check"
                   title="Kabul et"
                   loading={respond.isPending && respond.variables?.id === first.id && respond.variables.accept}
                   onPress={() => {
@@ -191,6 +199,7 @@ function PendingRequests({ sessions }: { sessions: Session[] }) {
                 <Button
                   small
                   variant="secondary"
+                  icon="xmark"
                   title="Reddet"
                   onPress={() => {
                     setError(null);

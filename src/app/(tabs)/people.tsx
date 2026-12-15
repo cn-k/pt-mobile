@@ -1,18 +1,27 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { type ReactNode, useState } from 'react';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Chip, ErrorText, Field, Loading, Row, Screen, SectionTitle, Txt, useColors, Wrap } from '@/components/ui';
+import { Icon } from '@/components/icon';
 import {
-  errorMessage,
-  type Relationship,
-  useAcceptInvite,
-  useEndRelationship,
-  useIsTrainer,
-  useRelationships,
-  useRespondRelationship,
-  useTrainerSummary,
-} from '@/lib/api';
+  Avatar,
+  Button,
+  Card,
+  ErrorText,
+  Field,
+  IconButton,
+  ListGroup,
+  ListRow,
+  Loading,
+  Row,
+  Screen,
+  SectionTitle,
+  Segmented,
+  StatTile,
+  Txt,
+  useColors,
+} from '@/components/ui';
+import { type Relationship, useAcceptInvite, useIsTrainer, useRelationships, useRespondRelationship, useTrainerSummary } from '@/lib/api';
 import { formatDate, formatPrice } from '@/lib/credits';
 import { toLocalDateString } from '@/lib/dates';
 
@@ -32,7 +41,15 @@ export default function PeopleScreen() {
   const showTrainers = !isTrainer || trainers.length > 0;
 
   return (
-    <Screen title={isTrainer ? 'Öğrenciler' : 'Bağlantılar'} refreshing={rels.isRefetching} onRefresh={() => rels.refetch()}>
+    <Screen
+      title={isTrainer ? 'Öğrenciler' : 'Bağlantılar'}
+      right={
+        showStudents ? (
+          <IconButton icon="personAdd" accessibilityLabel="Öğrenci davet et" onPress={() => router.push('/invite-student')} />
+        ) : undefined
+      }
+      refreshing={rels.isRefetching}
+      onRefresh={() => rels.refetch()}>
       {rels.isLoading ? <Loading /> : null}
       <ErrorText error={rels.error} />
 
@@ -45,26 +62,24 @@ export default function PeopleScreen() {
         </>
       ) : null}
 
-      {isTrainer ? <SummaryCard /> : null}
+      {isTrainer ? <SummarySection /> : null}
 
-      {showStudents ? (
-        <>
-          <StudentList active={students} past={pastStudents} />
-          <Button title="Öğrenci davet et" onPress={() => router.push('/invite-student')} />
-        </>
-      ) : null}
+      {showStudents ? <StudentList active={students} past={pastStudents} /> : null}
 
       {showTrainers ? (
         <>
           <SectionTitle>Hocalarım</SectionTitle>
           {trainers.length === 0 ? <Txt muted>Henüz bir hocanız yok. Hocanızın davet kodunu girin.</Txt> : null}
-          {trainers.map((r) => (
-            <ActiveItem key={r.id} r={r} />
-          ))}
+          {trainers.length > 0 ? (
+            <Card style={{ paddingVertical: 2 }}>
+              {trainers.map((r, i) => (
+                <PersonRow key={r.id} r={r} first={i === 0} />
+              ))}
+            </Card>
+          ) : null}
           <JoinWithCode />
         </>
       ) : null}
-
     </Screen>
   );
 }
@@ -87,85 +102,56 @@ function periodStart(p: Period): Date | null {
 }
 
 /** Hocanın özeti: satılan paketler ve yapılan dersler seçili döneme göre, kalan haklar bugünün durumu. */
-function SummaryCard() {
-  const c = useColors();
+function SummarySection() {
   const [period, setPeriod] = useState<Period>('month');
   // Dönem başlangıcı gün içinde sabit kalsın diye bir kez hesaplanır.
   const [from] = useState(() => Object.fromEntries(PERIODS.map((p) => [p.key, periodStart(p.key)])) as Record<Period, Date | null>);
   const summary = useTrainerSummary(from[period], true);
   const s = summary.data;
   return (
-    <Card>
-      <Wrap>
-        {PERIODS.map((p) => (
-          <Chip key={p.key} label={p.label} selected={period === p.key} onPress={() => setPeriod(p.key)} />
-        ))}
-      </Wrap>
+    <>
+      <SectionTitle>Özet</SectionTitle>
+      <Segmented options={PERIODS} value={period} onChange={setPeriod} />
       <ErrorText error={summary.error} />
       {s ? (
         <>
-          <Row style={{ alignItems: 'flex-start' }}>
-            <View style={{ flex: 1 }}>
-              <Txt bold size={22}>
-                {s.packagesSold}
-              </Txt>
-              <Txt muted size={13}>
-                Satılan paket
-              </Txt>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Txt bold size={22}>
-                {formatPrice(s.revenue)}
-              </Txt>
-              <Txt muted size={13}>
-                Tutar{s.packagesWithoutPrice > 0 ? ` (${s.packagesWithoutPrice} paket fiyatsız)` : ''}
-              </Txt>
-            </View>
+          <Row style={{ alignItems: 'stretch' }}>
+            <StatTile icon="package" accent="orange" value={String(s.packagesSold)} label="Satılan paket" />
+            <StatTile icon="money" accent="green" value={formatPrice(s.revenue)} label="Tutar" />
           </Row>
-          <Row style={{ alignItems: 'flex-start' }}>
-            <View style={{ flex: 1 }}>
-              <Txt bold size={22}>
-                {s.lessonsCompleted}
-              </Txt>
-              <Txt muted size={13}>
-                Yapılan ders
-              </Txt>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Txt bold size={22}>
-                {s.creditsUsed}
-              </Txt>
-              <Txt muted size={13}>
-                Kullanılan hak
-              </Txt>
-            </View>
+          <Row style={{ alignItems: 'stretch' }}>
+            <StatTile icon="checklist" accent="blue" value={String(s.lessonsCompleted)} label="Yapılan ders" />
+            <StatTile icon="ticket" accent="purple" value={String(s.creditsUsed)} label="Kullanılan hak" />
           </Row>
-          <View style={{ borderTopWidth: 1, borderTopColor: c.border, paddingTop: 8, gap: 4 }}>
-            <Txt muted size={13}>
-              Bugün: {s.activeStudents} aktif öğrenci · elinde toplam {s.remainingCredits} ders hakkı
+          {s.packagesWithoutPrice > 0 ? (
+            <Txt muted size={12} style={{ marginLeft: 4 }}>
+              {s.packagesWithoutPrice} paketin fiyatı girilmediği için tutara katılmadı.
             </Txt>
-            {s.lowCreditStudents.length > 0 ? (
-              <>
-                <Txt size={13} color={c.warning}>
-                  Paketi bitmek üzere: {s.lowCreditStudents.length} öğrenci
-                </Txt>
-                {s.lowCreditStudents.map((st) => (
-                  <Pressable
-                    key={st.relationshipId}
-                    onPress={() => router.push({ pathname: '/relationship/[id]', params: { id: st.relationshipId } })}>
-                    <Txt size={13} color={c.primary}>
-                      {st.displayName} · {st.remaining === 0 ? 'hakkı kalmadı' : `${st.remaining} hak kaldı`}
-                    </Txt>
-                  </Pressable>
-                ))}
-              </>
-            ) : null}
-          </View>
+          ) : null}
+          <ListGroup>
+            <ListRow
+              first
+              icon="users"
+              accent="teal"
+              title={`${s.activeStudents} aktif öğrenci`}
+              subtitle={`Ellerinde toplam ${s.remainingCredits} ders hakkı`}
+            />
+            {s.lowCreditStudents.map((st) => (
+              <ListRow
+                key={st.relationshipId}
+                icon="warning"
+                accent="orange"
+                title={st.displayName}
+                subtitle={st.remaining === 0 ? 'Paketinde hak kalmadı' : `Paketinde ${st.remaining} hak kaldı`}
+                onPress={() => router.push({ pathname: '/relationship/[id]', params: { id: st.relationshipId } })}
+              />
+            ))}
+          </ListGroup>
         </>
       ) : summary.isLoading ? (
         <Loading />
       ) : null}
-    </Card>
+    </>
   );
 }
 
@@ -191,21 +177,23 @@ function StudentList({ active, past }: { active: Relationship[]; past: Relations
   return (
     <>
       <SectionTitle>Öğrencilerim</SectionTitle>
-      <Row>
-        <Chip label={`Aktif (${active.length})`} selected={tab === 'active'} onPress={() => setTab('active')} />
-        <Chip label={`Pasif (${past.length})`} selected={tab === 'past'} onPress={() => setTab('past')} />
-      </Row>
+      <Segmented
+        options={[
+          { key: 'active', label: `Aktif (${active.length})` },
+          { key: 'past', label: `Pasif (${past.length})` },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
       {shown.length === 0 ? (
         <Txt muted>
-          {tab === 'active'
-            ? 'Henüz öğrenciniz yok. "Öğrenci davet et" ile davet kodu paylaşın.'
-            : 'Bağlantısı biten öğrenci yok.'}
+          {tab === 'active' ? 'Henüz öğrenciniz yok. Sağ üstteki düğmeyle davet kodu paylaşın.' : 'Bağlantısı biten öğrenci yok.'}
         </Txt>
       ) : null}
       {shown.length > 0 ? (
-        <Card style={{ paddingVertical: 4 }}>
+        <Card style={{ paddingVertical: 2 }}>
           {shown.map((r, i) => (
-            <StudentRow key={r.id} r={r} first={i === 0} />
+            <PersonRow key={r.id} r={r} first={i === 0} />
           ))}
         </Card>
       ) : null}
@@ -213,40 +201,53 @@ function StudentList({ active, past }: { active: Relationship[]; past: Relations
   );
 }
 
-function StudentRow({ r, first }: { r: Relationship; first: boolean }) {
+/** Bir öğrenci ya da hoca satırı: profil simgesi, ad, e-posta, kalan hak; dokununca kişinin sayfası açılır. */
+function PersonRow({ r, first }: { r: Relationship; first: boolean }) {
   const c = useColors();
+  const person = other(r);
   const details =
     r.status === 'ended'
       ? [r.endedAt ? `Bağlantı bitti: ${formatDate(toLocalDateString(new Date(r.endedAt)))}` : 'Bağlantı bitti']
-      : [
-          r.creditsRemaining === null ? 'Paket yok' : `Kalan hak: ${r.creditsRemaining}`,
-          r.assignedProgram ? r.assignedProgram.name : null,
-        ].filter(Boolean);
+      : [r.creditsRemaining === null ? 'Paket yok' : `${r.creditsRemaining} hak`, r.assignedProgram ? r.assignedProgram.name : null].filter(
+          Boolean,
+        );
+  const low = r.status === 'active' && r.creditsRemaining !== null && r.creditsRemaining <= 1;
   return (
-    <Pressable
-      onPress={() => router.push({ pathname: '/relationship/[id]', params: { id: r.id } })}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingVertical: 10,
-        borderTopWidth: first ? 0 : 1,
-        borderTopColor: c.border,
-        opacity: pressed ? 0.6 : 1,
-      })}>
+    <ListLikeRow first={first} onPress={() => router.push({ pathname: '/relationship/[id]', params: { id: r.id } })}>
+      <Avatar name={person.displayName} size={40} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Txt bold>{r.student.displayName}</Txt>
-        {r.student.email ? (
-          <Txt muted size={13}>
-            {r.student.email}
+        <Txt bold numberOfLines={1}>
+          {person.displayName}
+        </Txt>
+        {person.email ? (
+          <Txt muted size={13} numberOfLines={1}>
+            {person.email}
           </Txt>
         ) : null}
-        <Txt muted size={13}>
+        <Txt size={13} color={low ? c.warning : c.muted} numberOfLines={1}>
           {details.join(' · ')}
         </Txt>
       </View>
-      <Txt muted size={20}>
-        ›
-      </Txt>
+    </ListLikeRow>
+  );
+}
+
+function ListLikeRow({ children, first, onPress }: { children: ReactNode; first: boolean; onPress: () => void }) {
+  const c = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        paddingVertical: 10,
+        borderTopWidth: first ? 0 : StyleSheet.hairlineWidth,
+        borderTopColor: c.border,
+        opacity: pressed ? 0.6 : 1,
+      })}>
+      {children}
+      <Icon name="chevron" size={14} color={c.muted} />
     </Pressable>
   );
 }
@@ -288,7 +289,12 @@ function PendingItem({ r }: { r: Relationship }) {
   const roleText = r.myRole === 'trainer' ? 'öğrenciniz olmak' : 'hocanız olmak';
   return (
     <Card>
-      <Txt bold>{person.displayName}</Txt>
+      <Row style={{ gap: 12 }}>
+        <Avatar name={person.displayName} size={40} />
+        <Txt bold style={{ flex: 1 }}>
+          {person.displayName}
+        </Txt>
+      </Row>
       {r.canRespond ? (
         <>
           <Txt muted size={13}>
@@ -297,10 +303,10 @@ function PendingItem({ r }: { r: Relationship }) {
           <ErrorText error={respond.error} />
           <Row>
             <View style={{ flex: 1 }}>
-              <Button small title="Kabul et" onPress={() => respond.mutate({ id: r.id, accept: true })} />
+              <Button small icon="check" title="Kabul et" onPress={() => respond.mutate({ id: r.id, accept: true })} />
             </View>
             <View style={{ flex: 1 }}>
-              <Button small variant="secondary" title="Reddet" onPress={() => respond.mutate({ id: r.id, accept: false })} />
+              <Button small variant="secondary" icon="xmark" title="Reddet" onPress={() => respond.mutate({ id: r.id, accept: false })} />
             </View>
           </Row>
         </>
@@ -309,60 +315,6 @@ function PendingItem({ r }: { r: Relationship }) {
           {`İsteğiniz gönderildi (${roleText} için). Yanıt bekleniyor.`}
         </Txt>
       )}
-    </Card>
-  );
-}
-
-function ActiveItem({ r }: { r: Relationship }) {
-  const end = useEndRelationship();
-  const person = other(r);
-  return (
-    <Card>
-      <Row>
-        <Txt bold style={{ flex: 1 }}>
-          {person.displayName}
-        </Txt>
-        <Txt muted size={13}>
-          {r.creditsRemaining === null ? 'Paket yok' : `Kalan hak: ${r.creditsRemaining}`}
-        </Txt>
-      </Row>
-      <Button
-        small
-        variant="secondary"
-        title="Paketler"
-        onPress={() => router.push({ pathname: '/relationship/[id]', params: { id: r.id } })}
-      />
-      <Row>
-        <View style={{ flex: 1 }}>
-          <Button
-            small
-            title="Ders iste"
-            onPress={() => router.push({ pathname: '/session/new', params: { relationshipId: r.id } })}
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Button
-            small
-            variant="secondary"
-            title="Bağlantıyı bitir"
-            loading={end.isPending}
-            onPress={() =>
-              Alert.alert(
-                'Bağlantıyı bitir',
-                `${person.displayName} ile bağlantınız bitecek. Gelecekteki dersler iptal olur ve hakları pakete iade edilir, geçmiş dersler takviminizde kalır.`,
-                [
-                  { text: 'Vazgeç', style: 'cancel' },
-                  {
-                    text: 'Bitir',
-                    style: 'destructive',
-                    onPress: () => end.mutate(r.id, { onError: (e) => Alert.alert('Hata', errorMessage(e)) }),
-                  },
-                ],
-              )
-            }
-          />
-        </View>
-      </Row>
     </Card>
   );
 }

@@ -1,37 +1,86 @@
 import { useState } from 'react';
-import { Switch, View } from 'react-native';
+import { Pressable, Switch } from 'react-native';
 
-import { Button, Card, Chip, ErrorText, Field, Loading, Row, Screen, Txt, useColors, Wrap } from '@/components/ui';
+import {
+  Avatar,
+  Button,
+  Card,
+  Chip,
+  ErrorText,
+  Field,
+  ListGroup,
+  ListRow,
+  Loading,
+  Screen,
+  SectionTitle,
+  Segmented,
+  Txt,
+  useColors,
+  Wrap,
+} from '@/components/ui';
 import { type CreditPolicy, type Me, useHasTrainerRelationship, useIsTrainer, useMe, usePolicy, useUpdateMe, useUpdatePolicy } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { config } from '@/lib/config';
-import { formatBirthDate, type Gender, GENDER_LABELS, parseBirthDate } from '@/lib/profile';
+import { ageFrom, formatBirthDate, type Gender, GENDER_LABELS, parseBirthDate } from '@/lib/profile';
 
 export default function ProfileScreen() {
   const me = useMe();
   const { signOut } = useAuth();
   const isTrainer = useIsTrainer();
+  const c = useColors();
+  const [editing, setEditing] = useState(false);
+  const m = me.data;
 
   return (
     <Screen title="Profil" refreshing={me.isRefetching} onRefresh={() => me.refetch()}>
       {me.isLoading ? <Loading /> : null}
       <ErrorText error={me.error} />
-      {me.data ? <PersonalInfoCard me={me.data} /> : null}
+      {m ? (
+        <Card style={{ alignItems: 'center', gap: 6, paddingTop: 20 }}>
+          <Avatar name={m.displayName} size={72} />
+          <Txt bold size={22}>
+            {m.displayName}
+          </Txt>
+          <Txt muted size={13}>
+            {[
+              isTrainer ? 'Hoca' : null,
+              m.birthDate ? `${ageFrom(m.birthDate)} yaş` : null,
+              m.gender ? GENDER_LABELS[m.gender] : null,
+              m.phone,
+            ]
+              .filter(Boolean)
+              .join(' · ') || 'Kişisel bilgiler girilmemiş'}
+          </Txt>
+          <Txt muted size={13}>
+            {m.email}
+          </Txt>
+          <Button small variant="secondary" icon="person" title={editing ? 'Kapat' : 'Bilgileri düzenle'} onPress={() => setEditing(!editing)} />
+        </Card>
+      ) : null}
+      {m && editing ? <PersonalInfoCard me={m} onSaved={() => setEditing(false)} /> : null}
 
-      {me.data ? <TrainerCard isTrainer={me.data.isTrainer} /> : null}
-      {me.data ? <EmailRequestsCard enabled={me.data.acceptsEmailRequests} /> : null}
-      {isTrainer ? <PolicyCard /> : null}
+      {m ? (
+        <>
+          <SectionTitle>Ayarlar</SectionTitle>
+          <ListGroup>
+            <TrainerRow isTrainer={m.isTrainer} />
+            <EmailRequestsRow enabled={m.acceptsEmailRequests} />
+          </ListGroup>
+        </>
+      ) : null}
+      {isTrainer ? <PolicySection /> : null}
 
-      <Card>
-        <Txt muted size={13}>
-          Sunucu: {config.apiUrl}
-        </Txt>
-        <Txt muted size={13}>
-          Giriş modu: {config.authMode === 'dev' ? 'Geliştirme (Firebase kapalı)' : 'Firebase'}
-        </Txt>
+      <Card style={{ padding: 0 }}>
+        <Pressable onPress={() => signOut()} style={({ pressed }) => ({ padding: 14, alignItems: 'center', opacity: pressed ? 0.6 : 1 })}>
+          <Txt bold color={c.danger}>
+            Çıkış yap
+          </Txt>
+        </Pressable>
       </Card>
 
-      <Button variant="danger" title="Çıkış yap" onPress={() => signOut()} />
+      <Txt muted size={12} style={{ textAlign: 'center' }}>
+        Sunucu: {config.apiUrl} · {config.authMode === 'dev' ? 'Geliştirme girişi' : 'Firebase'}
+      </Txt>
     </Screen>
   );
 }
@@ -40,7 +89,7 @@ export default function ProfileScreen() {
  * Ad, doğum tarihi, cinsiyet ve telefon. Hepsi isteğe bağlı (ad hariç); bağlantılı olduğunuz hoca veya öğrenci
  * bağlantı aktifken görür.
  */
-function PersonalInfoCard({ me }: { me: Me }) {
+function PersonalInfoCard({ me, onSaved }: { me: Me; onSaved: () => void }) {
   const update = useUpdateMe();
   const c = useColors();
   const initial = {
@@ -65,16 +114,18 @@ function PersonalInfoCard({ me }: { me: Me }) {
     setError(null);
     update.mutate(
       { displayName: v.name.trim(), birthDate, gender: v.gender, phone: v.phone.trim() },
-      { onSuccess: () => setDraft(null) },
+      {
+        onSuccess: () => {
+          setDraft(null);
+          onSaved();
+        },
+      },
     );
   }
 
   return (
     <Card>
       <Field label="Ad soyad" value={v.name} onChangeText={(name) => set({ name })} autoCapitalize="words" />
-      <Txt muted size={13}>
-        {me.email}
-      </Txt>
       <Field
         label="Doğum tarihi (isteğe bağlı)"
         value={v.birthDate}
@@ -115,58 +166,51 @@ function PersonalInfoCard({ me }: { me: Me }) {
 }
 
 /** Hoca özelliği: hoca ekranlarını açar. Öğrencisi olan için ekranlar her durumda açık kalır. */
-function TrainerCard({ isTrainer }: { isTrainer: boolean }) {
+function TrainerRow({ isTrainer }: { isTrainer: boolean }) {
   const update = useUpdateMe();
   const hasTrainerRelationship = useHasTrainerRelationship();
   return (
-    <Card>
-      <Row>
-        <View style={{ flex: 1 }}>
-          <Txt>Hoca olarak kullanıyorum</Txt>
-        </View>
-        <Switch
-          value={isTrainer}
-          disabled={update.isPending}
-          onValueChange={(v) => update.mutate({ isTrainer: v })}
-        />
-      </Row>
-      <Txt muted size={13}>
-        {hasTrainerRelationship
-          ? 'Öğrencileriniz olduğu için Programlar ve iptal kuralları her durumda açık kalır.'
-          : 'Açıkken Programlar sekmesi ve iptal kuralları görünür.'}
-      </Txt>
-      <ErrorText error={update.error} />
-    </Card>
+    <ListRow
+      first
+      icon="dumbbell"
+      accent="blue"
+      title="Hoca olarak kullanıyorum"
+      subtitleLines={3}
+      subtitle={
+        update.error
+          ? String((update.error as Error).message)
+          : hasTrainerRelationship
+            ? 'Öğrencileriniz olduğu için Programlar ve iptal kuralları her durumda açık kalır.'
+            : 'Açıkken Programlar sekmesi ve iptal kuralları görünür.'
+      }
+      right={<Switch value={isTrainer} disabled={update.isPending} onValueChange={(v) => update.mutate({ isTrainer: v })} />}
+    />
   );
 }
 
 /** E-postayla bağlantı isteği almak isteğe bağlıdır; varsayılan kapalıdır. */
-function EmailRequestsCard({ enabled }: { enabled: boolean }) {
+function EmailRequestsRow({ enabled }: { enabled: boolean }) {
   const update = useUpdateMe();
   return (
-    <Card>
-      <Row>
-        <View style={{ flex: 1 }}>
-          <Txt>E-posta adresimle bana bağlantı isteği gönderilebilsin</Txt>
-        </View>
-        <Switch
-          value={enabled}
-          disabled={update.isPending}
-          onValueChange={(v) => update.mutate({ acceptsEmailRequests: v })}
-        />
-      </Row>
-      <Txt muted size={13}>
-        Kapalıyken size sadece davet linki veya koduyla bağlanılabilir. İstekleri yine siz onaylarsınız.
-      </Txt>
-      <ErrorText error={update.error} />
-    </Card>
+    <ListRow
+      icon="mail"
+      accent="teal"
+      title="E-postayla bağlantı isteği"
+      subtitleLines={3}
+      subtitle={
+        update.error
+          ? String((update.error as Error).message)
+          : 'Açıkken e-posta adresinizle size istek gönderilebilir. Kapalıyken sadece davet linki veya koduyla bağlanılabilir.'
+      }
+      right={<Switch value={enabled} disabled={update.isPending} onValueChange={(v) => update.mutate({ acceptsEmailRequests: v })} />}
+    />
   );
 }
 
 const WINDOW_OPTIONS = [0, 6, 12, 24, 48];
 
 /** Hoca ayarı: öğrenci iptali ve gelmemede hak ne olur? */
-function PolicyCard() {
+function PolicySection() {
   const policy = usePolicy();
   const update = useUpdatePolicy();
   const p = policy.data;
@@ -177,35 +221,35 @@ function PolicyCard() {
   }
 
   return (
-    <Card>
-      <Txt bold>İptal ve gelmeme kuralları</Txt>
-      <Txt muted size={13}>
-        Hoca olarak öğrencilerinize uygulanır. Öğrenci derse bu süreden daha az kala iptal ederse geç iptal sayılır.
-      </Txt>
-      <Txt size={13}>Ücretsiz iptal süresi (dersten önce)</Txt>
-      <Wrap>
-        {WINDOW_OPTIONS.map((h) => (
-          <Chip
-            key={h}
-            label={h === 0 ? 'Süre yok' : `${h} saat`}
-            selected={p.cancelWindowHours === h}
-            onPress={() => set({ cancelWindowHours: h })}
-          />
-        ))}
-      </Wrap>
-      <Row>
-        <View style={{ flex: 1 }}>
-          <Txt>Geç iptalde hak yansın</Txt>
-        </View>
-        <Switch value={p.lateCancelBurns} onValueChange={(v) => set({ lateCancelBurns: v })} />
-      </Row>
-      <Row>
-        <View style={{ flex: 1 }}>
-          <Txt>Gelmeyen öğrencinin hakkı yansın</Txt>
-        </View>
-        <Switch value={p.noShowBurns} onValueChange={(v) => set({ noShowBurns: v })} />
-      </Row>
+    <>
+      <SectionTitle>İptal ve gelmeme kuralları</SectionTitle>
+      <Card>
+        <Txt bold>Ücretsiz iptal süresi</Txt>
+        <Txt muted size={13}>
+          Öğrenci derse bu süreden daha az kala iptal ederse geç iptal sayılır.
+        </Txt>
+        <Segmented
+          options={WINDOW_OPTIONS.map((h) => ({ key: String(h), label: h === 0 ? 'Yok' : `${h} sa` }))}
+          value={String(p.cancelWindowHours)}
+          onChange={(k) => set({ cancelWindowHours: Number(k) })}
+        />
+      </Card>
+      <ListGroup>
+        <ListRow
+          first
+          icon="rules"
+          accent="orange"
+          title="Geç iptalde hak yansın"
+          right={<Switch value={p.lateCancelBurns} onValueChange={(v) => set({ lateCancelBurns: v })} />}
+        />
+        <ListRow
+          icon="warning"
+          accent="pink"
+          title="Gelmeyen öğrencinin hakkı yansın"
+          right={<Switch value={p.noShowBurns} onValueChange={(v) => set({ noShowBurns: v })} />}
+        />
+      </ListGroup>
       <ErrorText error={update.error} />
-    </Card>
+    </>
   );
 }

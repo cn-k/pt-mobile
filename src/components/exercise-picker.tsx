@@ -81,7 +81,7 @@ export function ExercisePicker({
             />
           </Card>
         ) : (
-          <Button small variant="secondary" title="+ Listede yok, yeni egzersiz ekle" onPress={() => setCreating(true)} />
+          <Button small variant="secondary" icon="plus" title="Listede yok, yeni egzersiz ekle" onPress={() => setCreating(true)} />
         )}
 
         {exercises.isLoading ? <Loading /> : null}

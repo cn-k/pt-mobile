@@ -1,17 +1,16 @@
 import { type Href, router, Stack, useLocalSearchParams } from 'expo-router';
-import type { ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Linking } from 'react-native';
 
 import {
   AssignedProgramCard,
   canSeeBodyData,
-  ContactCard,
   EndRelationshipLink,
   usePageRelationship,
 } from '@/components/relationship-parts';
-import { Button, Card, ErrorText, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
-import { useCredits, useMeasurements, useRelationshipMetrics, useTrainingProgress } from '@/lib/api';
+import { ActionButton, Avatar, Card, ErrorText, ListGroup, ListRow, Loading, Row, Screen, StatTile, Txt, useColors } from '@/components/ui';
+import { useCounterpartProfile, useCredits, useMeasurements, useRelationshipMetrics, useTrainingProgress } from '@/lib/api';
 import { formatDayLong } from '@/lib/dates';
+import { ageFrom, GENDER_LABELS } from '@/lib/profile';
 import { describeChange } from '@/lib/progress';
 
 /**
@@ -27,6 +26,8 @@ export default function RelationshipScreen() {
   const bodyVisible = rel ? canSeeBodyData(rel) : false;
   const measurements = useMeasurements(id, bodyVisible);
   const progress = useTrainingProgress(id, 4, bodyVisible);
+  const profile = useCounterpartProfile(id, rel?.status === 'active');
+  const colors = useColors();
 
   if (rels.isLoading || credits.isLoading) return <Loading />;
   if (!rel || !person) return <ErrorText error={rels.error ?? new Error('Bağlantı bulunamadı')} />;
@@ -44,6 +45,7 @@ export default function RelationshipScreen() {
     rels.refetch();
     credits.refetch();
     metrics.refetch();
+    if (rel?.status === 'active') profile.refetch();
     if (bodyVisible) {
       measurements.refetch();
       progress.refetch();
@@ -53,12 +55,51 @@ export default function RelationshipScreen() {
   const go = (path: 'progress' | 'measurements' | 'sessions' | 'packages', params: Record<string, string> = {}) =>
     router.push({ pathname: `/relationship/[id]/${path}`, params: { id, ...params } } as Href);
 
+  const pr = profile.data;
+  const email = pr?.email ?? person.email ?? null;
+  const phone = pr?.phone ?? null;
+  const facts = [
+    rel.myRole === 'trainer' ? 'Öğrenciniz' : 'Hocanız',
+    pr?.birthDate ? `${ageFrom(pr.birthDate)} yaş` : null,
+    pr?.gender ? GENDER_LABELS[pr.gender] : null,
+  ].filter(Boolean);
+
   return (
     <Screen withTopInset={false} refreshing={rels.isRefetching || credits.isRefetching} onRefresh={refresh}>
-      <Stack.Screen options={{ title: person.displayName }} />
+      <Stack.Screen options={{ title: '' }} />
+
+      <Card style={{ alignItems: 'center', gap: 6, paddingTop: 20 }}>
+        <Avatar name={person.displayName} size={72} />
+        <Txt bold size={22}>
+          {person.displayName}
+        </Txt>
+        <Txt muted size={13}>
+          {facts.join(' · ')}
+        </Txt>
+        {email ? (
+          <Txt muted size={13}>
+            {email}
+          </Txt>
+        ) : null}
+        {active ? (
+          <Row style={{ marginTop: 10, alignSelf: 'stretch' }}>
+            <ActionButton
+              icon="calendarAdd"
+              label="Ders iste"
+              onPress={() => router.push({ pathname: '/session/new', params: { relationshipId: id } })}
+            />
+            <ActionButton icon="ruler" label="Ölçüm ekle" onPress={() => go('measurements', { add: '1' })} />
+            <ActionButton icon="phone" label="Ara" disabled={!phone} onPress={() => Linking.openURL(`tel:${phone!.replace(/[^+0-9]/g, '')}`)} />
+            <ActionButton icon="mail" label="E-posta" disabled={!email} onPress={() => Linking.openURL(`mailto:${email}`)} />
+          </Row>
+        ) : null}
+      </Card>
+
       {rel.status === 'ended' ? (
         <Card>
-          <Txt bold>Bağlantı bitti</Txt>
+          <Txt bold color={colors.warning}>
+            Bağlantı bitti
+          </Txt>
           <Txt muted size={13}>
             {rel.myRole === 'trainer'
               ? 'Geçmiş dersler ve paketler burada kalır. Yeniden çalışmaya başlamak için yeni bir davet kodu paylaşın.'
@@ -66,52 +107,41 @@ export default function RelationshipScreen() {
           </Txt>
         </Card>
       ) : null}
-      <ContactCard rel={rel} />
-
-      {active ? (
-        <Row>
-          <View style={{ flex: 1 }}>
-            <Button title="Ders iste" onPress={() => router.push({ pathname: '/session/new', params: { relationshipId: id } })} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button title="Ölçüm ekle" variant="secondary" onPress={() => go('measurements', { add: '1' })} />
-          </View>
-        </Row>
-      ) : null}
 
       <Row style={{ alignItems: 'stretch' }}>
-        <Tile label="Kalan hak" value={!c || c.packages.length === 0 ? '-' : String(c.remaining)} />
-        <Tile label="Bu ay ders" value={m ? String(m.completedThisMonth) : '-'} />
-        <Tile label="Kilo" value={lastWeight !== null ? `${fmt(lastWeight)} kg` : '-'} />
+        <StatTile icon="ticket" accent="orange" value={!c || c.packages.length === 0 ? '-' : String(c.remaining)} label="Kalan hak" />
+        <StatTile icon="calendar" accent="green" value={m ? String(m.completedThisMonth) : '-'} label="Bu ay ders" />
+        <StatTile icon="scale" accent="purple" value={lastWeight !== null ? `${fmt(lastWeight)} kg` : '-'} label="Kilo" />
       </Row>
 
       {rel.myRole === 'trainer' && active ? <AssignedProgramCard rel={rel} /> : null}
       {rel.myRole === 'student' && rel.assignedProgram ? (
-        <Card>
-          <Txt muted size={13}>
-            Programınız
-          </Txt>
-          <Txt bold>{rel.assignedProgram.name}</Txt>
-        </Card>
+        <ListGroup>
+          <ListRow first icon="list" accent="teal" title={rel.assignedProgram.name} subtitle="Programınız" />
+        </ListGroup>
       ) : null}
 
-      <Card style={{ paddingVertical: 0, gap: 0 }}>
+      <ListGroup>
         {bodyVisible ? (
-          <NavRow
+          <ListRow
             first
+            icon="chart"
+            accent="blue"
             title="Gelişim"
             subtitle={
               topExercise
                 ? `${topExercise.name}: ${describeChange(topExercise)}`
                 : progress.isLoading
                   ? ' '
-                  : 'Derslerde set girildikçe gelişim burada görünür'
+                  : 'Derslerde set girildikçe burada görünür'
             }
             onPress={() => go('progress')}
           />
         ) : null}
         {bodyVisible ? (
-          <NavRow
+          <ListRow
+            icon="ruler"
+            accent="purple"
             title="Ölçümler"
             subtitle={
               weightDiff !== null
@@ -123,8 +153,10 @@ export default function RelationshipScreen() {
             onPress={() => go('measurements')}
           />
         ) : null}
-        <NavRow
+        <ListRow
           first={!bodyVisible}
+          icon="checklist"
+          accent="green"
           title="Dersler"
           subtitle={
             m?.lastSessionAt
@@ -133,12 +165,14 @@ export default function RelationshipScreen() {
           }
           onPress={() => go('sessions')}
         />
-        <NavRow
+        <ListRow
+          icon="package"
+          accent="orange"
           title="Paketler"
           subtitle={!c || c.packages.length === 0 ? 'Paket yok' : `${activePackages} aktif paket · ${c.packages.length} toplam`}
           onPress={() => go('packages')}
         />
-      </Card>
+      </ListGroup>
 
       {active ? <EndRelationshipLink rel={rel} /> : null}
     </Screen>
@@ -147,43 +181,4 @@ export default function RelationshipScreen() {
 
 function fmt(n: number): string {
   return n.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
-}
-
-function Tile({ label, value }: { label: string; value: string }) {
-  return (
-    <Card style={{ flex: 1, gap: 4 }}>
-      <Txt bold size={20} numberOfLines={1}>
-        {value}
-      </Txt>
-      <Txt muted size={12}>
-        {label}
-      </Txt>
-    </Card>
-  );
-}
-
-function NavRow({ title, subtitle, onPress, first }: { title: string; subtitle: ReactNode; onPress: () => void; first?: boolean }) {
-  const c = useColors();
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingVertical: 12,
-        borderTopWidth: first ? 0 : 1,
-        borderTopColor: c.border,
-        opacity: pressed ? 0.6 : 1,
-      })}>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Txt bold>{title}</Txt>
-        <Txt muted size={13} numberOfLines={1}>
-          {subtitle}
-        </Txt>
-      </View>
-      <Txt muted size={20}>
-        ›
-      </Txt>
-    </Pressable>
-  );
 }

@@ -7,17 +7,20 @@ import {
   type Session,
   useAttachWorkout,
   useDetachWorkout,
+  useProgram,
   usePrograms,
   useRelationships,
   useWorkout,
 } from '@/lib/api';
 
-import { Button, Card, ErrorText, Row, Screen, Txt, useColors } from './ui';
+import { Icon } from './icon';
+import { Button, Card, ErrorText, IconButton, ListGroup, ListRow, Row, Screen, SectionTitle, Txt, useColors } from './ui';
 
 const ATTACHABLE: Session['status'][] = ['requested', 'scheduled', 'completed'];
 
 /** Ders detayındaki antrenman kartı: hoca program gününü ekler, iki taraf setleri girer. */
 export function WorkoutSection({ session }: { session: Session }) {
+  const c = useColors();
   const workout = useWorkout(session.id);
   const attach = useAttachWorkout(session.id);
   const detach = useDetachWorkout(session.id);
@@ -47,18 +50,29 @@ export function WorkoutSection({ session }: { session: Session }) {
 
   return (
     <Card>
-      <Txt bold>Antrenman</Txt>
+      <Row style={{ gap: 12 }}>
+        <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: c.accent.teal, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="dumbbell" size={17} color="#FFFFFF" />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt bold>{w ? w.name : 'Antrenman'}</Txt>
+          <Txt muted size={13}>
+            {w ? `${w.exercises.length} egzersiz · ${loggedCount}/${plannedCount} set girildi` : 'Bu derse henüz antrenman eklenmedi'}
+          </Txt>
+        </View>
+      </Row>
       <ErrorText error={workout.error ?? attach.error} />
       {w ? (
         <>
-          <Txt size={18} bold>
-            {w.name}
-          </Txt>
-          <Txt muted size={13}>
-            {w.exercises.length} egzersiz · {loggedCount}/{plannedCount} set girildi
-          </Txt>
+          {plannedCount > 0 ? (
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: c.chip, overflow: 'hidden' }}>
+              <View style={{ width: `${Math.min(100, (loggedCount / plannedCount) * 100)}%`, height: 6, backgroundColor: c.success }} />
+            </View>
+          ) : null}
           <Button
-            title={w.canLog ? 'Antrenmanı aç' : 'Antrenmanı görüntüle'}
+            variant="secondary"
+            icon={w.canLog ? 'checklist' : 'list'}
+            title={w.canLog ? (loggedCount > 0 ? 'Setleri girmeye devam et' : 'Setleri gir') : 'Antrenmanı görüntüle'}
             onPress={() => router.push({ pathname: '/session/workout/[id]', params: { id: session.id } })}
           />
           {canPlan && w.canEditPlan ? (
@@ -73,12 +87,7 @@ export function WorkoutSection({ session }: { session: Session }) {
           ) : null}
         </>
       ) : (
-        <>
-          <Txt muted size={13}>
-            Programlarınızdan bir gün seçerek bu derse antrenman ekleyin.
-          </Txt>
-          <Button title="Programdan antrenman ekle" loading={attach.isPending} onPress={() => setPicking(true)} />
-        </>
+        <Button variant="secondary" icon="plus" title="Antrenman ekle" loading={attach.isPending} onPress={() => setPicking(true)} />
       )}
       <ProgramDayPicker
         assignedProgramId={assignedProgramId}
@@ -94,8 +103,8 @@ export function WorkoutSection({ session }: { session: Session }) {
 }
 
 /**
- * Program günü seçici. Öğrenciye atanmış program varsa sadece o gösterilir;
- * "Başka program seç" ile tüm programlar listelenir.
+ * Antrenman seçici. Üstte program (öğrenciye atanmış program önce gelir, "Değiştir" ile başka program seçilir),
+ * altında programın günleri büyük kartlar olarak; her kartta egzersizlerin ilk birkaçı görünür. Güne dokununca eklenir.
  */
 function ProgramDayPicker({
   assignedProgramId,
@@ -110,73 +119,117 @@ function ProgramDayPicker({
 }) {
   const c = useColors();
   const programs = usePrograms();
-  const [showAll, setShowAll] = useState(false);
-
   const all = programs.data ?? [];
-  const assigned = all.find((p) => p.id === assignedProgramId) ?? null;
-  const shown = assigned && !showAll ? [assigned] : all;
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const [switching, setSwitching] = useState(false);
+  const selectedId = chosenId ?? (all.some((p) => p.id === assignedProgramId) ? assignedProgramId : (all[0]?.id ?? null));
+  const selected = all.find((p) => p.id === selectedId) ?? null;
+  const detail = useProgram(selectedId);
 
   function close() {
-    setShowAll(false);
+    setChosenId(null);
+    setSwitching(false);
     onClose();
   }
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
-      <Screen title="Program günü seç" right={<Button small variant="secondary" title="Kapat" onPress={close} />}>
+      <Screen title="Antrenman seç" right={<IconButton icon="xmark" accessibilityLabel="Kapat" onPress={close} />}>
         <ErrorText error={programs.error} />
-        {programs.data?.length === 0 ? (
-          <>
-            <Txt muted>Henüz programınız yok.</Txt>
+        {programs.data && all.length === 0 ? (
+          <Card style={{ alignItems: 'center', gap: 8, paddingVertical: 24 }}>
+            <Txt bold>Henüz programınız yok</Txt>
+            <Txt muted size={13} style={{ textAlign: 'center' }}>
+              Önce bir program yazın; sonra günlerinden birini derse ekleyebilirsiniz.
+            </Txt>
             <Button
+              small
+              variant="secondary"
+              icon="plus"
               title="Program oluştur"
               onPress={() => {
                 close();
                 router.push({ pathname: '/program/[id]', params: { id: 'new' } });
               }}
             />
-          </>
-        ) : null}
-        {assigned && !showAll ? (
-          <Txt muted size={13}>
-            Öğrenciye atanmış program
-          </Txt>
-        ) : null}
-        {shown.map((p) => (
-          <Card key={p.id}>
-            <Row>
-              <Txt bold style={{ flex: 1 }}>
-                {p.name}
-              </Txt>
-              {p.id === assignedProgramId && showAll ? (
-                <Txt muted size={12}>
-                  Atanmış
-                </Txt>
-              ) : null}
-            </Row>
-            {p.days.map((d) => (
-              <Pressable
-                key={d.id}
-                onPress={() => {
-                  setShowAll(false);
-                  onPick(d.id);
-                }}
-                style={({ pressed }) => ({
-                  paddingVertical: 10,
-                  borderTopWidth: 1,
-                  borderTopColor: c.border,
-                  opacity: pressed ? 0.6 : 1,
-                })}>
-                <Txt>{d.name}</Txt>
-                <Txt muted size={13}>
-                  {d.exerciseCount} egzersiz
-                </Txt>
-              </Pressable>
-            ))}
           </Card>
-        ))}
-        {assigned && !showAll && all.length > 1 ? (
-          <Button variant="secondary" title="Başka program seç" onPress={() => setShowAll(true)} />
+        ) : null}
+
+        {selected ? (
+          <>
+            <SectionTitle>Program</SectionTitle>
+            <ListGroup>
+              <ListRow
+                first
+                icon="list"
+                accent="teal"
+                title={selected.name}
+                subtitle={selected.id === assignedProgramId ? 'Öğrenciye atanmış program' : `${selected.days.length} gün`}
+                onPress={all.length > 1 ? () => setSwitching(!switching) : undefined}
+                right={
+                  all.length > 1 ? (
+                    <Txt size={14} color={c.primary}>
+                      {switching ? 'Kapat' : 'Değiştir'}
+                    </Txt>
+                  ) : undefined
+                }
+              />
+              {switching
+                ? all
+                    .filter((p) => p.id !== selected.id)
+                    .map((p) => (
+                      <ListRow
+                        key={p.id}
+                        icon="list"
+                        accent={p.id === assignedProgramId ? 'teal' : 'blue'}
+                        title={p.name}
+                        subtitle={p.id === assignedProgramId ? 'Atanmış · ' + p.days.length + ' gün' : `${p.days.length} gün`}
+                        onPress={() => {
+                          setChosenId(p.id);
+                          setSwitching(false);
+                        }}
+                      />
+                    ))
+                : null}
+            </ListGroup>
+
+            <SectionTitle>Gün seçin</SectionTitle>
+            {selected.days.length === 0 ? <Txt muted>Bu programda gün yok.</Txt> : null}
+            {selected.days.map((d, i) => {
+              const exercises = detail.data?.days.find((x) => x.id === d.id)?.exercises ?? [];
+              const preview = exercises.slice(0, 3).map((e) => e.exercise.name);
+              const more = exercises.length - preview.length;
+              return (
+                <Pressable key={d.id} onPress={() => onPick(d.id)} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+                  <Card style={{ gap: 8 }}>
+                    <Row style={{ gap: 12 }}>
+                      <View
+                        style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.primaryTint, alignItems: 'center', justifyContent: 'center' }}>
+                        <Txt bold color={c.primary}>
+                          {i + 1}
+                        </Txt>
+                      </View>
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Txt bold size={17}>
+                          {d.name}
+                        </Txt>
+                        <Txt muted size={13}>
+                          {d.exerciseCount} egzersiz
+                        </Txt>
+                      </View>
+                      <Icon name="plus" size={18} color={c.primary} />
+                    </Row>
+                    {preview.length > 0 ? (
+                      <Txt muted size={13} numberOfLines={2}>
+                        {preview.join(' · ')}
+                        {more > 0 ? ` · +${more}` : ''}
+                      </Txt>
+                    ) : null}
+                  </Card>
+                </Pressable>
+              );
+            })}
+          </>
         ) : null}
       </Screen>
     </Modal>

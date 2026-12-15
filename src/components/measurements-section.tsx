@@ -62,7 +62,7 @@ export function MeasurementsSection({ rel, initiallyAdding = false }: { rel: Rel
       {adding ? (
         <NewMeasurementCard relationshipId={rel.id} onDone={() => setAdding(false)} />
       ) : (
-        <Button title="Ölçüm ekle" onPress={() => setAdding(true)} />
+        <Button variant="secondary" icon="ruler" title="Ölçüm ekle" onPress={() => setAdding(true)} />
       )}
       {items.length === 0 ? (
         <Txt muted>Henüz ölçüm yok. Kilo, yağ oranı ve çevre ölçüleri tarihleriyle burada birikir.</Txt>

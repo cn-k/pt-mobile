@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Linking, Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { Button, Card, Chip, ErrorText, Field, Loading, Row, SectionTitle, Txt, useColors, Wrap } from '@/components/ui';
 import {
   type CreditSummary,
@@ -10,7 +11,6 @@ import {
   type Relationship,
   useAdjustPackage,
   useAssignProgram,
-  useCounterpartProfile,
   useClosePackage,
   useCreatePackage,
   useEndRelationship,
@@ -21,7 +21,6 @@ import {
 } from '@/lib/api';
 import { formatDate, formatPrice, policyText } from '@/lib/credits';
 import { addDays, formatDayLong, formatTime, toLocalDateString } from '@/lib/dates';
-import { ageFrom, formatBirthDate, GENDER_LABELS } from '@/lib/profile';
 import { parseNumber } from '@/lib/workout-format';
 
 /* Öğrenci sayfasının (relationship/[id]) ekranlarında ortak kullanılan parçalar. */
@@ -78,43 +77,6 @@ export function AttendanceSection({ relationshipId }: { relationshipId: string }
         Haftalık ortalama son 8 haftaya göre. Gelme oranı: yapılan / (yapılan + gelmediği + geç iptal).
       </Txt>
     </>
-  );
-}
-
-/** Karşı tarafın iletişim ve kişisel bilgileri; bağlantı bitince sadece adı kalır. */
-export function ContactCard({ rel }: { rel: Relationship }) {
-  const c = useColors();
-  const active = rel.status === 'active';
-  const profile = useCounterpartProfile(rel.id, active);
-  const p = profile.data;
-  const person = rel.myRole === 'trainer' ? rel.student : rel.trainer;
-  const email = p?.email ?? person.email;
-  const facts = p
-    ? [
-        p.birthDate ? `${ageFrom(p.birthDate)} yaş (${formatBirthDate(p.birthDate)})` : null,
-        p.gender ? GENDER_LABELS[p.gender] : null,
-      ].filter(Boolean)
-    : [];
-  if (!email && !p) return null;
-  return (
-    <Card>
-      {email ? (
-        <Pressable onPress={() => Linking.openURL(`mailto:${email}`)}>
-          <Txt color={c.primary}>{email}</Txt>
-        </Pressable>
-      ) : null}
-      {p?.phone ? (
-        <Pressable onPress={() => Linking.openURL(`tel:${p.phone!.replace(/[^+0-9]/g, '')}`)}>
-          <Txt color={c.primary}>{p.phone}</Txt>
-        </Pressable>
-      ) : null}
-      {facts.length > 0 ? <Txt muted>{facts.join(' · ')}</Txt> : null}
-      {p && !p.phone && facts.length === 0 ? (
-        <Txt muted size={13}>
-          Doğum tarihi, cinsiyet ve telefon girilmemiş.
-        </Txt>
-      ) : null}
-    </Card>
   );
 }
 
@@ -190,12 +152,15 @@ export function AssignedProgramCard({ rel }: { rel: Relationship }) {
 
   return (
     <Card>
-      <Row>
+      <Row style={{ gap: 12 }}>
+        <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: c.accent.teal, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="list" size={17} color="#FFFFFF" />
+        </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <Txt muted size={13}>
-            Program
-          </Txt>
           <Txt bold>{current ? current.name : 'Program atanmadı'}</Txt>
+          <Txt muted size={13}>
+            Atanmış program
+          </Txt>
         </View>
         <Button small variant="secondary" title={open ? 'Kapat' : current ? 'Değiştir' : 'Program ata'} onPress={() => setOpen(!open)} />
       </Row>
@@ -210,6 +175,8 @@ export function AssignedProgramCard({ rel }: { rel: Relationship }) {
           {programs.data?.length === 0 ? (
             <Button
               small
+              variant="secondary"
+              icon="plus"
               title="Program oluştur"
               onPress={() =>
                 router.push({
@@ -346,7 +313,7 @@ export function NewPackageCard({ relationshipId }: { relationshipId: string }) {
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  if (!open) return <Button title="+ Paket ekle" onPress={() => setOpen(true)} />;
+  if (!open) return <Button variant="secondary" icon="plus" title="Paket ekle" onPress={() => setOpen(true)} />;
 
   function save() {
     const n = parseNumber(credits);

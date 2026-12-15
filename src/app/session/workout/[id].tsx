@@ -93,7 +93,7 @@ function ExerciseCard({ sessionId, exercise, canLog }: { sessionId: string; exer
           />
         );
       })}
-      {canLog && rowCount < 30 ? <Button small variant="secondary" title="+ Set ekle" onPress={() => setExtra(extra + 1)} /> : null}
+      {canLog && rowCount < 30 ? <Button small variant="secondary" icon="plus" title="Set ekle" onPress={() => setExtra(extra + 1)} /> : null}
     </Card>
   );
 }
@@ -198,7 +198,7 @@ function SetRow({
         <View style={{ width: 92, flexDirection: 'row', gap: 4 }}>
           {canLog ? (
             <>
-              <Button small variant={logged && !dirty ? 'secondary' : 'primary'} title="✓" loading={log.isPending} disabled={!dirty} onPress={save} />
+              <Button small variant={logged && !dirty ? 'secondary' : 'primary'} icon="check" title="" loading={log.isPending} disabled={!dirty} onPress={save} />
               {logged ? (
                 <Button
                   small
