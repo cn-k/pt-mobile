@@ -36,6 +36,7 @@ export default function ProfileScreen() {
       ) : null}
 
       {me.data ? <TrainerCard isTrainer={me.data.isTrainer} /> : null}
+      {me.data ? <EmailRequestsCard enabled={me.data.acceptsEmailRequests} /> : null}
       {isTrainer ? <PolicyCard /> : null}
 
       <Card>
@@ -72,6 +73,29 @@ function TrainerCard({ isTrainer }: { isTrainer: boolean }) {
         {hasTrainerRelationship
           ? 'Öğrencileriniz olduğu için Programlar ve iptal kuralları her durumda açık kalır.'
           : 'Açıkken Programlar sekmesi ve iptal kuralları görünür.'}
+      </Txt>
+      <ErrorText error={update.error} />
+    </Card>
+  );
+}
+
+/** E-postayla bağlantı isteği almak isteğe bağlıdır; varsayılan kapalıdır. */
+function EmailRequestsCard({ enabled }: { enabled: boolean }) {
+  const update = useUpdateMe();
+  return (
+    <Card>
+      <Row>
+        <View style={{ flex: 1 }}>
+          <Txt>E-posta adresimle bana bağlantı isteği gönderilebilsin</Txt>
+        </View>
+        <Switch
+          value={enabled}
+          disabled={update.isPending}
+          onValueChange={(v) => update.mutate({ acceptsEmailRequests: v })}
+        />
+      </Row>
+      <Txt muted size={13}>
+        Kapalıyken size sadece davet linki veya koduyla bağlanılabilir. İstekleri yine siz onaylarsınız.
       </Txt>
       <ErrorText error={update.error} />
     </Card>

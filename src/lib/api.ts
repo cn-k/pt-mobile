@@ -5,8 +5,17 @@ import { config } from './config';
 // ---- Backend'in döndürdüğü tipler ----
 
 export type UserRef = { id: string; displayName: string };
-/** `isTrainer`: hoca ekranlarını görme tercihi (kayıtta sorulur, Profil'den değişir). Yetki değildir. */
-export type Me = { id: string; email: string | null; displayName: string; isTrainer: boolean };
+/**
+ * `isTrainer`: hoca ekranlarını görme tercihi (kayıtta sorulur, Profil'den değişir). Yetki değildir.
+ * `acceptsEmailRequests`: başkaları e-posta adresimle bana bağlantı isteği gönderebilir mi (varsayılan kapalı).
+ */
+export type Me = {
+  id: string;
+  email: string | null;
+  displayName: string;
+  isTrainer: boolean;
+  acceptsEmailRequests: boolean;
+};
 
 export type Relationship = {
   id: string;
@@ -302,7 +311,7 @@ function useInvalidating<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>, 
 
 export function useUpdateMe() {
   return useInvalidating(
-    (change: { displayName?: string; isTrainer?: boolean }) => api<Me>('/api/me', { method: 'PATCH', body: change }),
+    (change: { displayName?: string; isTrainer?: boolean; acceptsEmailRequests?: boolean }) => api<Me>('/api/me', { method: 'PATCH', body: change }),
     [keys.me, keys.relationships, keys.sessions],
   );
 }
@@ -317,8 +326,9 @@ export function useAcceptInvite() {
 
 export function useRequestRelationship() {
   return useInvalidating(
+    // Yanıt her durumda aynıdır; hedef hesabın var olup olmadığı anlaşılmaz.
     (vars: { email: string; counterpartRole: 'student' | 'trainer' }) =>
-      api<Relationship>('/api/relationships', { method: 'POST', body: vars }),
+      api<{ message: string }>('/api/relationships', { method: 'POST', body: vars }),
     [keys.relationships],
   );
 }

@@ -43,5 +43,6 @@ Kullanıcı Expo Go ile telefonda dev modunda deniyor. Telefonda bildirilen ilk 
 ve telefonda doğrulandı. Hoca ekranları (Programlar sekmesi, iptal ve gelmeme kuralı) `useIsTrainer()` ile görünür: hoca özelliği açık olana (`me.isTrainer`,
 kayıtta "Hoca mısın?" sorusu, Profil'de anahtar) veya en az bir bağlantısında hoca olana.
 Bilinen eksik: davet linkiyle gelip oturumu açık olmayan kişi giriş ekranına düşer, davet kodu girişten sonra korunmaz.
-Onaylanan, henüz yazılmayan: kurum ve yönetici rolü (ayrı web paneli), e-postayla isteğin varsayılan kapalı bir ayar olması (bkz. pt-server/CLAUDE.md).
+E-postayla istek almak Profil'de varsayılan kapalı bir ayar; istek yanıtı her durumda aynı mesajdır (bkz. pt-server/CLAUDE.md).
+Onaylanan, henüz yazılmayan: kurum ve yönetici rolü (ayrı web paneli).
 Park edilen iş: `park/native-tab-headers` dalı (sekmelerde yerel büyük başlık ve + butonu), Android'de denenecek.

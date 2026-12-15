@@ -133,7 +133,8 @@ function AddByEmail() {
     <Card>
       <Txt bold>E-posta ile ekle</Txt>
       <Txt muted size={13}>
-        Kişinin uygulamada kayıtlı olması gerekir. Karşı taraf onaylayınca bağlantı kurulur.
+        Sadece e-postayla istek almayı açmış kişilere ulaşır. Karşı taraf onaylayınca bağlantı kurulur. En kolay yol
+        davet linki veya kodudur.
       </Txt>
       <Wrap>
         <Chip label="Öğrencim olsun" selected={role === 'student'} onPress={() => setRole('student')} />
@@ -155,9 +156,9 @@ function AddByEmail() {
           request.mutate(
             { email: email.trim(), counterpartRole: role },
             {
-              onSuccess: () => {
+              onSuccess: (res) => {
                 setEmail('');
-                Alert.alert('İstek gönderildi', 'Karşı taraf onayladığında bağlantı aktif olur.');
+                Alert.alert('İstek', res.message);
               },
             },
           )
