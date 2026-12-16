@@ -1,6 +1,6 @@
 import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform } from 'react-native';
 
 import { Button, Card, CheckRow, Chip, ErrorText, Field, Screen, Txt, useColors, Wrap } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -8,7 +8,7 @@ import { config } from '@/lib/config';
 import { isValidEmail } from '@/lib/profile';
 
 export default function SignInScreen() {
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, resetPassword } = useAuth();
   const c = useColors();
   // Davet linkinden gelen kişi çoğunlukla yeni öğrencidir: kayıt açık gelir, "Hoca mısın?" sorulmaz.
   const { invite } = useLocalSearchParams<{ invite?: string }>();
@@ -20,6 +20,17 @@ export default function SignInScreen() {
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  async function forgotPassword() {
+    setError(null);
+    if (!isValidEmail(email)) return setError(new Error('Şifre sıfırlama bağlantısı için önce e-posta adresini yaz'));
+    try {
+      await resetPassword(email);
+      Alert.alert('E-postanı kontrol et', `${email.trim()} adresine bir hesap kayıtlıysa şifre sıfırlama bağlantısı gönderdik.`);
+    } catch (e) {
+      setError(e);
+    }
+  }
+
   const isDev = config.authMode === 'dev';
 
   async function submit() {
@@ -102,6 +113,11 @@ export default function SignInScreen() {
                 okudum, kabul ediyorum.
               </Txt>
             </CheckRow>
+          ) : null}
+          {mode === 'signIn' && !isDev ? (
+            <Txt size={14} color={c.primary} onPress={forgotPassword}>
+              Şifremi unuttum
+            </Txt>
           ) : null}
           <ErrorText error={error} />
           <Button

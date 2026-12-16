@@ -60,3 +60,8 @@ export function normalizePhone(text: string): string | null {
   if (!/^[2-5]\d{9}$/.test(national)) return null;
   return `+90 ${national.slice(0, 3)} ${national.slice(3, 6)} ${national.slice(6, 8)} ${national.slice(8)}`;
 }
+
+/** Ad ve soyad girilmiş mi (en az iki kelime); davet göndermek için gerekir (sunucudaki kuralla aynı). */
+export function hasFullName(name: string): boolean {
+  return name.trim().split(/\s+/).filter(Boolean).length >= 2;
+}

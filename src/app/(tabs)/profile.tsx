@@ -19,6 +19,7 @@ import {
   useColors,
   Wrap,
 } from '@/components/ui';
+import { VerifyEmailBanner } from '@/components/verify-email-banner';
 import {
   type CreditPolicy,
   type Me,
@@ -53,6 +54,7 @@ export default function ProfileScreen() {
     <Screen title="Profil" refreshing={me.isRefetching} onRefresh={() => me.refetch()}>
       {me.isLoading ? <Loading /> : null}
       <ErrorText error={me.error} />
+      <VerifyEmailBanner />
       {m ? (
         <Card style={{ alignItems: 'center', gap: 6, paddingTop: 20 }}>
           <Avatar name={m.displayName} size={72} />

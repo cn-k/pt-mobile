@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendEmailVerification,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
   updateProfile,
@@ -23,6 +25,12 @@ type AuthState = {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, displayName: string, isTrainer: boolean) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Doğrulama e-postasını yeniden gönderir. */
+  resendVerification: () => Promise<void>;
+  /** Firebase'den güncel doğrulama durumunu alır; doğrulandıysa yeni token sunucuya da yansır. */
+  checkVerification: () => Promise<boolean>;
+  /** Şifre sıfırlama e-postası gönderir (sadece Firebase modunda). */
+  resetPassword: (email: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -84,6 +92,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           const cred = await createUserWithEmailAndPassword(firebaseAuth(), normalized, password);
           await updateProfile(cred.user, { displayName });
+          // Doğrulama e-postası; gönderilemezse kayıt yine tamamlanır, uygulamadaki uyarıdan tekrar gönderilebilir.
+          firebaseAuth().languageCode = 'tr';
+          sendEmailVerification(cred.user).catch(() => {});
         } catch (e) {
           throw new Error(firebaseMessage(e));
         }
@@ -93,6 +104,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Kayıt formunda gizlilik metni onaylandı (onay kutusu işaretlenmeden kayıt olunamaz).
       await api('/api/me/privacy-consent', { method: 'POST', body: { version: PRIVACY_VERSION } });
       setUser({ email: normalized });
+    },
+    async resendVerification() {
+      const current = firebaseAuth().currentUser;
+      if (!current) return;
+      try {
+        firebaseAuth().languageCode = 'tr';
+        await sendEmailVerification(current);
+      } catch (e) {
+        throw new Error(firebaseMessage(e));
+      }
+    },
+    async checkVerification() {
+      const current = firebaseAuth().currentUser;
+      if (!current) return false;
+      await current.reload();
+      // Yeni token email_verified bilgisini taşır; sunucu bir sonraki istekte kaydeder.
+      await current.getIdToken(true);
+      return current.emailVerified;
+    },
+    async resetPassword(email) {
+      try {
+        firebaseAuth().languageCode = 'tr';
+        await sendPasswordResetEmail(firebaseAuth(), email.trim().toLowerCase());
+      } catch (e) {
+        const code = (e as { code?: string })?.code;
+        // Hesabın var olup olmadığı belli olmasın: kayıtlı olmayan adres için de aynı yanıt.
+        if (code === 'auth/user-not-found') return;
+        throw new Error(firebaseMessage(e));
+      }
     },
     async signOut() {
       await unregisterPush();

@@ -29,6 +29,8 @@ export type Me = {
   privacyAcceptedVersion: string | null;
   /** Vücut ölçümleri için açık rıza. */
   healthDataConsent: boolean;
+  /** E-posta adresi doğrulandı mı (Firebase). */
+  emailVerified: boolean;
 };
 
 /** Bir bağlantının ders metrikleri (mevcut derslerden hesaplanır). */
