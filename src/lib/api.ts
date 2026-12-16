@@ -25,6 +25,10 @@ export type Me = {
   birthDate: string | null;
   gender: Gender | null;
   phone: string | null;
+  /** Onaylanan gizlilik metni sürümü; `PRIVACY_VERSION`'dan farklıysa yeniden onay istenir. */
+  privacyAcceptedVersion: string | null;
+  /** Vücut ölçümleri için açık rıza. */
+  healthDataConsent: boolean;
 };
 
 /** Bir bağlantının ders metrikleri (mevcut derslerden hesaplanır). */
@@ -295,7 +299,9 @@ export async function api<T>(path: string, options: { method?: string; body?: un
     // JSON olmayan yanıt: çoğunlukla backend eski sürümde çalışıyor ve bu adresi tanımıyor.
     if (response.ok) throw new ApiError('Sunucudan beklenmeyen bir yanıt geldi', response.status, 'invalid_response');
     throw new ApiError(
-      response.status === 404 ? 'Sunucu bu işlemi tanımıyor. Backend güncel sürümle yeniden başlatıldı mı?' : `Beklenmeyen hata (${response.status})`,
+      response.status === 404
+        ? 'Sunucu bu işlemi tanımıyor. Backend güncel sürümle yeniden başlatıldı mı?'
+        : `Beklenmeyen hata (${response.status})`,
       response.status,
       'invalid_response',
     );
@@ -323,6 +329,7 @@ const keys = {
   profiles: ['profiles'] as const,
   policy: ['policy'] as const,
   measurements: ['measurements'] as const,
+  availability: ['availability'] as const,
 };
 
 export function useMe() {
@@ -391,6 +398,29 @@ function useInvalidating<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>, 
   });
 }
 
+/**
+ * Hesabı siler: kişisel bilgiler ve ölçümler silinir, aktif çalışmalar biter; ad soyad karşı tarafın
+ * geçmiş derslerinde "(hesap silindi)" ekiyle kalır. Ardından oturum kapatılmalı.
+ */
+/** Gizlilik politikası ve aydınlatma metninin verilen sürümünü onaylar. */
+export function useAcceptPrivacy() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (version: string) => api<Me>('/api/me/privacy-consent', { method: 'POST', body: { version } }),
+    onSuccess: (me) => qc.setQueryData(keys.me, me),
+  });
+}
+
+export function useSendFeedback() {
+  return useMutation({
+    mutationFn: (body: { message: string; appVersion?: string; platform?: string }) => api<void>('/api/feedback', { method: 'POST', body }),
+  });
+}
+
+export function useDeleteAccount() {
+  return useMutation({ mutationFn: () => api<void>('/api/me', { method: 'DELETE' }) });
+}
+
 export function useUpdateMe() {
   return useInvalidating(
     // birthDate ("YYYY-MM-DD"), gender ve phone için "" alanı temizler.
@@ -401,8 +431,10 @@ export function useUpdateMe() {
       birthDate?: string;
       gender?: Gender | '';
       phone?: string;
+      /** false: rızayı geri alır, ölçümler silinir. */
+      healthDataConsent?: boolean;
     }) => api<Me>('/api/me', { method: 'PATCH', body: change }),
-    [keys.me, keys.relationships, keys.sessions, keys.profiles],
+    [keys.me, keys.relationships, keys.sessions, keys.profiles, keys.measurements],
   );
 }
 
@@ -676,6 +708,61 @@ export function useClosePackage(relationshipId: string) {
       body: {},
     }),
   );
+}
+
+/** Hocanın haftalık çalışma aralığı. weekday: 1 = Pazartesi ... 7 = Pazar; saatler "HH:mm". */
+export type AvailabilitySlot = { weekday: number; start: string; end: string };
+
+export function useMyAvailability() {
+  return useQuery({
+    queryKey: [...keys.availability, 'me'],
+    queryFn: () => api<{ slots: AvailabilitySlot[] }>('/api/me/availability'),
+  });
+}
+
+/** Bütün aralıkları değiştirir; boş liste sınırı kaldırır. */
+export function useUpdateAvailability() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (slots: AvailabilitySlot[]) =>
+      api<{ slots: AvailabilitySlot[] }>('/api/me/availability', { method: 'PUT', body: { slots } }),
+    onSuccess: (data) => qc.setQueryData([...keys.availability, 'me'], data),
+  });
+}
+
+/** Hocanın bildirim ayarları: ders hatırlatmasının zamanı ve paket uyarısı eşiği. */
+export type NotificationSettings = {
+  /** evening: dersten önceki akşam `eveningHour`'da; hours: dersten `hoursBefore` saat önce; off: yok. */
+  reminderMode: 'evening' | 'hours' | 'off';
+  eveningHour: number;
+  hoursBefore: number;
+  /** Kalan hak bu sayıya düşünce haber verilir; 0 = sadece hak bitince. */
+  lowCreditThreshold: number;
+};
+
+export function useNotificationSettings() {
+  return useQuery({
+    queryKey: ['notification-settings'],
+    queryFn: () => api<NotificationSettings>('/api/me/notification-settings'),
+  });
+}
+
+export function useUpdateNotificationSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (change: Partial<NotificationSettings>) =>
+      api<NotificationSettings>('/api/me/notification-settings', { method: 'PUT', body: change }),
+    onSuccess: (data) => qc.setQueryData(['notification-settings'], data),
+  });
+}
+
+/** Bağlantıdaki hocanın çalışma saatleri (öğrencinin ders isteği için). */
+export function useRelationshipAvailability(relationshipId: string | undefined) {
+  return useQuery({
+    queryKey: [...keys.availability, relationshipId],
+    queryFn: () => api<{ slots: AvailabilitySlot[] }>(`/api/relationships/${relationshipId}/availability`),
+    enabled: !!relationshipId,
+  });
 }
 
 export function usePolicy() {

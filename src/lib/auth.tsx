@@ -12,6 +12,8 @@ import { createContext, type ReactNode, useContext, useEffect, useState } from '
 import { api, setTokenProvider } from './api';
 import { config } from './config';
 import { firebaseAuth } from './firebase';
+import { PRIVACY_VERSION } from './privacy';
+import { unregisterPush } from './push';
 
 type AuthUser = { email: string };
 
@@ -88,9 +90,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       // İsmi ve hoca tercihini backend'e kaydet (kullanıcı ilk istekte otomatik oluşur).
       await api('/api/me', { method: 'PATCH', body: { displayName, isTrainer } });
+      // Kayıt formunda gizlilik metni onaylandı (onay kutusu işaretlenmeden kayıt olunamaz).
+      await api('/api/me/privacy-consent', { method: 'POST', body: { version: PRIVACY_VERSION } });
       setUser({ email: normalized });
     },
     async signOut() {
+      await unregisterPush();
       if (config.authMode === 'dev') {
         await AsyncStorage.removeItem(DEV_EMAIL_KEY);
         devEmail = null;

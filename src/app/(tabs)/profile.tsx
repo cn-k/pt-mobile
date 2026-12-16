@@ -1,5 +1,6 @@
+import { type Href, router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Switch } from 'react-native';
+import { Alert, Pressable, Switch } from 'react-native';
 
 import {
   Avatar,
@@ -18,8 +19,25 @@ import {
   useColors,
   Wrap,
 } from '@/components/ui';
-import { type CreditPolicy, type Me, useHasTrainerRelationship, useIsTrainer, useMe, usePolicy, useUpdateMe, useUpdatePolicy } from '@/lib/api';
+import {
+  type CreditPolicy,
+  type Me,
+  errorMessage,
+  useDeleteAccount,
+  useHasTrainerRelationship,
+  useIsTrainer,
+  useMe,
+  useMyAvailability,
+  usePolicy,
+  useUpdateMe,
+  useUpdatePolicy,
+  type NotificationSettings,
+  useNotificationSettings,
+  useUpdateNotificationSettings,
+} from '@/lib/api';
+import { setThemePreference, useThemePreference } from '@/lib/theme';
 import { useAuth } from '@/lib/auth';
+import { summarize } from '@/lib/availability';
 import { config } from '@/lib/config';
 import { ageFrom, formatBirthDate, type Gender, GENDER_LABELS, normalizePhone, parseBirthDate } from '@/lib/profile';
 
@@ -54,7 +72,13 @@ export default function ProfileScreen() {
           <Txt muted size={13}>
             {m.email}
           </Txt>
-          <Button small variant="secondary" icon="person" title={editing ? 'Kapat' : 'Bilgileri düzenle'} onPress={() => setEditing(!editing)} />
+          <Button
+            small
+            variant="secondary"
+            icon="person"
+            title={editing ? 'Kapat' : 'Bilgileri düzenle'}
+            onPress={() => setEditing(!editing)}
+          />
         </Card>
       ) : null}
       {m && editing ? <PersonalInfoCard me={m} onSaved={() => setEditing(false)} /> : null}
@@ -65,10 +89,27 @@ export default function ProfileScreen() {
           <ListGroup>
             <TrainerRow isTrainer={m.isTrainer} />
             <EmailRequestsRow enabled={m.acceptsEmailRequests} />
+            <HealthConsentRow enabled={m.healthDataConsent} />
           </ListGroup>
         </>
       ) : null}
       {isTrainer ? <PolicySection /> : null}
+
+      <SectionTitle>Görünüm</SectionTitle>
+      <AppearanceCard />
+
+      <SectionTitle>Destek</SectionTitle>
+      <ListGroup>
+        <ListRow
+          first
+          icon="chat"
+          accent="green"
+          title="Geri bildirim gönder"
+          subtitle="Hata, eksik ya da öneri"
+          onPress={() => router.push('/feedback' as Href)}
+        />
+        <ListRow icon="shield" accent="purple" title="Gizlilik politikası" onPress={() => router.push('/privacy' as Href)} />
+      </ListGroup>
 
       <Card style={{ padding: 0 }}>
         <Pressable onPress={() => signOut()} style={({ pressed }) => ({ padding: 14, alignItems: 'center', opacity: pressed ? 0.6 : 1 })}>
@@ -77,6 +118,7 @@ export default function ProfileScreen() {
           </Txt>
         </Pressable>
       </Card>
+      <DeleteAccountLink onDeleted={() => signOut()} />
 
       <Txt muted size={12} style={{ textAlign: 'center' }}>
         Sunucu: {config.apiUrl} · {config.authMode === 'dev' ? 'Geliştirme girişi' : 'Firebase'}
@@ -198,6 +240,133 @@ function TrainerRow({ isTrainer }: { isTrainer: boolean }) {
   );
 }
 
+/** Sistem / Açık / Koyu; sadece bu cihazda saklanır. */
+function AppearanceCard() {
+  const pref = useThemePreference();
+  return (
+    <Card>
+      <Segmented
+        options={[
+          { key: 'system', label: 'Sistem' },
+          { key: 'light', label: 'Açık' },
+          { key: 'dark', label: 'Koyu' },
+        ]}
+        value={pref}
+        onChange={(k) => setThemePreference(k)}
+      />
+      <Txt muted size={12}>
+        {pref === 'system' ? 'Telefonun ayarını takip eder.' : 'Sadece bu telefonda geçerlidir.'}
+      </Txt>
+    </Card>
+  );
+}
+
+const EVENING_HOURS = [19, 20, 21, 22, 23];
+const HOURS_BEFORE = [1, 2, 3, 6, 12];
+const THRESHOLDS = [0, 1, 2, 3];
+
+/** Hocanın bildirim ayarları: kendi derslerindeki hatırlatmalar ve öğrencilerinin paket uyarısı. */
+function NotificationSettingsSection() {
+  const settings = useNotificationSettings();
+  const update = useUpdateNotificationSettings();
+  const s = settings.data;
+  if (!s) return <ErrorText error={settings.error} />;
+  const set = (change: Partial<NotificationSettings>) => update.mutate(change);
+  const withCurrent = (list: number[], v: number) => (list.includes(v) ? list : [...list, v].sort((a, b) => a - b));
+
+  return (
+    <>
+      <SectionTitle>Bildirimler</SectionTitle>
+      <Card>
+        <Txt bold>Ders hatırlatması</Txt>
+        <Txt muted size={13}>
+          Sana ve öğrencine derslerden önce hatırlatma gider.
+        </Txt>
+        <Segmented
+          options={[
+            { key: 'evening', label: 'Önceki akşam' },
+            { key: 'hours', label: 'Saatler önce' },
+            { key: 'off', label: 'Kapalı' },
+          ]}
+          value={s.reminderMode}
+          onChange={(k) => set({ reminderMode: k })}
+        />
+        {s.reminderMode === 'evening' ? (
+          <Wrap>
+            {withCurrent(EVENING_HOURS, s.eveningHour).map((h) => (
+              <Chip
+                key={h}
+                label={`${String(h).padStart(2, '0')}:00`}
+                selected={s.eveningHour === h}
+                onPress={() => set({ eveningHour: h })}
+              />
+            ))}
+          </Wrap>
+        ) : s.reminderMode === 'hours' ? (
+          <Wrap>
+            {withCurrent(HOURS_BEFORE, s.hoursBefore).map((h) => (
+              <Chip key={h} label={`${h} saat önce`} selected={s.hoursBefore === h} onPress={() => set({ hoursBefore: h })} />
+            ))}
+          </Wrap>
+        ) : null}
+        <Txt muted size={12}>
+          {s.reminderMode === 'evening'
+            ? `Dersten önceki akşam ${String(s.eveningHour).padStart(2, '0')}:00'de "Yarın dersin var".`
+            : s.reminderMode === 'hours'
+              ? `Dersten ${s.hoursBefore} saat önce.`
+              : 'Hatırlatma gönderilmez.'}
+        </Txt>
+      </Card>
+      <Card>
+        <Txt bold>Paket uyarısı</Txt>
+        <Txt muted size={13}>
+          Öğrencinin kalan hakkı bu sayıya düşünce sana ve öğrencine haber verilir.
+        </Txt>
+        <Segmented
+          options={withCurrent(THRESHOLDS, s.lowCreditThreshold).map((n) => ({ key: String(n), label: n === 0 ? 'Bitince' : `${n} kala` }))}
+          value={String(s.lowCreditThreshold)}
+          onChange={(k) => set({ lowCreditThreshold: Number(k) })}
+        />
+      </Card>
+      <ErrorText error={update.error} />
+    </>
+  );
+}
+
+/** Vücut ölçümleri (sağlık verisi) için açık rıza. Geri alınırsa ölçümler silinir. */
+function HealthConsentRow({ enabled }: { enabled: boolean }) {
+  const update = useUpdateMe();
+
+  function change(v: boolean) {
+    if (v) return update.mutate({ healthDataConsent: true });
+    Alert.alert(
+      'Açık rızayı geri al',
+      'Ölçümlerin (kilo, yağ oranı, çevre ölçüleri) silinir ve yeni ölçüm kaydedilemez. Bu işlem geri alınamaz.',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'Geri al ve sil', style: 'destructive', onPress: () => update.mutate({ healthDataConsent: false }) },
+      ],
+    );
+  }
+
+  return (
+    <ListRow
+      icon="heart"
+      accent="pink"
+      title="Ölçüm verilerim için açık rıza"
+      subtitleLines={3}
+      subtitle={
+        update.error
+          ? String((update.error as Error).message)
+          : enabled
+            ? 'Sen ve hocan ölçümlerini kaydedebilirsiniz. Kapatırsan ölçümlerin silinir.'
+            : 'Kapalıyken ölçüm kaydedilemez. Kilo ve çevre ölçüleri sağlık verisi sayılır.'
+      }
+      right={<Switch value={enabled} disabled={update.isPending} onValueChange={change} />}
+    />
+  );
+}
+
 /** E-postayla bağlantı isteği almak isteğe bağlıdır; varsayılan kapalıdır. */
 function EmailRequestsRow({ enabled }: { enabled: boolean }) {
   const update = useUpdateMe();
@@ -217,12 +386,52 @@ function EmailRequestsRow({ enabled }: { enabled: boolean }) {
   );
 }
 
+/** Hesabı silme: iki adımlı onay; geri alınamaz. */
+function DeleteAccountLink({ onDeleted }: { onDeleted: () => void }) {
+  const c = useColors();
+  const remove = useDeleteAccount();
+
+  function confirm() {
+    Alert.alert(
+      'Hesabını sil',
+      'E-posta, telefon, doğum tarihi, cinsiyet ve ölçümlerin silinir; öğrencilerinle ve hocalarınla çalışman biter, gelecek derslerin iptal edilir. ' +
+        'Adın, karşı tarafın geçmiş derslerinde ve paketlerinde "(hesap silindi)" ekiyle kalır. Bu işlem geri alınamaz.',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        {
+          text: 'Hesabımı sil',
+          style: 'destructive',
+          onPress: () =>
+            remove.mutate(undefined, {
+              onSuccess: () =>
+                Alert.alert('Hesabın silindi', 'Bizi kullandığın için teşekkürler.', [{ text: 'Tamam', onPress: onDeleted }]),
+              onError: (e) => Alert.alert('Hesap silinemedi', errorMessage(e)),
+            }),
+        },
+      ],
+    );
+  }
+
+  return (
+    <Pressable
+      onPress={confirm}
+      disabled={remove.isPending}
+      accessibilityRole="button"
+      style={({ pressed }) => ({ alignItems: 'center', padding: 6, opacity: remove.isPending ? 0.4 : pressed ? 0.6 : 1 })}>
+      <Txt size={13} color={c.danger}>
+        {remove.isPending ? 'Hesap siliniyor…' : 'Hesabımı sil'}
+      </Txt>
+    </Pressable>
+  );
+}
+
 const WINDOW_OPTIONS = [0, 6, 12, 24, 48];
 
 /** Hoca ayarı: öğrenci iptali ve gelmemede hak ne olur? */
 function PolicySection() {
   const policy = usePolicy();
   const update = useUpdatePolicy();
+  const availability = useMyAvailability();
   const p = policy.data;
   if (!p) return <ErrorText error={policy.error} />;
 
@@ -232,6 +441,25 @@ function PolicySection() {
 
   return (
     <>
+      <SectionTitle>Çalışma saatleri</SectionTitle>
+      <ListGroup>
+        <ListRow
+          first
+          icon="clock"
+          accent="teal"
+          title="Çalışma saatleri"
+          subtitle={
+            availability.data
+              ? availability.data.slots.length > 0
+                ? summarize(availability.data.slots)
+                : 'Girilmedi: öğrenciler her saate ders isteyebilir'
+              : undefined
+          }
+          subtitleLines={2}
+          onPress={() => router.push('/availability' as Href)}
+        />
+      </ListGroup>
+      <NotificationSettingsSection />
       <SectionTitle>İptal ve gelmeme kuralları</SectionTitle>
       <Card>
         <Txt bold>Ücretsiz iptal süresi</Txt>

@@ -94,7 +94,7 @@ export function RelationshipOverview({
         </Txt>
         <Txt muted size={13}>
           {isTrainer
-            ? 'Geçmiş dersler ve paketler burada kalır. Yeniden çalışmaya başlamak için yeni bir davet kodu paylaşın.'
+            ? 'Geçmiş dersler ve paketler burada kalır. Yeni bir davet kodu paylaşırsanız öğrenci kaldığı yerden devam eder: kalan hakları, dersleri ve gelişimi geri gelir.'
             : 'Geçmiş derslerin, gelişimin ve paketlerin burada kalır.'}
         </Txt>
       </Card>

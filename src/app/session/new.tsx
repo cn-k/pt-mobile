@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react';
 import { Alert, ScrollView, Switch } from 'react-native';
 
 import { Button, Card, Chip, ErrorText, Field, Loading, Row, Screen, Txt, useColors, Wrap } from '@/components/ui';
-import { type LocationType, useCreateSession, useRelationships } from '@/lib/api';
+import { type LocationType, useCreateSession, useRelationshipAvailability, useRelationships } from '@/lib/api';
+import { dayRanges, fitsAvailability, weekdayOf, WEEKDAYS } from '@/lib/availability';
 import { addDays, formatDayLong, formatDayShort, isSameDay, startOfDay, toLocalDateString } from '@/lib/dates';
 
 const DURATIONS = [30, 60, 90, 120];
@@ -53,13 +54,19 @@ export default function NewSessionScreen() {
   };
 
   const selectedRel = active.find((r) => r.id === relationshipId) ?? (active.length === 1 ? active[0] : undefined);
+  // Öğrenci sadece hocanın çalışma saatleri içinde ders isteyebilir; hoca her saate koyabilir.
+  const isStudent = selectedRel?.myRole === 'student';
+  const availability = useRelationshipAvailability(isStudent ? selectedRel?.id : undefined);
+  const hours = isStudent ? (availability.data?.slots ?? []) : [];
+  const outsideHours = (minutes: number) => !fitsAvailability(hours, day, minutes, duration);
+  const dayClosed = (d: Date) => hours.length > 0 && !hours.some((h) => h.weekday === weekdayOf(d));
+  const slotOk = slot !== null && !isPastSlot(slot) && !outsideHours(slot);
 
   function submit() {
     if (!selectedRel || slot === null) return;
     const start = new Date(day);
     start.setMinutes(slot);
-    const repeatUntil =
-      repeat && repeatWeeks !== null ? toLocalDateString(addDays(start, (repeatWeeks - 1) * 7)) : undefined;
+    const repeatUntil = repeat && repeatWeeks !== null ? toLocalDateString(addDays(start, (repeatWeeks - 1) * 7)) : undefined;
     create.mutate(
       {
         relationshipId: selectedRel.id,
@@ -92,7 +99,10 @@ export default function NewSessionScreen() {
     <Screen withTopInset={false}>
       {active.length === 0 ? (
         <Card>
-          <Txt>Ders isteyebilmek için önce bir öğrenciniz veya hocanız olmalı. Öğrenciyi Öğrenciler sekmesinden davet edin; hocanızın kodunu Gelişimim sekmesinde girin.</Txt>
+          <Txt>
+            Ders isteyebilmek için önce bir öğrenciniz veya hocanız olmalı. Öğrenciyi Öğrenciler sekmesinden davet edin; hocanızın kodunu
+            Gelişimim sekmesinde girin.
+          </Txt>
         </Card>
       ) : (
         <>
@@ -121,6 +131,7 @@ export default function NewSessionScreen() {
                   key={d.toISOString()}
                   label={isSameDay(d, now) ? 'Bugün' : formatDayShort(d)}
                   selected={isSameDay(d, day)}
+                  disabled={dayClosed(d)}
                   onPress={() => {
                     setDay(d);
                     setSlot(null);
@@ -135,9 +146,22 @@ export default function NewSessionScreen() {
 
           <Card>
             <Txt bold>Saat</Txt>
+            {hours.length > 0 ? (
+              <Txt muted size={13}>
+                {dayRanges(hours, weekdayOf(day))
+                  ? `Hocanın ${WEEKDAYS[weekdayOf(day) - 1]} çalışma saatleri: ${dayRanges(hours, weekdayOf(day))}`
+                  : `Hocan ${WEEKDAYS[weekdayOf(day) - 1]} günleri çalışmıyor. Başka bir gün seçin.`}
+              </Txt>
+            ) : null}
             <Wrap>
               {slots.map((m) => (
-                <Chip key={m} label={label(m)} selected={slot === m} disabled={isPastSlot(m)} onPress={() => setSlot(m)} />
+                <Chip
+                  key={m}
+                  label={label(m)}
+                  selected={slot === m}
+                  disabled={isPastSlot(m) || outsideHours(m)}
+                  onPress={() => setSlot(m)}
+                />
               ))}
             </Wrap>
           </Card>
@@ -186,12 +210,7 @@ export default function NewSessionScreen() {
 
           <ErrorText error={create.error} />
           {!selectedRel ? <Txt color={c.warning}>Kiminle ders yapacağınızı seçin.</Txt> : null}
-          <Button
-            title="İstek gönder"
-            disabled={!selectedRel || slot === null}
-            loading={create.isPending}
-            onPress={submit}
-          />
+          <Button title="İstek gönder" disabled={!selectedRel || !slotOk} loading={create.isPending} onPress={submit} />
         </>
       )}
     </Screen>

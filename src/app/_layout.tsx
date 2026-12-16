@@ -7,8 +7,13 @@ import { Platform, useColorScheme } from 'react-native';
 import { IconButton } from '@/components/ui';
 
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { takePendingInvite } from '@/lib/pending-invite';
+import { registerForPush } from '@/lib/push';
+import { loadThemePreference } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
+// Saklı görünüm tercihini (Açık/Koyu) olabildiğince erken uygula.
+loadThemePreference();
 
 /**
  * Modal ekranlar: iOS'ta sayfa aşağıdan açılır ve geri oku olmaz, bu yüzden sol üste kapatma düğmesi konur.
@@ -40,16 +45,29 @@ function RootNavigator() {
     if (!loading) SplashScreen.hideAsync();
   }, [loading]);
 
+  // Oturum açılınca cihazı bildirimler için kaydet (Expo Go'da atlanır).
+  useEffect(() => {
+    if (user) registerForPush();
+  }, [user]);
+
+  // Davet linkiyle gelip giriş yapan kişiyi davet ekranına geri götür.
+  useEffect(() => {
+    if (!user) return;
+    takePendingInvite().then((code) => {
+      if (code) router.push({ pathname: '/invite/[code]', params: { code } });
+    });
+  }, [user]);
+
   if (loading) return null;
 
   return (
     <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
       <Stack screenOptions={{ headerBackTitle: 'Geri' }}>
-        <Stack.Protected guard={!!user}>
+        {/* Korunan ekranda guard düşerse açıkça yönlendir; yoksa Router yığındaki ilk açık ekrana (ör. gizlilik metni) düşebilir. */}
+        <Stack.Protected guard={!!user} redirectTo={{ name: 'sign-in' }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="session/new" options={modalOptions('Ders iste')} />
           <Stack.Screen name="session/[id]" options={{ title: 'Ders' }} />
-          <Stack.Screen name="invite/[code]" options={{ title: 'Davet' }} />
           <Stack.Screen name="program/[id]" options={{ title: 'Program' }} />
           <Stack.Screen name="relationship/[id]/index" options={{ title: 'Öğrenci' }} />
           <Stack.Screen name="relationship/[id]/progress" options={{ title: 'Gelişim' }} />
@@ -59,10 +77,15 @@ function RootNavigator() {
           <Stack.Screen name="relationship/[id]/program" options={{ title: 'Program' }} />
           <Stack.Screen name="invite-student" options={modalOptions('Öğrenci davet et')} />
           <Stack.Screen name="session/workout/[id]" options={{ title: 'Antrenman' }} />
+          <Stack.Screen name="availability" options={{ title: 'Çalışma saatleri' }} />
+          <Stack.Screen name="feedback" options={modalOptions('Geri bildirim')} />
         </Stack.Protected>
-        <Stack.Protected guard={!user}>
+        <Stack.Protected guard={!user} redirectTo={{ name: '(tabs)' }}>
           <Stack.Screen name="sign-in" options={{ headerShown: false }} />
         </Stack.Protected>
+        {/* Davet linki oturum açık olmasa da açılır; ekran giriş yoksa kodu saklayıp girişe yönlendirir. */}
+        <Stack.Screen name="invite/[code]" options={{ title: 'Davet' }} />
+        <Stack.Screen name="privacy" options={{ title: 'Gizlilik politikası' }} />
       </Stack>
     </ThemeProvider>
   );

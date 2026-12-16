@@ -1,11 +1,18 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
-import { useIsTrainer, useRelationships } from '@/lib/api';
+import { PrivacyGate } from '@/components/privacy-gate';
+import { useIsTrainer, useMe, useRelationships } from '@/lib/api';
+import { PRIVACY_VERSION } from '@/lib/privacy';
 
 export default function TabsLayout() {
+  const me = useMe();
   const isTrainer = useIsTrainer();
   // Gelişimim: öğrencinin kendi sekmesi. Hocalar ancak kendileri de bir hocanın öğrencisiyse görür.
   const hasTrainer = useRelationships().data?.some((r) => r.myRole === 'student') ?? false;
+  // Gizlilik metninin güncel sürümü onaylanmadan sekmeler açılmaz.
+  if (me.data && me.data.privacyAcceptedVersion !== PRIVACY_VERSION) {
+    return <PrivacyGate healthDataConsent={me.data.healthDataConsent} />;
+  }
   return (
     <NativeTabs>
       <NativeTabs.Trigger name="index">

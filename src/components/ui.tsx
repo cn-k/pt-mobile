@@ -121,6 +121,7 @@ export function Txt({
   color,
   style,
   numberOfLines,
+  onPress,
 }: {
   children: ReactNode;
   muted?: boolean;
@@ -129,10 +130,14 @@ export function Txt({
   color?: string;
   style?: TextStyle;
   numberOfLines?: number;
+  /** Metni bağlantı gibi dokunulabilir yapar. */
+  onPress?: () => void;
 }) {
   const c = useColors();
   return (
     <Text
+      onPress={onPress}
+      accessibilityRole={onPress ? 'link' : undefined}
       numberOfLines={numberOfLines}
       style={[{ color: color ?? (muted ? c.muted : c.text), fontSize: size, fontWeight: bold ? '600' : '400' }, style]}>
       {children}
@@ -235,6 +240,34 @@ export function Field({ label, error, ...props }: TextInputProps & { label?: str
         </Txt>
       ) : null}
     </View>
+  );
+}
+
+/** Onay kutusu ve yanındaki metin; metnin içinde bağlantı olabilir. */
+export function CheckRow({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
+  const c = useColors();
+  return (
+    <Pressable
+      onPress={() => onChange(!checked)}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'flex-start', gap: 10, opacity: pressed ? 0.7 : 1 })}>
+      <View
+        style={{
+          width: 22,
+          height: 22,
+          borderRadius: 6,
+          marginTop: 1,
+          borderWidth: 1.5,
+          borderColor: checked ? c.primary : c.muted,
+          backgroundColor: checked ? c.primaryTint : 'transparent',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+        {checked ? <Icon name="check" size={14} color={c.primary} /> : null}
+      </View>
+      <View style={{ flex: 1 }}>{children}</View>
+    </Pressable>
   );
 }
 

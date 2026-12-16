@@ -1,0 +1,74 @@
+import Constants from 'expo-constants';
+import { isRunningInExpoGo } from 'expo';
+import { router } from 'expo-router';
+import { Platform } from 'react-native';
+
+import { api } from './api';
+
+/**
+ * Push bildirimleri. Expo Go'da uzaktan bildirim desteklenmediği için hiçbir şey yapılmaz; paket de yüklenmez
+ * (yüklenince Expo Go'da uyarı verir). Uygulamanın kendi sürümünde (EAS build) cihaz sunucuya kaydedilir.
+ * Bildirim adresi için EAS proje kimliği gerekir (`eas init` app.json'a `extra.eas.projectId` yazar).
+ */
+export const pushSupported = !isRunningInExpoGo() && Platform.OS !== 'web';
+
+let registeredToken: string | null = null;
+let handlersReady = false;
+
+async function notifications() {
+  return import('expo-notifications');
+}
+
+/** Ön planda gelen bildirimi göster; bildirime dokununca ilgili ders açılsın. */
+async function setUpHandlers() {
+  if (handlersReady) return;
+  handlersReady = true;
+  const N = await notifications();
+  N.setNotificationHandler({
+    handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+  });
+  const open = (response: { notification: { request: { content: { data?: Record<string, unknown> } } } } | null) => {
+    const id = response?.notification.request.content.data?.sessionId;
+    if (typeof id === 'string') router.push({ pathname: '/session/[id]', params: { id } });
+  };
+  N.addNotificationResponseReceivedListener(open);
+  // Uygulama kapalıyken bildirime dokunularak açıldıysa.
+  open(await N.getLastNotificationResponseAsync());
+}
+
+/** Oturum açılınca çağrılır: izin ister, cihazın bildirim adresini alır ve sunucuya kaydeder. Hata uygulamayı durdurmaz. */
+export async function registerForPush() {
+  if (!pushSupported) return;
+  try {
+    const N = await notifications();
+    await setUpHandlers();
+    if (Platform.OS === 'android') {
+      await N.setNotificationChannelAsync('default', { name: 'Dersler ve paketler', importance: N.AndroidImportance.HIGH });
+    }
+    let { status } = await N.getPermissionsAsync();
+    if (status !== 'granted') status = (await N.requestPermissionsAsync()).status;
+    if (status !== 'granted') return;
+    const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
+    if (!projectId) {
+      console.warn('Push: EAS proje kimliği yok (eas init çalıştırılmalı), bildirim kaydı atlandı');
+      return;
+    }
+    const { data: token } = await N.getExpoPushTokenAsync({ projectId });
+    await api('/api/me/push-token', { method: 'PUT', body: { token, platform: Platform.OS } });
+    registeredToken = token;
+  } catch (e) {
+    console.warn('Push kaydı başarısız', e);
+  }
+}
+
+/** Çıkıştan önce çağrılır: bu cihaz artık bu hesaba bildirim almasın. */
+export async function unregisterPush() {
+  if (!registeredToken) return;
+  const token = registeredToken;
+  registeredToken = null;
+  try {
+    await api('/api/me/push-token', { method: 'DELETE', body: { token } });
+  } catch {
+    // Sunucuya ulaşılamazsa adres, hesap değişince ya da cihaz kaydı silinince zaten temizlenir.
+  }
+}

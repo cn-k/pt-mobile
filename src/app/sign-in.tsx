@@ -1,18 +1,23 @@
+import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 
-import { Button, Card, Chip, ErrorText, Field, Screen, Txt, Wrap } from '@/components/ui';
+import { Button, Card, CheckRow, Chip, ErrorText, Field, Screen, Txt, useColors, Wrap } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { config } from '@/lib/config';
 import { isValidEmail } from '@/lib/profile';
 
 export default function SignInScreen() {
   const { signIn, signUp } = useAuth();
-  const [mode, setMode] = useState<'signIn' | 'signUp'>('signIn');
+  const c = useColors();
+  // Davet linkinden gelen kişi çoğunlukla yeni öğrencidir: kayıt açık gelir, "Hoca mısın?" sorulmaz.
+  const { invite } = useLocalSearchParams<{ invite?: string }>();
+  const [mode, setMode] = useState<'signIn' | 'signUp'>(invite ? 'signUp' : 'signIn');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [isTrainer, setIsTrainer] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const isDev = config.authMode === 'dev';
@@ -22,6 +27,7 @@ export default function SignInScreen() {
     if (!isValidEmail(email)) return setError(new Error('Geçerli bir e-posta girin, ör. ad@ornek.com'));
     if (!isDev && password.length < 6) return setError(new Error('Şifre en az 6 karakter olmalı'));
     if (mode === 'signUp' && !name.trim()) return setError(new Error('Adınızı girin'));
+    if (mode === 'signUp' && !agreed) return setError(new Error('Devam etmek için gizlilik politikasını onaylayın'));
     setBusy(true);
     try {
       if (mode === 'signIn') await signIn(email, password);
@@ -37,6 +43,14 @@ export default function SignInScreen() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen title={mode === 'signIn' ? 'Giriş yap' : 'Hesap oluştur'}>
         <Txt muted>Hocalar ve öğrenciler için ders takvimi.</Txt>
+        {invite ? (
+          <Card>
+            <Txt bold>Hocanın davetiyle geldin</Txt>
+            <Txt muted size={13}>
+              Davet kodu {invite}. Hesabını oluştur ya da giriş yap; ardından daveti kabul edeceğin ekran açılacak.
+            </Txt>
+          </Card>
+        ) : null}
         {isDev ? (
           <Card>
             <Txt bold>Geliştirme modu</Txt>
@@ -67,7 +81,7 @@ export default function SignInScreen() {
               textContentType={mode === 'signUp' ? 'newPassword' : 'password'}
             />
           ) : null}
-          {mode === 'signUp' ? (
+          {mode === 'signUp' && !invite ? (
             <>
               <Txt>Hoca mısın?</Txt>
               <Wrap>
@@ -79,8 +93,23 @@ export default function SignInScreen() {
               </Txt>
             </>
           ) : null}
+          {mode === 'signUp' ? (
+            <CheckRow checked={agreed} onChange={setAgreed}>
+              <Txt size={14}>
+                <Txt size={14} color={c.primary} onPress={() => router.push('/privacy' as Href)}>
+                  Gizlilik politikasını ve aydınlatma metnini
+                </Txt>{' '}
+                okudum, kabul ediyorum.
+              </Txt>
+            </CheckRow>
+          ) : null}
           <ErrorText error={error} />
-          <Button title={mode === 'signIn' ? 'Giriş yap' : 'Hesap oluştur'} onPress={submit} loading={busy} />
+          <Button
+            title={mode === 'signIn' ? 'Giriş yap' : 'Hesap oluştur'}
+            disabled={mode === 'signUp' && !agreed}
+            onPress={submit}
+            loading={busy}
+          />
         </Card>
         <Button
           variant="secondary"

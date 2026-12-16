@@ -1,0 +1,64 @@
+/**
+ * Gizlilik politikası ve KVKK aydınlatma metni.
+ * TASLAK: hukukçu onayı bekliyor. Köşeli parantezli yerler (veri sorumlusu bilgileri, sunucu konumu)
+ * yayından önce doldurulmalı. Metin değişince PRIVACY_VERSION'ı artırın; kullanıcılardan yeniden onay istenir.
+ */
+export const PRIVACY_VERSION = '2026-12-16-taslak';
+
+export const PRIVACY_DRAFT_NOTE = 'Bu metin taslaktır ve hukuki inceleme bekliyor.';
+
+export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
+  {
+    title: 'Veri sorumlusu',
+    body:
+      '6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") kapsamında veri sorumlusu [VERİ SORUMLUSU ADI / UNVANI], ' +
+      '[ADRES] adresinde bulunan ve [İLETİŞİM E-POSTASI] üzerinden ulaşılabilen kişidir.',
+  },
+  {
+    title: 'Hangi verileri işliyoruz?',
+    body:
+      '• Kimlik ve iletişim: ad soyad, e-posta adresi, isteğe bağlı olarak telefon numarası.\n' +
+      '• Profil: isteğe bağlı olarak doğum tarihi ve cinsiyet.\n' +
+      '• Ders ve takvim: ders istekleri, saatleri, yeri, katılım ve iptal bilgileri.\n' +
+      '• Paket bilgileri: ders hakları, geçerlilik süresi ve hocanın girdiği paket ücreti.\n' +
+      '• Antrenman: programlar, derslerde girilen setler (ağırlık, tekrar, süre).\n' +
+      '• Vücut ölçümleri: kilo, yağ oranı ve çevre ölçüleri. Bunlar sağlık verisi sayıldığı için özel nitelikli kişisel veridir ' +
+      've yalnızca açık rızanızla işlenir.\n' +
+      '• Geri bildirim: uygulama içinden gönderdiğiniz mesajlar.\n' +
+      '• Teknik: oturum için kimlik doğrulama bilgisi, uygulama sürümü ve cihaz türü.',
+  },
+  {
+    title: 'Neden işliyoruz ve hukuki sebebi ne?',
+    body:
+      '• Hesabınızı oluşturmak, hocalarla öğrencileri eşleştirmek, dersleri, paketleri ve antrenmanları yönetmek: ' +
+      'sözleşmenin kurulması ve ifası (KVKK m. 5/2-c).\n' +
+      '• Uygulamanın güvenliği, hataların giderilmesi ve geri bildirimlerin değerlendirilmesi: meşru menfaat (KVKK m. 5/2-f).\n' +
+      '• Mevzuattan doğan saklama yükümlülükleri: kanunlarda açıkça öngörülmesi ve hukuki yükümlülük (KVKK m. 5/2-a, 5/2-ç).\n' +
+      '• Vücut ölçümleri: açık rızanız (KVKK m. 6). Rıza vermezseniz ölçüm kaydedilemez; uygulamanın geri kalanını kullanmaya devam edersiniz.',
+  },
+  {
+    title: 'Verilerinizi kimler görür?',
+    body:
+      '• Birlikte çalıştığınız hoca veya öğrenciler: siz ve karşı taraf, birlikte çalıştığınız sürece ders, paket, antrenman ' +
+      've ölçüm bilgilerini görür; iletişim ve profil bilgileri yalnızca çalışma sürerken görünür.\n' +
+      '• Hizmet sağlayıcılar: sunucu barındırma ([SUNUCU SAĞLAYICISI, ÜLKE]) ve kimlik doğrulama (Google Firebase). ' +
+      'Bu sağlayıcıların sunucuları yurt dışında olabilir; yurt dışına aktarım KVKK m. 9 kapsamındaki şartlara göre yapılır. [HUKUKÇU TEYİDİ]\n' +
+      '• Verileriniz reklam amacıyla kullanılmaz ve satılmaz.',
+  },
+  {
+    title: 'Ne kadar süre saklıyoruz?',
+    body:
+      'Verileriniz hesabınız açık olduğu sürece saklanır. Hesabınızı Profil ekranından silebilirsiniz: e-posta, telefon, doğum tarihi, ' +
+      'cinsiyet ve ölçümleriniz silinir. Birlikte çalıştığınız kişinin kayıtlarının (geçmiş dersler, paketler) bozulmaması ve olası ' +
+      'yasal saklama yükümlülükleri için adınız bu kayıtlarda "(hesap silindi)" ekiyle kalır. Ölçümler için verdiğiniz açık rızayı ' +
+      'Profil ekranından geri alabilirsiniz; bu durumda ölçümleriniz silinir.',
+  },
+  {
+    title: 'Haklarınız',
+    body:
+      'KVKK m. 11 uyarınca; kişisel verilerinizin işlenip işlenmediğini öğrenme, işlenmişse bilgi talep etme, işlenme amacını öğrenme, ' +
+      'aktarıldığı üçüncü kişileri bilme, eksik veya yanlış işlenmişse düzeltilmesini, silinmesini veya yok edilmesini isteme, ' +
+      'otomatik sistemlerle analiz sonucu aleyhinize bir sonuç çıkmasına itiraz etme ve kanuna aykırı işleme nedeniyle zarara ' +
+      'uğramanız hâlinde giderilmesini talep etme haklarına sahipsiniz. Taleplerinizi [İLETİŞİM E-POSTASI] adresine iletebilirsiniz.',
+  },
+];
