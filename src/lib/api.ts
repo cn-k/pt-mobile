@@ -235,7 +235,10 @@ export type Workout = {
   id: string;
   sessionId: string;
   name: string;
+  /** Hoca, hiç set girilmemişken günü değiştirip antrenmanı kaldırabilir. */
   canEditPlan: boolean;
+  /** Hoca, set girilmiş olsa bile derse özel egzersiz ekleyip çıkarabilir, hedefleri ve sırayı değiştirebilir. */
+  canEditExercises: boolean;
   canLog: boolean;
   exercises: WorkoutExercise[];
 };
@@ -766,6 +769,49 @@ export function useAttachWorkout(sessionId: string) {
     api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout`, {
       method: 'PUT',
       body: { programDayId },
+    }),
+  );
+}
+
+/** Programsız, boş antrenman; egzersizler derste tek tek eklenir. */
+export function useStartEmptyWorkout(sessionId: string) {
+  return useWorkoutMutation(sessionId, (name?: string) =>
+    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout`, { method: 'PUT', body: { empty: true, name } }),
+  );
+}
+
+export type WorkoutExerciseTargets = {
+  sets: number;
+  targetReps?: number | null;
+  targetWeightKg?: number | null;
+  targetSeconds?: number | null;
+  notes?: string | null;
+};
+
+/** Derse özel antrenmana egzersiz ekler (programın kendisi değişmez). */
+export function useAddWorkoutExercise(sessionId: string) {
+  return useWorkoutMutation(sessionId, (vars: { exerciseId: string } & WorkoutExerciseTargets) =>
+    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/exercises`, { method: 'POST', body: vars }),
+  );
+}
+
+export function useUpdateWorkoutExercise(sessionId: string) {
+  return useWorkoutMutation(sessionId, ({ id, ...body }: { id: string } & WorkoutExerciseTargets) =>
+    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/exercises/${id}`, { method: 'PUT', body }),
+  );
+}
+
+export function useRemoveWorkoutExercise(sessionId: string) {
+  return useWorkoutMutation(sessionId, (id: string) =>
+    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/exercises/${id}`, { method: 'DELETE' }),
+  );
+}
+
+export function useMoveWorkoutExercise(sessionId: string) {
+  return useWorkoutMutation(sessionId, (vars: { id: string; direction: 'up' | 'down' }) =>
+    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/exercises/${vars.id}/move`, {
+      method: 'POST',
+      body: { direction: vars.direction },
     }),
   );
 }

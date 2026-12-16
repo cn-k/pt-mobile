@@ -34,6 +34,7 @@ const ICONS = {
   arrowUp: { ios: 'arrow.up', android: 'arrow_upward' },
   arrowDown: { ios: 'arrow.down', android: 'arrow_downward' },
   trash: { ios: 'trash', android: 'delete' },
+  pencil: { ios: 'pencil', android: 'edit' },
   share: { ios: 'square.and.arrow.up', android: 'share' },
   key: { ios: 'key.fill', android: 'key' },
   plus: { ios: 'plus', android: 'add' },

@@ -10,6 +10,7 @@ import {
   useProgram,
   usePrograms,
   useRelationships,
+  useStartEmptyWorkout,
   useWorkout,
 } from '@/lib/api';
 
@@ -23,6 +24,7 @@ export function WorkoutSection({ session }: { session: Session }) {
   const c = useColors();
   const workout = useWorkout(session.id);
   const attach = useAttachWorkout(session.id);
+  const startEmpty = useStartEmptyWorkout(session.id);
   const detach = useDetachWorkout(session.id);
   const [picking, setPicking] = useState(false);
   const rels = useRelationships();
@@ -61,7 +63,7 @@ export function WorkoutSection({ session }: { session: Session }) {
           </Txt>
         </View>
       </Row>
-      <ErrorText error={workout.error ?? attach.error} />
+      <ErrorText error={workout.error ?? attach.error ?? startEmpty.error} />
       {w ? (
         <>
           {plannedCount > 0 ? (
@@ -71,8 +73,18 @@ export function WorkoutSection({ session }: { session: Session }) {
           ) : null}
           <Button
             variant="secondary"
-            icon={w.canLog ? 'checklist' : 'list'}
-            title={w.canLog ? (loggedCount > 0 ? 'Setleri girmeye devam et' : 'Setleri gir') : 'Antrenmanı görüntüle'}
+            icon={w.exercises.length === 0 && w.canEditExercises ? 'plus' : w.canLog ? 'checklist' : 'list'}
+            title={
+              w.exercises.length === 0 && w.canEditExercises
+                ? 'Egzersiz ekle'
+                : w.canLog
+                  ? loggedCount > 0
+                    ? 'Setleri girmeye devam et'
+                    : 'Setleri gir'
+                  : w.canEditExercises
+                    ? 'Antrenmanı düzenle'
+                    : 'Antrenmanı görüntüle'
+            }
             onPress={() => router.push({ pathname: '/session/workout/[id]', params: { id: session.id } })}
           />
           {canPlan && w.canEditPlan ? (
@@ -87,7 +99,13 @@ export function WorkoutSection({ session }: { session: Session }) {
           ) : null}
         </>
       ) : (
-        <Button variant="secondary" icon="plus" title="Antrenman ekle" loading={attach.isPending} onPress={() => setPicking(true)} />
+        <Button
+          variant="secondary"
+          icon="plus"
+          title="Antrenman ekle"
+          loading={attach.isPending || startEmpty.isPending}
+          onPress={() => setPicking(true)}
+        />
       )}
       <ProgramDayPicker
         assignedProgramId={assignedProgramId}
@@ -96,6 +114,13 @@ export function WorkoutSection({ session }: { session: Session }) {
         onPick={(dayId) => {
           setPicking(false);
           attach.mutate(dayId, { onError: (e) => Alert.alert('Hata', errorMessage(e)) });
+        }}
+        onEmpty={() => {
+          setPicking(false);
+          startEmpty.mutate(undefined, {
+            onSuccess: () => router.push({ pathname: '/session/workout/[id]', params: { id: session.id } }),
+            onError: (e) => Alert.alert('Hata', errorMessage(e)),
+          });
         }}
       />
     </Card>
@@ -111,11 +136,14 @@ function ProgramDayPicker({
   visible,
   onClose,
   onPick,
+  onEmpty,
 }: {
   assignedProgramId: string | null;
   visible: boolean;
   onClose: () => void;
   onPick: (programDayId: string) => void;
+  /** Programsız, boş antrenman başlatır. */
+  onEmpty: () => void;
 }) {
   const c = useColors();
   const programs = usePrograms();
@@ -136,11 +164,21 @@ function ProgramDayPicker({
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
       <Screen title="Antrenman seç" right={<IconButton icon="xmark" accessibilityLabel="Kapat" onPress={close} />}>
         <ErrorText error={programs.error} />
+        <ListGroup>
+          <ListRow
+            first
+            icon="plus"
+            accent="green"
+            title="Programsız başla"
+            subtitle="Boş antrenman; egzersizleri derste tek tek eklersiniz"
+            onPress={onEmpty}
+          />
+        </ListGroup>
         {programs.data && all.length === 0 ? (
           <Card style={{ alignItems: 'center', gap: 8, paddingVertical: 24 }}>
             <Txt bold>Henüz programınız yok</Txt>
             <Txt muted size={13} style={{ textAlign: 'center' }}>
-              Önce bir program yazın; sonra günlerinden birini derse ekleyebilirsiniz.
+              Program yazarsanız günlerinden birini derse ekleyebilirsiniz. Ya da yukarıdan programsız başlayın.
             </Txt>
             <Button
               small
