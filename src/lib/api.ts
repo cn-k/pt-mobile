@@ -81,7 +81,10 @@ export type Relationship = {
   /** Kullanılabilir paket hakkı; hiç paket yoksa null. */
   creditsRemaining: number | null;
   /** Hocanın bu öğrenciye atadığı program; yoksa veya arşivlendiyse null. */
-  assignedProgram: { id: string; name: string } | null;
+  /** Atanmış programın adı ve gün adları; öğrenci sadece çalışma sürerken görür. */
+  assignedProgram: { id: string; name: string; dayNames: string[] } | null;
+  /** Hoca programın ayrıntılarını öğrenciye gösteriyor mu. */
+  programShared: boolean;
 };
 
 export type Invite = { code: string; link: string; expiresAt: string };
@@ -450,6 +453,27 @@ export function useAssignProgram(relationshipId: string) {
       }),
     [keys.relationships],
   );
+}
+
+/** Hoca, atanmış programın ayrıntılarını öğrenciye gösterir veya gizler. */
+export function useSetProgramSharing(relationshipId: string) {
+  return useInvalidating(
+    (shared: boolean) =>
+      api<Relationship>(`/api/relationships/${relationshipId}/program-sharing`, {
+        method: 'PUT',
+        body: { shared },
+      }),
+    [keys.relationships, keys.programs],
+  );
+}
+
+/** Atanmış programın tamamı: hoca her zaman, öğrenci hoca paylaşmışsa ve çalışma sürerken. */
+export function useAssignedProgram(relationshipId: string, enabled = true) {
+  return useQuery({
+    queryKey: [...keys.programs, 'assigned', relationshipId],
+    queryFn: () => api<Program>(`/api/relationships/${relationshipId}/program`),
+    enabled,
+  });
 }
 
 export function useEndRelationship() {

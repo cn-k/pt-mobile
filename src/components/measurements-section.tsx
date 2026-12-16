@@ -49,7 +49,7 @@ export function MeasurementsSection({ rel, initiallyAdding = false }: { rel: Rel
   if (!visible) {
     return (
       <Card>
-        <Txt muted>Bağlantı bittiği için öğrencinin ölçümleri artık görünmüyor.</Txt>
+        <Txt muted>Öğrenciyle çalışma bittiği için ölçümleri artık görünmüyor.</Txt>
       </Card>
     );
   }
@@ -269,7 +269,7 @@ function NewMeasurementCard({ relationshipId, onDone }: { relationshipId: string
           <Button title="Vazgeç" variant="secondary" onPress={onDone} />
         </View>
         <View style={{ flex: 1 }}>
-          <Button title="Kaydet" onPress={save} loading={create.isPending} />
+          <Button title="Kaydet" disabled={!Object.values(values).some((x) => x?.trim())} onPress={save} loading={create.isPending} />
         </View>
       </Row>
     </Card>

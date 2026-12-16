@@ -95,7 +95,7 @@ function DayStrip({
         const needsAnswer = items.some((s) => s.status === 'requested' && !s.requestedByMe);
         const isSelected = isSameDay(day, selected);
         const isToday = isSameDay(day, today);
-        const fg = isSelected ? c.onPrimary : isToday ? c.primary : c.text;
+        const fg = isSelected || isToday ? c.primary : c.text;
         return (
           <Pressable
             key={day.toISOString()}
@@ -109,9 +109,11 @@ function DayStrip({
               paddingVertical: 8,
               borderRadius: 14,
               gap: 2,
-              backgroundColor: isSelected ? c.primary : isToday ? c.primaryTint : c.card,
+              backgroundColor: isSelected ? c.primaryTint : c.card,
+              borderWidth: 1.5,
+              borderColor: isSelected ? c.primary : 'transparent',
             }}>
-            <Txt size={12} color={isSelected ? c.onPrimary : c.muted}>
+            <Txt size={12} color={isSelected ? c.primary : c.muted}>
               {dayShortName(day)}
             </Txt>
             <Txt bold size={17} color={fg}>
@@ -125,7 +127,7 @@ function DayStrip({
                     width: 5,
                     height: 5,
                     borderRadius: 3,
-                    backgroundColor: isSelected ? c.onPrimary : needsAnswer && i === 0 ? c.warning : c.primary,
+                    backgroundColor: needsAnswer && i === 0 ? c.warning : c.primary,
                   }}
                 />
               ))}
@@ -186,6 +188,7 @@ function PendingRequests({ sessions }: { sessions: Session[] }) {
               <View style={{ flex: 1 }}>
                 <Button
                   small
+                  variant="success"
                   icon="check"
                   title="Kabul et"
                   loading={respond.isPending && respond.variables?.id === first.id && respond.variables.accept}

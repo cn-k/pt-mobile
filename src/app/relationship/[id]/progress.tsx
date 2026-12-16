@@ -26,7 +26,7 @@ export default function ProgressScreen() {
   if (rel && !visible) {
     return (
       <Screen withTopInset={false}>
-        <Txt muted>Bağlantı bittiği için öğrencinin antrenman verisi artık görünmüyor.</Txt>
+        <Txt muted>Öğrenciyle çalışma bittiği için antrenman verisi artık görünmüyor.</Txt>
       </Screen>
     );
   }

@@ -127,7 +127,7 @@ function ProgramEditor({ programId, initial }: { programId: string | null; initi
             save.isPending ? (
               <ActivityIndicator color={c.primary} />
             ) : (
-              <IconButton icon="check" filled accessibilityLabel="Kaydet" onPress={submit} />
+              <IconButton icon="check" label="Kaydet" accessibilityLabel="Kaydet" onPress={submit} />
             ),
         }}
       />
@@ -189,7 +189,7 @@ function ProgramEditor({ programId, initial }: { programId: string | null; initi
             {day.exercises.map((e, i) => (
               <Card key={e.key} style={{ gap: 10 }}>
                 <Row style={{ gap: 10 }}>
-                  <NumberBadge n={i + 1} color={c.primary} small />
+                  <NumberBadge n={i + 1} color={c.primaryTint} textColor={c.primary} small />
                   <Txt bold style={{ flex: 1 }} numberOfLines={2}>
                     {e.exercise.name}
                   </Txt>
@@ -306,11 +306,11 @@ function NumberBox({
   );
 }
 
-function NumberBadge({ n, color, small }: { n: number; color: string; small?: boolean }) {
+function NumberBadge({ n, color, textColor = '#FFFFFF', small }: { n: number; color: string; textColor?: string; small?: boolean }) {
   const size = small ? 24 : 28;
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
-      <Txt bold size={small ? 12 : 14} color="#FFFFFF">
+      <Txt bold size={small ? 12 : 14} color={textColor}>
         {n}
       </Txt>
     </View>

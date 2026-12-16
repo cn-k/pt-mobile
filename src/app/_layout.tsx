@@ -56,6 +56,7 @@ function RootNavigator() {
           <Stack.Screen name="relationship/[id]/measurements" options={{ title: 'Ölçümler' }} />
           <Stack.Screen name="relationship/[id]/sessions" options={{ title: 'Dersler' }} />
           <Stack.Screen name="relationship/[id]/packages" options={{ title: 'Paketler' }} />
+          <Stack.Screen name="relationship/[id]/program" options={{ title: 'Program' }} />
           <Stack.Screen name="invite-student" options={modalOptions('Öğrenci davet et')} />
           <Stack.Screen name="session/workout/[id]" options={{ title: 'Antrenman' }} />
         </Stack.Protected>

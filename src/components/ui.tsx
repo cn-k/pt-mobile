@@ -159,16 +159,18 @@ export function Button({
 }: {
   title: string;
   onPress: () => void;
-  /** secondary: açık mavi zemin, mavi yazı (ikincil ama aynı aileden). */
-  variant?: 'primary' | 'secondary' | 'danger';
+  /** secondary: açık mavi zemin, mavi yazı (ikincil ama aynı aileden). success: açık yeşil zemin, yeşil yazı (kabul et). */
+  variant?: 'primary' | 'secondary' | 'success' | 'danger';
   disabled?: boolean;
   loading?: boolean;
   small?: boolean;
   icon?: IconName;
 }) {
   const c = useColors();
-  const bg = variant === 'primary' ? c.primary : variant === 'danger' ? c.danger : c.primaryTint;
-  const fg = variant === 'secondary' ? c.primary : c.onPrimary;
+  // Ana düğmeler de dolu mavi değil, açık mavi zeminli çizilir; basılabilir olup olmadığı soluklukla anlaşılır.
+  const kind = variant === 'primary' ? 'secondary' : variant;
+  const bg = kind === 'danger' ? c.danger + '1F' : kind === 'success' ? c.success + '24' : c.primaryTint;
+  const fg = kind === 'danger' ? c.danger : kind === 'success' ? c.success : c.primary;
   const inactive = disabled || loading;
   return (
     <Pressable
@@ -177,7 +179,7 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         small && styles.buttonSmall,
-        { backgroundColor: bg, opacity: inactive ? 0.5 : pressed ? 0.8 : 1 },
+        { backgroundColor: bg, opacity: disabled && !loading ? 0.45 : loading ? 0.8 : pressed ? 0.7 : 1 },
       ]}>
       {loading ? (
         <ActivityIndicator color={fg} />
@@ -209,14 +211,15 @@ export function Chip({
       disabled={disabled}
       style={[
         styles.chip,
-        { backgroundColor: selected ? c.primary : c.chip, opacity: disabled ? 0.35 : 1 },
+        { backgroundColor: selected ? c.primaryTint : c.chip, borderWidth: 1.5, borderColor: selected ? c.primary : 'transparent', opacity: disabled ? 0.35 : 1 },
       ]}>
-      <Text style={{ color: selected ? c.onPrimary : c.text, fontWeight: selected ? '600' : '400' }}>{label}</Text>
+      <Text style={{ color: selected ? c.primary : c.text, fontWeight: selected ? '600' : '400' }}>{label}</Text>
     </Pressable>
   );
 }
 
-export function Field({ label, ...props }: TextInputProps & { label?: string }) {
+/** Metin alanı. `error` verilirse kenar kırmızı olur ve altında hata yazar. */
+export function Field({ label, error, ...props }: TextInputProps & { label?: string; error?: string | null }) {
   const c = useColors();
   return (
     <View style={{ gap: 6 }}>
@@ -224,8 +227,13 @@ export function Field({ label, ...props }: TextInputProps & { label?: string }) 
       <TextInput
         placeholderTextColor={c.muted}
         {...props}
-        style={[styles.input, { color: c.text, backgroundColor: c.card, borderColor: c.border }, props.style]}
+        style={[styles.input, { color: c.text, backgroundColor: c.card, borderColor: error ? c.danger : c.border }, props.style]}
       />
+      {error ? (
+        <Txt size={13} color={c.danger}>
+          {error}
+        </Txt>
+      ) : null}
     </View>
   );
 }

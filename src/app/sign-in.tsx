@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Platform } from 'react-native';
 import { Button, Card, Chip, ErrorText, Field, Screen, Txt, Wrap } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { config } from '@/lib/config';
+import { isValidEmail } from '@/lib/profile';
 
 export default function SignInScreen() {
   const { signIn, signUp } = useAuth();
@@ -18,7 +19,7 @@ export default function SignInScreen() {
 
   async function submit() {
     setError(null);
-    if (!email.includes('@')) return setError(new Error('Geçerli bir e-posta girin'));
+    if (!isValidEmail(email)) return setError(new Error('Geçerli bir e-posta girin, ör. ad@ornek.com'));
     if (!isDev && password.length < 6) return setError(new Error('Şifre en az 6 karakter olmalı'));
     if (mode === 'signUp' && !name.trim()) return setError(new Error('Adınızı girin'));
     setBusy(true);

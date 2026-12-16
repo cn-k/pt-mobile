@@ -92,7 +92,7 @@ export default function NewSessionScreen() {
     <Screen withTopInset={false}>
       {active.length === 0 ? (
         <Card>
-          <Txt>Ders isteyebilmek için önce bir hoca veya öğrenciyle bağlantı kurun (Bağlantılar sekmesi).</Txt>
+          <Txt>Ders isteyebilmek için önce bir öğrenciniz veya hocanız olmalı. Öğrenciyi Öğrenciler sekmesinden davet edin; hocanızın kodunu Gelişimim sekmesinde girin.</Txt>
         </Card>
       ) : (
         <>

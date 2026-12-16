@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { type Href, router, useLocalSearchParams } from 'expo-router';
 
 import { Button, Card, ErrorText, Screen, Txt } from '@/components/ui';
 import { useAcceptInvite } from '@/lib/api';
@@ -21,7 +21,7 @@ export default function InviteScreen() {
         {accept.data ? (
           <>
             <Txt>{accept.data.trainer.displayName} artık hocanız.</Txt>
-            <Button title="Bağlantılara git" onPress={() => router.replace('/people')} />
+            <Button variant="secondary" title="Gelişimim'e git" onPress={() => router.replace('/me' as Href)} />
           </>
         ) : (
           <>

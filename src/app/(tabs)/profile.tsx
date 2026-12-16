@@ -21,7 +21,7 @@ import {
 import { type CreditPolicy, type Me, useHasTrainerRelationship, useIsTrainer, useMe, usePolicy, useUpdateMe, useUpdatePolicy } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { config } from '@/lib/config';
-import { ageFrom, formatBirthDate, type Gender, GENDER_LABELS, parseBirthDate } from '@/lib/profile';
+import { ageFrom, formatBirthDate, type Gender, GENDER_LABELS, normalizePhone, parseBirthDate } from '@/lib/profile';
 
 export default function ProfileScreen() {
   const me = useMe();
@@ -104,6 +104,9 @@ function PersonalInfoCard({ me, onSaved }: { me: Me; onSaved: () => void }) {
   const v = draft ?? initial;
   const set = (change: Partial<typeof initial>) => setDraft({ ...v, ...change });
   const changed = draft !== null && JSON.stringify(draft) !== JSON.stringify(initial);
+  const phone = normalizePhone(v.phone);
+  // Hata yazmaya devam ederken değil, alan değiştikten ve biçim belli olduktan sonra gösterilir.
+  const phoneError = phone === null && v.phone.replace(/\D/g, '').length >= 7 ? 'Geçerli bir telefon girin, ör. 0532 123 45 67' : null;
 
   function save() {
     const birthDate = parseBirthDate(v.birthDate);
@@ -111,9 +114,13 @@ function PersonalInfoCard({ me, onSaved }: { me: Me; onSaved: () => void }) {
       setError('Doğum tarihini GG.AA.YYYY olarak girin, ör. 12.04.1995');
       return;
     }
+    if (phone === null) {
+      setError('Geçerli bir telefon girin, ör. 0532 123 45 67');
+      return;
+    }
     setError(null);
     update.mutate(
-      { displayName: v.name.trim(), birthDate, gender: v.gender, phone: v.phone.trim() },
+      { displayName: v.name.trim(), birthDate, gender: v.gender, phone },
       {
         onSuccess: () => {
           setDraft(null);
@@ -146,18 +153,21 @@ function PersonalInfoCard({ me, onSaved }: { me: Me; onSaved: () => void }) {
         label="Telefon (isteğe bağlı)"
         value={v.phone}
         onChangeText={(phone) => set({ phone })}
-        placeholder="+90 5xx xxx xx xx"
+        placeholder="0532 123 45 67"
+        error={phoneError}
+        onBlur={() => phone && phone !== v.phone && set({ phone })}
         keyboardType="phone-pad"
         maxLength={20}
       />
       <Txt muted size={13}>
-        Bu bilgileri sadece bağlantılı olduğunuz hoca veya öğrenciler, bağlantı sürerken görür.
+        Bu bilgileri sadece hocanız veya öğrencileriniz, birlikte çalıştığınız sürece görür.
       </Txt>
       {error ? <Txt color={c.danger}>{error}</Txt> : null}
       <ErrorText error={update.error} />
       <Button
+        icon={update.isSuccess && !changed ? 'check' : undefined}
         title={update.isSuccess && !changed ? 'Kaydedildi' : 'Kaydet'}
-        disabled={!changed || !v.name.trim()}
+        disabled={!changed || !v.name.trim() || phone === null}
         loading={update.isPending}
         onPress={save}
       />
@@ -195,12 +205,12 @@ function EmailRequestsRow({ enabled }: { enabled: boolean }) {
     <ListRow
       icon="mail"
       accent="teal"
-      title="E-postayla bağlantı isteği"
+      title="E-postayla davet al"
       subtitleLines={3}
       subtitle={
         update.error
           ? String((update.error as Error).message)
-          : 'Açıkken e-posta adresinizle size istek gönderilebilir. Kapalıyken sadece davet linki veya koduyla bağlanılabilir.'
+          : 'Açıkken hocalar e-posta adresinizle size davet gönderebilir. Kapalıyken sadece davet kodu veya linkiyle eklenebilirsiniz.'
       }
       right={<Switch value={enabled} disabled={update.isPending} onValueChange={(v) => update.mutate({ acceptsEmailRequests: v })} />}
     />

@@ -4,6 +4,7 @@ import { Alert, Pressable, Share, View } from 'react-native';
 import { Icon, type IconName } from '@/components/icon';
 import { type Accent, Button, Card, ErrorText, Field, Row, Screen, Txt, useColors } from '@/components/ui';
 import { useCreateInvite, useRequestRelationship } from '@/lib/api';
+import { isValidEmail } from '@/lib/profile';
 
 /** Hocanın öğrenci davet ettiği ekran: davet kodu/linki ve e-postayla istek. */
 export default function InviteStudentScreen() {
@@ -80,25 +81,35 @@ function InviteCard() {
 function AddByEmail() {
   const request = useRequestRelationship();
   const [email, setEmail] = useState('');
+  // Yazarken değil, "@" ve nokta yazıldıktan sonra hâlâ geçersizse gösterilir.
+  const emailError = email.includes('@') && email.includes('.') && !isValidEmail(email) ? 'Geçerli bir e-posta girin, ör. ad@ornek.com' : null;
   return (
     <Card>
       <CardHeader
         icon="mail"
         accent="blue"
         title="E-postayla davet et"
-        text="Sadece e-postayla istek almayı Profil'den açmış öğrencilere ulaşır; öğrenci onaylayınca bağlantı kurulur. En kolay yol davet kodudur."
+        text="Sadece e-postayla istek almayı Profil'den açmış öğrencilere ulaşır; öğrenci onaylayınca öğrencileriniz arasına eklenir. En kolay yol davet kodudur."
       />
-      <Field value={email} onChangeText={setEmail} placeholder="eposta@ornek.com" autoCapitalize="none" keyboardType="email-address" />
+      <Field
+        value={email}
+        onChangeText={setEmail}
+        placeholder="eposta@ornek.com"
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType="email-address"
+        error={emailError}
+      />
       <ErrorText error={request.error} />
       <Button
         variant="secondary"
         icon="mail"
         title="İstek gönder"
-        disabled={!email.includes('@')}
+        disabled={!isValidEmail(email)}
         loading={request.isPending}
         onPress={() =>
           request.mutate(
-            { email: email.trim(), counterpartRole: 'student' },
+            { email: email.trim().toLowerCase(), counterpartRole: 'student' },
             {
               onSuccess: (res) => {
                 setEmail('');

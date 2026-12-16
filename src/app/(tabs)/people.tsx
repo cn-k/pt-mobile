@@ -1,14 +1,12 @@
 import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import {
   Avatar,
-  Button,
   Card,
   ErrorText,
-  Field,
   IconButton,
   ListGroup,
   ListRow,
@@ -21,7 +19,8 @@ import {
   Txt,
   useColors,
 } from '@/components/ui';
-import { type Relationship, useAcceptInvite, useIsTrainer, useRelationships, useRespondRelationship, useTrainerSummary } from '@/lib/api';
+import { PendingItem } from '@/components/connect-parts';
+import { type Relationship, useRelationships, useTrainerSummary } from '@/lib/api';
 import { formatDate, formatPrice } from '@/lib/credits';
 import { toLocalDateString } from '@/lib/dates';
 
@@ -29,25 +28,18 @@ function other(r: Relationship) {
   return r.myRole === 'trainer' ? r.student : r.trainer;
 }
 
+/** Hocanın öğrencileri: özet, aktif ve pasif öğrenciler, öğrencilerden gelen istekler. */
 export default function PeopleScreen() {
   const rels = useRelationships();
-  const isTrainer = useIsTrainer();
   const list = rels.data ?? [];
-  const pending = list.filter((r) => r.status === 'pending');
+  const pending = list.filter((r) => r.status === 'pending' && r.myRole === 'trainer');
   const students = list.filter((r) => r.status === 'active' && r.myRole === 'trainer');
-  const trainers = list.filter((r) => r.status === 'active' && r.myRole === 'student');
   const pastStudents = endedStudents(list);
-  const showStudents = isTrainer || students.length > 0 || pastStudents.length > 0;
-  const showTrainers = !isTrainer || trainers.length > 0;
 
   return (
     <Screen
-      title={isTrainer ? 'Öğrenciler' : 'Bağlantılar'}
-      right={
-        showStudents ? (
-          <IconButton icon="personAdd" label="Davet et" accessibilityLabel="Öğrenci davet et" onPress={() => router.push('/invite-student')} />
-        ) : undefined
-      }
+      title="Öğrenciler"
+      right={<IconButton icon="personAdd" label="Davet et" accessibilityLabel="Öğrenci davet et" onPress={() => router.push('/invite-student')} />}
       refreshing={rels.isRefetching}
       onRefresh={() => rels.refetch()}>
       {rels.isLoading ? <Loading /> : null}
@@ -62,24 +54,8 @@ export default function PeopleScreen() {
         </>
       ) : null}
 
-      {isTrainer ? <SummarySection /> : null}
-
-      {showStudents ? <StudentList active={students} past={pastStudents} /> : null}
-
-      {showTrainers ? (
-        <>
-          <SectionTitle>Hocalarım</SectionTitle>
-          {trainers.length === 0 ? <Txt muted>Henüz bir hocanız yok. Hocanızın davet kodunu girin.</Txt> : null}
-          {trainers.length > 0 ? (
-            <Card style={{ paddingVertical: 2 }}>
-              {trainers.map((r, i) => (
-                <PersonRow key={r.id} r={r} first={i === 0} />
-              ))}
-            </Card>
-          ) : null}
-          <JoinWithCode />
-        </>
-      ) : null}
+      <SummarySection />
+      <StudentList active={students} past={pastStudents} />
     </Screen>
   );
 }
@@ -187,7 +163,7 @@ function StudentList({ active, past }: { active: Relationship[]; past: Relations
       />
       {shown.length === 0 ? (
         <Txt muted>
-          {tab === 'active' ? 'Henüz öğrenciniz yok. Sağ üstteki "Davet et" ile davet kodu paylaşın.' : 'Bağlantısı biten öğrenci yok.'}
+          {tab === 'active' ? 'Henüz öğrenciniz yok. Sağ üstteki "Davet et" ile davet kodu paylaşın.' : 'Pasif öğrenci yok.'}
         </Txt>
       ) : null}
       {shown.length > 0 ? (
@@ -207,7 +183,7 @@ function PersonRow({ r, first }: { r: Relationship; first: boolean }) {
   const person = other(r);
   const details =
     r.status === 'ended'
-      ? [r.endedAt ? `Bağlantı bitti: ${formatDate(toLocalDateString(new Date(r.endedAt)))}` : 'Bağlantı bitti']
+      ? [r.endedAt ? `Çalışma bitti: ${formatDate(toLocalDateString(new Date(r.endedAt)))}` : 'Çalışma bitti']
       : [r.creditsRemaining === null ? 'Paket yok' : `${r.creditsRemaining} hak`, r.assignedProgram ? r.assignedProgram.name : null].filter(
           Boolean,
         );
@@ -249,72 +225,5 @@ function ListLikeRow({ children, first, onPress }: { children: ReactNode; first:
       {children}
       <Icon name="chevron" size={14} color={c.muted} />
     </Pressable>
-  );
-}
-
-function JoinWithCode() {
-  const accept = useAcceptInvite();
-  const [code, setCode] = useState('');
-  return (
-    <Card>
-      <Txt bold>Hocanın davet kodunu gir</Txt>
-      <Field
-        value={code}
-        onChangeText={(t) => setCode(t.toUpperCase())}
-        placeholder="ABC123"
-        autoCapitalize="characters"
-        maxLength={6}
-      />
-      <ErrorText error={accept.error} />
-      <Button
-        title="Kodu kullan"
-        disabled={code.trim().length !== 6}
-        loading={accept.isPending}
-        onPress={() =>
-          accept.mutate(code.trim(), {
-            onSuccess: (r) => {
-              setCode('');
-              Alert.alert('Bağlandınız', `${r.trainer.displayName} artık hocanız.`);
-            },
-          })
-        }
-      />
-    </Card>
-  );
-}
-
-function PendingItem({ r }: { r: Relationship }) {
-  const respond = useRespondRelationship();
-  const person = other(r);
-  const roleText = r.myRole === 'trainer' ? 'öğrenciniz olmak' : 'hocanız olmak';
-  return (
-    <Card>
-      <Row style={{ gap: 12 }}>
-        <Avatar name={person.displayName} size={40} />
-        <Txt bold style={{ flex: 1 }}>
-          {person.displayName}
-        </Txt>
-      </Row>
-      {r.canRespond ? (
-        <>
-          <Txt muted size={13}>
-            {r.myRole === 'trainer' ? 'Size öğrenci olarak bağlanmak istiyor.' : `Sizi öğrencisi olarak eklemek istiyor.`}
-          </Txt>
-          <ErrorText error={respond.error} />
-          <Row>
-            <View style={{ flex: 1 }}>
-              <Button small icon="check" title="Kabul et" onPress={() => respond.mutate({ id: r.id, accept: true })} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Button small variant="secondary" icon="xmark" title="Reddet" onPress={() => respond.mutate({ id: r.id, accept: false })} />
-            </View>
-          </Row>
-        </>
-      ) : (
-        <Txt muted size={13}>
-          {`İsteğiniz gönderildi (${roleText} için). Yanıt bekleniyor.`}
-        </Txt>
-      )}
-    </Card>
   );
 }
