@@ -23,7 +23,7 @@ export default function CalendarScreen() {
   return (
     <Screen
       title="Takvim"
-      right={<IconButton icon="plus" accessibilityLabel="Ders iste" onPress={() => router.push('/session/new')} />}
+      right={<IconButton icon="plus" label="Ders iste" accessibilityLabel="Ders iste" onPress={() => router.push('/session/new')} />}
       refreshing={week.isRefetching || pending.isRefetching}
       onRefresh={() => {
         week.refetch();

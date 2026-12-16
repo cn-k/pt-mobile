@@ -45,7 +45,7 @@ export default function PeopleScreen() {
       title={isTrainer ? 'Öğrenciler' : 'Bağlantılar'}
       right={
         showStudents ? (
-          <IconButton icon="personAdd" accessibilityLabel="Öğrenci davet et" onPress={() => router.push('/invite-student')} />
+          <IconButton icon="personAdd" label="Davet et" accessibilityLabel="Öğrenci davet et" onPress={() => router.push('/invite-student')} />
         ) : undefined
       }
       refreshing={rels.isRefetching}
@@ -187,7 +187,7 @@ function StudentList({ active, past }: { active: Relationship[]; past: Relations
       />
       {shown.length === 0 ? (
         <Txt muted>
-          {tab === 'active' ? 'Henüz öğrenciniz yok. Sağ üstteki düğmeyle davet kodu paylaşın.' : 'Bağlantısı biten öğrenci yok.'}
+          {tab === 'active' ? 'Henüz öğrenciniz yok. Sağ üstteki "Davet et" ile davet kodu paylaşın.' : 'Bağlantısı biten öğrenci yok.'}
         </Txt>
       ) : null}
       {shown.length > 0 ? (

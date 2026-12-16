@@ -15,7 +15,7 @@ export default function ProgramsScreen() {
   return (
     <Screen
       title="Programlar"
-      right={<IconButton icon="plus" accessibilityLabel="Yeni program" onPress={() => openProgram('new')} />}
+      right={<IconButton icon="plus" label="Yeni" accessibilityLabel="Yeni program" onPress={() => openProgram('new')} />}
       refreshing={programs.isRefetching}
       onRefresh={() => programs.refetch()}>
       {programs.isLoading ? <Loading /> : null}

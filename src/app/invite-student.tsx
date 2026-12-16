@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Alert, Share, View } from 'react-native';
+import { Alert, Pressable, Share, View } from 'react-native';
 
-import { Button, Card, ErrorText, Field, Screen, Txt, useColors } from '@/components/ui';
+import { Icon, type IconName } from '@/components/icon';
+import { type Accent, Button, Card, ErrorText, Field, Row, Screen, Txt, useColors } from '@/components/ui';
 import { useCreateInvite, useRequestRelationship } from '@/lib/api';
 
 /** Hocanın öğrenci davet ettiği ekran: davet kodu/linki ve e-postayla istek. */
@@ -14,38 +15,64 @@ export default function InviteStudentScreen() {
   );
 }
 
+function CardHeader({ icon, accent, title, text }: { icon: IconName; accent: Accent; title: string; text: string }) {
+  const c = useColors();
+  return (
+    <Row style={{ gap: 12, alignItems: 'flex-start' }}>
+      <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: c.accent[accent], alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={17} color="#FFFFFF" />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Txt bold>{title}</Txt>
+        <Txt muted size={13}>
+          {text}
+        </Txt>
+      </View>
+    </Row>
+  );
+}
+
 function InviteCard() {
   const create = useCreateInvite();
   const c = useColors();
+  const invite = create.data;
   return (
     <Card>
-      <Txt bold>Davet kodu</Txt>
-      <Txt muted size={13}>
-        Kodu öğrencinize gönderin. Öğrenci kodu girdiğinde öğrencileriniz arasına eklenir. Kod 7 gün geçerli ve tek kullanımlık.
-      </Txt>
-      {create.data ? (
-        <View style={{ alignItems: 'center', gap: 8 }}>
-          <Txt bold size={32} color={c.primary} style={{ letterSpacing: 6 }}>
-            {create.data.code}
+      <CardHeader
+        icon="key"
+        accent="teal"
+        title="Davet kodu"
+        text="Kodu öğrencinize gönderin; öğrenci kodu girince öğrencileriniz arasına eklenir. 7 gün geçerli, tek kullanımlık."
+      />
+      {invite ? (
+        <View style={{ backgroundColor: c.primaryTint, borderRadius: 14, paddingVertical: 18, alignItems: 'center' }}>
+          <Txt bold size={34} color={c.primary} style={{ letterSpacing: 8 }}>
+            {invite.code}
           </Txt>
-          <Button
-            small
-            title="Paylaş"
-            onPress={() =>
-              Share.share({
-                message: `Antrenman uygulamasında öğrencim olmak için davet kodun: ${create.data.code}\n${create.data.link}`,
-              })
-            }
-          />
         </View>
       ) : null}
       <ErrorText error={create.error} />
-      <Button
-        variant={create.data ? 'secondary' : 'primary'}
-        title={create.data ? 'Yeni kod oluştur' : 'Davet kodu oluştur'}
-        loading={create.isPending}
-        onPress={() => create.mutate()}
-      />
+      {invite ? (
+        <>
+          <Button
+            variant="secondary"
+            icon="share"
+            title="Kodu paylaş"
+            onPress={() =>
+              Share.share({
+                message: `Antrenman uygulamasında öğrencim olmak için davet kodun: ${invite.code}\n${invite.link}`,
+              })
+            }
+          />
+          <Pressable onPress={() => create.mutate()} disabled={create.isPending} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 4 }}>
+            <Txt size={14} color={c.primary}>
+              {create.isPending ? 'Oluşturuluyor…' : 'Yeni kod oluştur'}
+            </Txt>
+          </Pressable>
+        </>
+      ) : (
+        <Button variant="secondary" icon="plus" title="Davet kodu oluştur" loading={create.isPending} onPress={() => create.mutate()} />
+      )}
     </Card>
   );
 }
@@ -55,20 +82,17 @@ function AddByEmail() {
   const [email, setEmail] = useState('');
   return (
     <Card>
-      <Txt bold>E-postayla davet et</Txt>
-      <Txt muted size={13}>
-        Sadece e-postayla istek almayı Profil ayarından açmış öğrencilere ulaşır. Öğrenci onaylayınca bağlantı kurulur.
-        En kolay yol davet kodudur.
-      </Txt>
-      <Field
-        value={email}
-        onChangeText={setEmail}
-        placeholder="eposta@ornek.com"
-        autoCapitalize="none"
-        keyboardType="email-address"
+      <CardHeader
+        icon="mail"
+        accent="blue"
+        title="E-postayla davet et"
+        text="Sadece e-postayla istek almayı Profil'den açmış öğrencilere ulaşır; öğrenci onaylayınca bağlantı kurulur. En kolay yol davet kodudur."
       />
+      <Field value={email} onChangeText={setEmail} placeholder="eposta@ornek.com" autoCapitalize="none" keyboardType="email-address" />
       <ErrorText error={request.error} />
       <Button
+        variant="secondary"
+        icon="mail"
         title="İstek gönder"
         disabled={!email.includes('@')}
         loading={request.isPending}
@@ -87,4 +111,3 @@ function AddByEmail() {
     </Card>
   );
 }
-

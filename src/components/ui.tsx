@@ -330,19 +330,25 @@ export function Segmented<T extends string>({
   );
 }
 
-/** Yuvarlak simge düğmesi (başlıktaki "+" ve hafta okları gibi). */
+/**
+ * Yuvarlak simge düğmesi (hafta okları, kapatma gibi). `label` verilirse simge ve yazılı bir hap olur;
+ * ekranın başlığındaki ana eylem (Ders iste, Davet et) böyle gösterilir ki gözden kaçmasın.
+ */
 export function IconButton({
   icon,
   onPress,
   accessibilityLabel,
   filled,
+  label,
 }: {
   icon: IconName;
   onPress: () => void;
   accessibilityLabel: string;
   filled?: boolean;
+  label?: string;
 }) {
   const c = useColors();
+  const fg = filled ? c.onPrimary : c.primary;
   return (
     <Pressable
       onPress={onPress}
@@ -350,15 +356,19 @@ export function IconButton({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => ({
-        width: 36,
-        height: 36,
-        borderRadius: 18,
+        height: label ? 38 : 36,
+        minWidth: 36,
+        paddingHorizontal: label ? 14 : 0,
+        borderRadius: 19,
+        flexDirection: 'row',
+        gap: 6,
         backgroundColor: filled ? c.primary : c.primaryTint,
         alignItems: 'center',
         justifyContent: 'center',
         opacity: pressed ? 0.6 : 1,
       })}>
-      <Icon name={icon} size={16} color={filled ? c.onPrimary : c.primary} />
+      <Icon name={icon} size={label ? 15 : 16} color={fg} />
+      {label ? <Text style={{ color: fg, fontSize: 15, fontWeight: '600' }}>{label}</Text> : null}
     </Pressable>
   );
 }
