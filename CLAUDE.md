@@ -1,6 +1,6 @@
 # pt-mobile
 
-Personal trainer (PT) uygulamasının mobil istemcisi (Expo / React Native). Backend ayrı depoda: `pt-server`
+Fitle, personal trainer (PT) uygulaması; bu depo mobil istemcisi (Expo / React Native). Backend ayrı depoda: `pt-server`
 (genelde bu klasörün yanında). Ürün kararları, iş kuralları ve proje durumu `pt-server/CLAUDE.md`'de; ikisini birlikte okuyun.
 
 Kullanıcı Türkçe yazıyor: cevaplar, arayüz metinleri ve commit mesajları Türkçe.
@@ -33,6 +33,9 @@ yerel kod içeren paket eklemek development build gerektirir, eklemeden önce ku
 
 ```bash
 npx expo start -c        # .env değişince -c ile
+npm run start:prod       # aynısı, ama canlı (Railway) sunucuya bağlanır
+npx eas-cli@latest build -p android --profile preview   # A10 için APK (canlı sunucu)
+npx eas-cli@latest update --channel preview --environment preview --message "..."   # kurulu uygulamaya kod güncellemesi
 npx tsc --noEmit
 npx expo lint
 ```
@@ -45,7 +48,7 @@ npx expo lint
 Kullanıcı Expo Go ile telefonda dev modunda deniyor. Telefonda bildirilen ilk sorun (içeriğin iOS başlık çubuğu altında kalması) düzeltildi
 ve telefonda doğrulandı. Hoca ekranları (Programlar sekmesi, iptal ve gelmeme kuralı) `useIsTrainer()` ile görünür: hoca özelliği açık olana (`me.isTrainer`,
 kayıtta "Hoca mısın?" sorusu, Profil'de anahtar) veya en az bir bağlantısında hoca olana.
-Push bildirimleri: `lib/push.ts` oturum açılınca izin ister, Expo bildirim adresini `PUT /api/me/push-token` ile kaydeder, çıkışta siler; bildirime dokununca ders açılır. Expo Go'da paket hiç yüklenmez (Android Expo Go uzaktan bildirimi desteklemez), sadece EAS build'de çalışır. Eksik: `eas init` (app.json'a `extra.eas.projectId`), Android için Firebase FCM anahtarı (EAS'e yüklenir), paket kimliği `com.cakdeniz.pt` (Android ve iOS; mağazaya yüklendikten sonra değiştirilemez). Hocanın bildirim ayarları Profil > Bildirimler.
+Push bildirimleri: `lib/push.ts` oturum açılınca izin ister, Expo bildirim adresini `PUT /api/me/push-token` ile kaydeder, çıkışta siler; bildirime dokununca ders açılır. Expo Go'da paket hiç yüklenmez (Android Expo Go uzaktan bildirimi desteklemez), sadece EAS build'de çalışır. EAS projesi ve EAS Update kurulu (`eas.json`; uygulama ayarları EAS'te `preview`/`production` ortam değişkenleri, `.env` oraya gitmez). Android için `google-services.json` kökte, FCM V1 anahtarı EAS'te yüklü; ilk `preview` APK'sı 2026-12-16'da üretildi (bildirim henüz telefonda denenmedi). Paket kimliği `com.cakdeniz.fitle` (Android ve iOS; mağazaya yüklendikten sonra değiştirilemez). Hocanın bildirim ayarları Profil > Bildirimler.
 E-postayla istek almak Profil'de varsayılan kapalı bir ayar; istek yanıtı her durumda aynı mesajdır (bkz. pt-server/CLAUDE.md).
 Onaylanan, henüz yazılmayan: kurum ve yönetici rolü (ayrı web paneli).
 Park edilen iş: `park/native-tab-headers` dalı (sekmelerde yerel büyük başlık ve + butonu), Android'de denenecek.

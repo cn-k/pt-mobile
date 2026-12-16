@@ -19,6 +19,7 @@
     "expo-status-bar": "~58.0.6",
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
+    "expo-updates": "~58.0.23",
     "expo-web-browser": "~58.1.0",
     "firebase": "^13.5.0",
     "react": "19.3.0",
@@ -43,7 +44,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "start:prod": "EXPO_PUBLIC_API_URL=https://pt-server-production-a01f05b0.up.railway.app expo start -c"
   },
   "private": true
 }

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "925894553907",
+    "project_id": "pt-app-db7aa",
+    "storage_bucket": "pt-app-db7aa.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:925894553907:android:2d3d0380376ae2b0b14e46",
+        "android_client_info": {
+          "package_name": "com.cakdeniz.fitle"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCoggSiuBfs-SMXM_epIVGRpt5ruvAgBz0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

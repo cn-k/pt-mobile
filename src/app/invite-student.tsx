@@ -130,7 +130,7 @@ function InviteCard() {
             title="Kodu paylaş"
             onPress={() =>
               Share.share({
-                message: `Antrenman uygulamasında öğrencim olmak için davet kodun: ${invite.code}\n${invite.link}`,
+                message: `Fitle uygulamasında öğrencim olmak için davet kodun: ${invite.code}\n${invite.link}`,
               })
             }
           />

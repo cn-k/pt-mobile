@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "PT",
+    "name": "Fitle",
     "slug": "pt-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.cakdeniz.pt"
+      "bundleIdentifier": "com.cakdeniz.fitle"
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +19,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.cakdeniz.pt"
+      "package": "com.cakdeniz.fitle",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "server",
@@ -45,6 +46,23 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "43a81ff9-593f-494e-8573-4bb0ef48ab44"
+      }
+    },
+    "owner": "cn-k",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/43a81ff9-593f-494e-8573-4bb0ef48ab44"
     }
   }
 }

@@ -12,8 +12,6 @@ import { registerForPush } from '@/lib/push';
 import { loadThemePreference } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
-// Saklı görünüm tercihini (Açık/Koyu) olabildiğince erken uygula.
-loadThemePreference();
 
 /**
  * Modal ekranlar: iOS'ta sayfa aşağıdan açılır ve geri oku olmaz, bu yüzden sol üste kapatma düğmesi konur.
@@ -28,6 +26,11 @@ const modalOptions = (title: string) => ({
 
 export default function RootLayout() {
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } }));
+  // Saklı görünüm tercihini (Açık/Koyu) uygula. Modül düzeyinde çağırmayın: paketlemede bu dosya Node'da da
+  // çalıştırılır ve AsyncStorage orada `window` bulamayıp derlemeyi düşürür.
+  useEffect(() => {
+    loadThemePreference();
+  }, []);
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
