@@ -14,6 +14,12 @@ export const pushSupported = !isRunningInExpoGo() && Platform.OS !== 'web';
 
 let registeredToken: string | null = null;
 let handlersReady = false;
+let received: (() => void) | null = null;
+
+/** Uygulama açıkken bildirim gelince çağrılacak işlev (ör. listeleri yenilemek için). */
+export function onPushReceived(listener: (() => void) | null) {
+  received = listener;
+}
 
 async function notifications() {
   return import('expo-notifications');
@@ -32,6 +38,7 @@ async function setUpHandlers() {
     if (typeof id === 'string') router.push({ pathname: '/session/[id]', params: { id } });
   };
   N.addNotificationResponseReceivedListener(open);
+  N.addNotificationReceivedListener(() => received?.());
   // Uygulama kapalıyken bildirime dokunularak açıldıysa.
   open(await N.getLastNotificationResponseAsync());
 }

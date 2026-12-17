@@ -9,6 +9,7 @@ import { IconButton } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { takePendingInvite } from '@/lib/pending-invite';
 import { registerForPush } from '@/lib/push';
+import { useAppRefresh } from '@/lib/refresh';
 import { loadThemePreference } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -43,6 +44,7 @@ export default function RootLayout() {
 function RootNavigator() {
   const { user, loading } = useAuth();
   const scheme = useColorScheme();
+  useAppRefresh();
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();

@@ -7,8 +7,10 @@ import { Avatar, Button, Card, ErrorText, IconButton, Loading, Row, Screen, Sect
 import { VerifyEmailBanner } from '@/components/verify-email-banner';
 import { errorMessage, type Session, usePendingSessions, useRespondSession, useSessions } from '@/lib/api';
 import { addDays, dayShortName, formatDayLong, formatTime, formatWeekRange, isSameDay, startOfDay, startOfWeek } from '@/lib/dates';
+import { useRefreshOnFocus } from '@/lib/refresh';
 
 export default function CalendarScreen() {
+  useRefreshOnFocus();
   const [selectedDay, setSelectedDay] = useState(() => startOfDay(new Date()));
   const weekStart = startOfWeek(selectedDay);
   const weekEnd = addDays(weekStart, 7);

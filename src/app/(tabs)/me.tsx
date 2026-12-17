@@ -4,6 +4,7 @@ import { JoinWithCode, PendingItem } from '@/components/connect-parts';
 import { RelationshipOverview } from '@/components/relationship-overview';
 import { Card, ErrorText, Loading, Screen, SectionTitle, Segmented, Txt } from '@/components/ui';
 import { type Relationship, useRelationships } from '@/lib/api';
+import { useRefreshOnFocus } from '@/lib/refresh';
 
 const TITLE = 'Gelişimim';
 
@@ -13,6 +14,7 @@ const TITLE = 'Gelişimim';
  * Hiç hoca yok: davet kodunu girme ekranı.
  */
 export default function MeScreen() {
+  useRefreshOnFocus();
   const rels = useRelationships();
   const mine = (rels.data ?? []).filter((r) => r.myRole === 'student');
   const pending = mine.filter((r) => r.status === 'pending');

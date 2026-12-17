@@ -4,10 +4,12 @@ import { Pressable, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Button, Card, ErrorText, IconButton, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
 import { type ProgramSummary, usePrograms } from '@/lib/api';
+import { useRefreshOnFocus } from '@/lib/refresh';
 
 const openProgram = (id: string) => router.push({ pathname: '/program/[id]', params: { id } });
 
 export default function ProgramsScreen() {
+  useRefreshOnFocus();
   const programs = usePrograms();
   const c = useColors();
   const list = programs.data ?? [];

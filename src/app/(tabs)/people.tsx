@@ -23,6 +23,7 @@ import { PendingItem } from '@/components/connect-parts';
 import { type Relationship, useRelationships, useTrainerSummary } from '@/lib/api';
 import { formatDate, formatPrice } from '@/lib/credits';
 import { toLocalDateString } from '@/lib/dates';
+import { useRefreshOnFocus } from '@/lib/refresh';
 
 function other(r: Relationship) {
   return r.myRole === 'trainer' ? r.student : r.trainer;
@@ -30,6 +31,7 @@ function other(r: Relationship) {
 
 /** Hocanın öğrencileri: özet, aktif ve pasif öğrenciler, öğrencilerden gelen istekler. */
 export default function PeopleScreen() {
+  useRefreshOnFocus();
   const rels = useRelationships();
   const list = rels.data ?? [];
   const pending = list.filter((r) => r.status === 'pending' && r.myRole === 'trainer');

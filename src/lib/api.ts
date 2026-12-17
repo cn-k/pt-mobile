@@ -338,9 +338,13 @@ export function useMe() {
   return useQuery({ queryKey: keys.me, queryFn: () => api<Me>('/api/me') });
 }
 
+/** Takvim ve öğrenci listesi ekrandayken bu aralıkla yenilenir (bildirimi olmayan değişiklikler için). */
+const LIVE_REFETCH_MS = 30_000;
+
 export function useRelationships() {
   return useQuery({
     queryKey: keys.relationships,
+    refetchInterval: LIVE_REFETCH_MS,
     queryFn: () => api<Relationship[]>('/api/relationships'),
   });
 }
@@ -364,6 +368,7 @@ export function useIsTrainer() {
 export function useSessions(from: Date, to: Date) {
   const q = `from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`;
   return useQuery({
+    refetchInterval: LIVE_REFETCH_MS,
     queryKey: [...keys.sessions, 'range', from.toISOString(), to.toISOString()],
     queryFn: () => api<Session[]>(`/api/sessions?${q}`),
   });
@@ -372,6 +377,7 @@ export function useSessions(from: Date, to: Date) {
 /** Önümüzdeki 60 gün içinde benim yanıtlamam gereken ders istekleri. */
 export function usePendingSessions() {
   return useQuery({
+    refetchInterval: LIVE_REFETCH_MS,
     queryKey: [...keys.sessions, 'pending'],
     queryFn: async () => {
       const from = new Date();
