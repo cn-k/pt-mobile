@@ -7,7 +7,7 @@ import { PRIVACY_VERSION } from '@/lib/privacy';
 export default function TabsLayout() {
   const me = useMe();
   const isTrainer = useIsTrainer();
-  // Gelişimim: öğrencinin kendi sekmesi. Hocalar ancak kendileri de bir hocanın öğrencisiyse görür.
+  // Özetim: öğrencinin kendi sekmesi. Hocalar ancak kendileri de bir hocanın öğrencisiyse görür.
   const hasTrainer = useRelationships().data?.some((r) => r.myRole === 'student') ?? false;
   // Gizlilik metninin güncel sürümü onaylanmadan sekmeler açılmaz.
   if (me.data && me.data.privacyAcceptedVersion !== PRIVACY_VERSION) {
@@ -28,7 +28,7 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon sf="person.2" md="group" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="me" hidden={isTrainer && !hasTrainer}>
-        <NativeTabs.Trigger.Label>Gelişimim</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Özetim</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="chart.line.uptrend.xyaxis" md="trending_up" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profile">

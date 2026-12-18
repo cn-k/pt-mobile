@@ -6,7 +6,7 @@ import { Card, ErrorText, Loading, Screen, SectionTitle, Segmented, Txt } from '
 import { type Relationship, useRelationships } from '@/lib/api';
 import { useRefreshOnFocus } from '@/lib/refresh';
 
-const TITLE = 'Gelişimim';
+const TITLE = 'Özetim';
 
 /**
  * Öğrencinin kendi sekmesi: konusu öğrencinin kendisi, hoca sadece ulaşılacak kişi.

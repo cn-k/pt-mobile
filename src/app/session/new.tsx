@@ -80,7 +80,7 @@ export default function NewSessionScreen() {
         <Card>
           <Txt>
             Ders isteyebilmek için önce bir öğrenciniz veya hocanız olmalı. Öğrenciyi Öğrenciler sekmesinden davet edin; hocanızın kodunu
-            Gelişimim sekmesinde girin.
+            Özetim sekmesinde girin.
           </Txt>
         </Card>
       ) : (

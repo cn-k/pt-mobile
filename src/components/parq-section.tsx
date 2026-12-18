@@ -30,7 +30,7 @@ export function ParqSection({ rel }: { rel: Relationship }) {
   if (!latest) {
     return (
       <Card>
-        <Txt muted>Öğrencin sağlık formunu henüz doldurmadı. Formu Gelişimim sekmesinden doldurabilir.</Txt>
+        <Txt muted>Öğrencin sağlık formunu henüz doldurmadı. Formu Özetim sekmesinden doldurabilir.</Txt>
       </Card>
     );
   }

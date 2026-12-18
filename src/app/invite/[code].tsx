@@ -57,7 +57,7 @@ function AcceptInvite({ code: normalized }: { code: string }) {
         {accept.data ? (
           <>
             <Txt>{accept.data.trainer.displayName} artık hocanız.</Txt>
-            <Button variant="secondary" title="Gelişimim'e git" onPress={() => router.replace('/me' as Href)} />
+            <Button variant="secondary" title="Özetim'e git" onPress={() => router.replace('/me' as Href)} />
           </>
         ) : (
           <>
