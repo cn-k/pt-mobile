@@ -203,22 +203,31 @@ export function Chip({
   selected,
   onPress,
   disabled,
+  locked,
+  custom,
+  onLongPress,
 }: {
   label: string;
   selected?: boolean;
   onPress: () => void;
   disabled?: boolean;
+  /** Dokunulamaz ama soluk görünmez (değiştirilemeyen seçim). */
+  locked?: boolean;
+  /** Hocanın kendi eklediği: mor yazı. */
+  custom?: boolean;
+  onLongPress?: () => void;
 }) {
   const c = useColors();
   return (
     <Pressable
       onPress={onPress}
-      disabled={disabled}
+      onLongPress={onLongPress}
+      disabled={disabled || locked}
       style={[
         styles.chip,
         { backgroundColor: selected ? c.primaryTint : c.chip, borderWidth: 1.5, borderColor: selected ? c.primary : 'transparent', opacity: disabled ? 0.35 : 1 },
       ]}>
-      <Text style={{ color: selected ? c.primary : c.text, fontWeight: selected ? '600' : '400' }}>{label}</Text>
+      <Text style={{ color: custom ? c.accent.purple : selected ? c.primary : c.text, fontWeight: selected ? '600' : '400' }}>{label}</Text>
     </Pressable>
   );
 }

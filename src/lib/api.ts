@@ -184,7 +184,16 @@ export type Exercise = {
   muscleGroup: string | null;
   measureType: MeasureType;
   custom: boolean;
+  /** Eski sunucuda etiket alanları yoktur. */
+  tagIds?: string[];
+  /** Hazır gelen, kaldırılamayan etiketler. */
+  fixedTagIds?: string[];
 };
+
+export type TagCategory = 'movement' | 'region' | 'chain';
+
+/** category: hocanın kendi etiketinde null. */
+export type Tag = { id: string; name: string; category: TagCategory | null; custom: boolean };
 
 export type ProgramSummary = {
   id: string;
@@ -332,6 +341,7 @@ export function errorMessage(e: unknown): string {
 
 const keys = {
   exercises: ['exercises'] as const,
+  tags: ['tags'] as const,
   programs: ['programs'] as const,
   workout: ['workout'] as const,
   me: ['me'] as const,
@@ -878,7 +888,31 @@ export function useExercises() {
 
 export function useCreateExercise() {
   return useInvalidating(
-    (body: { name: string; muscleGroup?: string; measureType: MeasureType }) => api<Exercise>('/api/exercises', { method: 'POST', body }),
+    (body: { name: string; measureType: MeasureType; tagIds: string[] }) => api<Exercise>('/api/exercises', { method: 'POST', body }),
+    [keys.exercises],
+  );
+}
+
+export function useTags() {
+  return useQuery({
+    queryKey: keys.tags,
+    queryFn: () => api<Tag[]>('/api/tags'),
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useCreateTag() {
+  return useInvalidating((name: string) => api<Tag>('/api/tags', { method: 'POST', body: { name } }), [keys.tags]);
+}
+
+export function useDeleteTag() {
+  return useInvalidating((id: string) => api<null>(`/api/tags/${id}`, { method: 'DELETE' }), [keys.tags, keys.exercises]);
+}
+
+export function useSetExerciseTags() {
+  return useInvalidating(
+    (vars: { exerciseId: string; tagIds: string[] }) =>
+      api<Exercise>(`/api/exercises/${vars.exerciseId}/tags`, { method: 'PUT', body: { tagIds: vars.tagIds } }),
     [keys.exercises],
   );
 }
