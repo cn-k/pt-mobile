@@ -433,6 +433,7 @@ export function PackageCard({ relationshipId, p, canEdit }: { relationshipId: st
               small
               variant="secondary"
               title="+1 ders"
+              disabled={p.adjustments >= 0}
               loading={adjust.isPending && adjust.variables?.amount === 1}
               onPress={() => adjust.mutate({ packageId: p.id, amount: 1, note: 'Ders eklendi' }, { onError })}
             />
