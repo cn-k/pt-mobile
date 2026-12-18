@@ -103,9 +103,12 @@ export function ExercisePicker({
                 borderBottomColor: c.border,
                 opacity: pressed ? 0.6 : 1,
               })}>
-              <Txt bold>{item.name}</Txt>
+              {/* Hocanın kendi egzersizleri mor; yanındaki yazı renge bağlı kalmamak için. */}
+              <Txt bold color={item.custom ? c.accent.purple : undefined}>
+                {item.name}
+              </Txt>
               <Txt muted size={13}>
-                {[item.muscleGroup, MEASURE_LABELS[item.measureType], item.custom ? 'Özel' : null].filter(Boolean).join(' · ')}
+                {[item.muscleGroup, MEASURE_LABELS[item.measureType], item.custom ? 'Senin eklediğin' : null].filter(Boolean).join(' · ')}
               </Txt>
             </Pressable>
           )}
