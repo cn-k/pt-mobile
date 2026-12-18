@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { PackageCard, usePageRelationship } from '@/components/relationship-parts';
 import { Card, ErrorText, Loading, Row, Screen, SectionTitle, Txt, useColors } from '@/components/ui';
 import { type LedgerEntry, useCredits, usePackageHistory } from '@/lib/api';
@@ -13,7 +14,6 @@ export default function PackageScreen() {
   const { rel } = usePageRelationship(id);
   const credits = useCredits(id);
   const history = usePackageHistory(id, packageId);
-  const c = useColors();
 
   if (credits.isLoading || !rel) return <Loading />;
   const p = credits.data?.packages.find((x) => x.id === packageId);
@@ -35,7 +35,7 @@ export default function PackageScreen() {
             {/* Paketi yalnızca hoca oluşturup kapatabilir. */}
             <Event title="Paket oluşturuldu" amount={p.totalCredits} detail={`${formatDayLong(p.createdAt)} · ${rel.trainer.displayName}`} />
             {history.isLoading ? <Loading /> : null}
-            {history.data?.map((e) => <Entry key={e.id} e={e} borderColor={c.border} />)}
+            {history.data?.map((e) => <Entry key={e.id} e={e} trainerName={rel.trainer.displayName} />)}
             {p.status === 'closed' && p.closedAt ? (
               <Event title="Paket kapatıldı" detail={`${formatDayLong(p.closedAt)} · ${rel.trainer.displayName}`} />
             ) : null}
@@ -48,11 +48,16 @@ export default function PackageScreen() {
   );
 }
 
-function Event({ title, detail, amount }: { title: string; detail: string; amount?: number }) {
+/** `manual`: hocanın elle yaptığı değişiklik; kalem simgesi ve renkle ayrılır. */
+function Event({ title, detail, amount, manual }: { title: string; detail: string; amount?: number; manual?: boolean }) {
+  const c = useColors();
   return (
     <View style={{ gap: 2, paddingVertical: 4 }}>
       <Row>
-        <Txt style={{ flex: 1 }}>{title}</Txt>
+        {manual ? <Icon name="pencil" size={14} color={c.accent.purple} /> : null}
+        <Txt style={{ flex: 1 }} color={manual ? c.accent.purple : undefined}>
+          {title}
+        </Txt>
         {amount ? <Txt bold>{amount > 0 ? `+${amount}` : amount}</Txt> : null}
       </Row>
       <Txt muted size={12}>
@@ -63,7 +68,10 @@ function Event({ title, detail, amount }: { title: string; detail: string; amoun
 }
 
 /** Bir hak hareketi; derse bağlıysa dokununca ders açılır. */
-function Entry({ e, borderColor }: { e: LedgerEntry; borderColor: string }) {
+function Entry({ e, trainerName }: { e: LedgerEntry; trainerName: string }) {
+  const c = useColors();
+  // Düzeltmeyi yalnızca hoca yapabilir.
+  const manual = e.kind === 'adjust';
   const when = e.sessionStartsAt
     ? `${formatDayLong(e.sessionStartsAt)} ${formatTime(e.sessionStartsAt)} dersi`
     : formatDayLong(e.createdAt);
@@ -71,8 +79,13 @@ function Entry({ e, borderColor }: { e: LedgerEntry; borderColor: string }) {
     <Pressable
       disabled={!e.sessionId}
       onPress={() => router.push({ pathname: '/session/[id]', params: { id: e.sessionId! } })}
-      style={({ pressed }) => ({ borderTopWidth: 1, borderTopColor: borderColor, opacity: pressed ? 0.6 : 1 })}>
-      <Event title={LEDGER_LABELS[e.kind]} amount={e.amount} detail={e.note ? `${when} · ${e.note}` : when} />
+      style={({ pressed }) => ({ borderTopWidth: 1, borderTopColor: c.border, opacity: pressed ? 0.6 : 1 })}>
+      <Event
+        title={LEDGER_LABELS[e.kind]}
+        amount={e.amount}
+        manual={manual}
+        detail={[when, e.note, manual ? trainerName : null].filter(Boolean).join(' · ')}
+      />
     </Pressable>
   );
 }
