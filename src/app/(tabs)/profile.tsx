@@ -454,7 +454,9 @@ function PolicySection() {
             availability.data
               ? availability.data.slots.length > 0
                 ? summarize(availability.data.slots)
-                : 'Girilmedi: öğrenciler her saate ders isteyebilir'
+                : availability.data.restricted
+                  ? 'Tüm saatler kapalı'
+                  : 'Girilmedi: öğrenciler her saate ders isteyebilir'
               : undefined
           }
           subtitleLines={2}

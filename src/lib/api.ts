@@ -817,21 +817,42 @@ export function useClosePackage(relationshipId: string) {
 /** Hocanın haftalık çalışma aralığı. weekday: 1 = Pazartesi ... 7 = Pazar; saatler "HH:mm". */
 export type AvailabilitySlot = { weekday: number; start: string; end: string };
 
-export function useMyAvailability() {
+export type AvailabilityWeek = { weekStart: string; slots: AvailabilitySlot[] };
+
+/** restricted/override/weeks eski sunucuda yoktur. */
+export type Availability = {
+  slots: AvailabilitySlot[];
+  /** false: saat sınırı yok. true ve slots boş: her saat kapalı. */
+  restricted?: boolean;
+  /** slots istenen haftaya özel düzen mi? */
+  override?: boolean;
+  /** Özel düzeni olan haftalar. */
+  weeks?: AvailabilityWeek[];
+};
+
+/** week (pazartesi, YYYY-MM-DD) verilirse o haftada geçerli düzen. */
+export function useMyAvailability(week?: string) {
   return useQuery({
-    queryKey: [...keys.availability, 'me'],
-    queryFn: () => api<{ slots: AvailabilitySlot[] }>('/api/me/availability'),
+    queryKey: [...keys.availability, 'me', week ?? 'default'],
+    queryFn: () => api<Availability>(`/api/me/availability${week ? `?week=${week}` : ''}`),
   });
 }
 
-/** Bütün aralıkları değiştirir; boş liste sınırı kaldırır. */
+/** week verilirse sadece o haftayı, verilmezse kalıcı düzeni değiştirir. */
 export function useUpdateAvailability() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (slots: AvailabilitySlot[]) =>
-      api<{ slots: AvailabilitySlot[] }>('/api/me/availability', { method: 'PUT', body: { slots } }),
-    onSuccess: (data) => qc.setQueryData([...keys.availability, 'me'], data),
-  });
+  return useInvalidating(
+    (body: { slots: AvailabilitySlot[]; restricted: boolean; week?: string }) =>
+      api<Availability>('/api/me/availability', { method: 'PUT', body }),
+    [keys.availability],
+  );
+}
+
+/** Haftaya özel düzeni siler; kalıcı düzene dönülür. */
+export function useResetAvailabilityWeek() {
+  return useInvalidating(
+    (week: string) => api<Availability>(`/api/me/availability/weeks/${week}`, { method: 'DELETE' }),
+    [keys.availability],
+  );
 }
 
 /** Hocanın bildirim ayarları: ders hatırlatmasının zamanı ve paket uyarısı eşiği. */
@@ -864,7 +885,7 @@ export function useUpdateNotificationSettings() {
 export function useRelationshipAvailability(relationshipId: string | undefined) {
   return useQuery({
     queryKey: [...keys.availability, relationshipId],
-    queryFn: () => api<{ slots: AvailabilitySlot[] }>(`/api/relationships/${relationshipId}/availability`),
+    queryFn: () => api<Availability>(`/api/relationships/${relationshipId}/availability`),
     enabled: !!relationshipId,
   });
 }

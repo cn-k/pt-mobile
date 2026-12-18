@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { ScrollView } from 'react-native';
 
-import type { AvailabilitySlot } from '@/lib/api';
-import { dayRanges, fitsAvailability, weekdayOf, WEEKDAYS } from '@/lib/availability';
+import type { Availability } from '@/lib/api';
+import { dayRanges, fitsAvailability, slotsOn, weekdayOf, WEEKDAYS } from '@/lib/availability';
 import { addDays, formatDayLong, formatDayShort, isSameDay, startOfDay } from '@/lib/dates';
 
 import { Card, Chip, Txt, Wrap } from './ui';
@@ -13,7 +13,7 @@ const LAST_SLOT_HOUR = 22.5;
 const label = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${minutes % 60 === 0 ? '00' : '30'}`;
 
 /** Seçili gün ve dakika gelecekte ve (varsa) hocanın çalışma saatleri içinde mi? */
-export function isSlotOpen(day: Date, minutes: number, duration: number, hours: AvailabilitySlot[]): boolean {
+export function isSlotOpen(day: Date, minutes: number, duration: number, hours: Availability | undefined): boolean {
   return slotStart(day, minutes) > new Date() && fitsAvailability(hours, day, minutes, duration);
 }
 
@@ -37,8 +37,8 @@ export function SlotPicker({
   /** Gün başından itibaren dakika. */
   slot: number | null;
   duration: number;
-  /** Hocanın çalışma saatleri; boşsa her saat açık. */
-  hours: AvailabilitySlot[];
+  /** Hocanın çalışma saatleri; verilmezse her saat açık. */
+  hours?: Availability;
   dayCount?: number;
   onDayChange: (day: Date) => void;
   onSlotChange: (minutes: number) => void;
@@ -50,7 +50,9 @@ export function SlotPicker({
     return result;
   }, []);
   const now = new Date();
-  const dayClosed = (d: Date) => hours.length > 0 && !hours.some((h) => h.weekday === weekdayOf(d));
+  const dayClosed = (d: Date) => slotsOn(hours, d)?.some((h) => h.weekday === weekdayOf(d)) === false;
+  const open = slotsOn(hours, day);
+  const ranges = open ? dayRanges(open, weekdayOf(day)) : '';
 
   return (
     <>
@@ -74,11 +76,11 @@ export function SlotPicker({
 
       <Card>
         <Txt bold>Saat</Txt>
-        {hours.length > 0 ? (
+        {open ? (
           <Txt muted size={13}>
-            {dayRanges(hours, weekdayOf(day))
-              ? `Hocanın ${WEEKDAYS[weekdayOf(day) - 1]} çalışma saatleri: ${dayRanges(hours, weekdayOf(day))}`
-              : `Hocan ${WEEKDAYS[weekdayOf(day) - 1]} günleri çalışmıyor. Başka bir gün seçin.`}
+            {ranges
+              ? `Hocanın ${WEEKDAYS[weekdayOf(day) - 1]} çalışma saatleri: ${ranges}`
+              : `Hocan bu ${WEEKDAYS[weekdayOf(day) - 1]} çalışmıyor. Başka bir gün seçin.`}
           </Txt>
         ) : null}
         <Wrap>

@@ -15,7 +15,7 @@ export function RescheduleSection({ session: s, onClose }: { session: Session; o
   const [day, setDay] = useState(() => startOfDay(current));
   const [slot, setSlot] = useState<number | null>(null);
   const availability = useRelationshipAvailability(s.myRole === 'student' ? (s.relationshipId ?? undefined) : undefined);
-  const hours = s.myRole === 'student' ? (availability.data?.slots ?? []) : [];
+  const hours = s.myRole === 'student' ? availability.data : undefined;
   const start = slot === null ? null : slotStart(day, slot);
   const ok = slot !== null && isSlotOpen(day, slot, duration, hours) && start!.getTime() !== current.getTime();
   const pending = s.status === 'requested';

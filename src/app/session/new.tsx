@@ -41,7 +41,7 @@ export default function NewSessionScreen() {
   // Öğrenci sadece hocanın çalışma saatleri içinde ders isteyebilir; hoca her saate koyabilir.
   const isStudent = selectedRel?.myRole === 'student';
   const availability = useRelationshipAvailability(isStudent ? selectedRel?.id : undefined);
-  const hours = isStudent ? (availability.data?.slots ?? []) : [];
+  const hours = isStudent ? availability.data : undefined;
   const slotOk = slot !== null && isSlotOpen(day, slot, duration, hours);
 
   function submit() {
