@@ -5,6 +5,11 @@ export function kg(value: number | null | undefined): string {
   return value === null || value === undefined ? '' : String(Number(value));
 }
 
+/** Ağırlık girilebilir mi; tekrar ve sürelide isteğe bağlı ek ağırlık. */
+export function takesWeight(e: { measureType: MeasureType; takesWeight?: boolean }): boolean {
+  return e.measureType === 'weight_reps' || e.takesWeight === true;
+}
+
 /** "3 set × 10 tekrar · 20 kg" veya "2 set × 30 sn" */
 export function targetText(e: {
   sets: number;
@@ -13,17 +18,16 @@ export function targetText(e: {
   targetSeconds: number | null;
   exercise: { measureType: MeasureType };
 }): string {
-  if (e.exercise.measureType === 'time') {
-    return e.targetSeconds ? `${e.sets} set × ${e.targetSeconds} sn` : `${e.sets} set`;
-  }
-  const reps = e.targetReps ? `${e.sets} set × ${e.targetReps} tekrar` : `${e.sets} set`;
-  return e.targetWeightKg !== null && e.exercise.measureType === 'weight_reps' ? `${reps} · ${kg(e.targetWeightKg)} kg` : reps;
+  const [value, unit] = e.exercise.measureType === 'time' ? [e.targetSeconds, 'sn'] : [e.targetReps, 'tekrar'];
+  const base = value ? `${e.sets} set × ${value} ${unit}` : `${e.sets} set`;
+  return e.targetWeightKg !== null ? `${base} · ${kg(e.targetWeightKg)} kg` : base;
 }
 
 /** "10 kg × 10", "× 12" veya "30 sn" */
 export function setText(s: LoggedSet, measureType: MeasureType): string {
-  if (measureType === 'time') return `${s.seconds ?? '-'} sn`;
-  if (measureType === 'reps') return `× ${s.reps ?? '-'}`;
+  const extra = s.weightKg !== null ? `${kg(s.weightKg)} kg ` : '';
+  if (measureType === 'time') return `${extra}${s.seconds ?? '-'} sn`;
+  if (measureType === 'reps') return `${extra}× ${s.reps ?? '-'}`;
   return `${s.weightKg !== null ? `${kg(s.weightKg)} kg` : '-'} × ${s.reps ?? '-'}`;
 }
 

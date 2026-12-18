@@ -188,6 +188,8 @@ export type Exercise = {
   muscleGroup: string | null;
   measureType: MeasureType;
   custom: boolean;
+  /** Set girerken ağırlık alanı var mı; eski sunucuda yoktur. */
+  takesWeight?: boolean;
   /** Eski sunucuda etiket alanları yoktur. */
   tagIds?: string[];
   /** Hazır gelen, kaldırılamayan etiketler. */
@@ -695,6 +697,45 @@ export function useTrainingProgress(relationshipId: string, window: number, enab
   return useQuery({
     queryKey: [...keys.sessions, 'progress', relationshipId, window],
     queryFn: () => api<TrainingProgress>(`/api/relationships/${relationshipId}/progress?window=${window}`),
+    enabled,
+  });
+}
+
+export type ExerciseSessionPoint = {
+  sessionId: string;
+  startsAt: string;
+  maxWeightKg: number;
+  est1RmKg: number;
+  volumeKg: number;
+  maxReps: number;
+  totalReps: number;
+  maxSeconds: number;
+  totalSeconds: number;
+  sets: { weightKg: number | null; reps: number | null; seconds: number | null }[];
+};
+
+export type ExerciseSeries = {
+  exerciseId: string;
+  name: string;
+  measureType: MeasureType;
+  /** Eskiden yeniye. */
+  sessions: ExerciseSessionPoint[];
+  tags: Pick<Tag, 'id' | 'name' | 'category'>[];
+};
+
+export type ProgressHistory = {
+  weeks: number;
+  /** Dönemin ilk günü (pazartesi), YYYY-MM-DD. */
+  from: string;
+  workouts: { sessionId: string; startsAt: string; volumeKg: number; sets: number }[];
+  exercises: ExerciseSeries[];
+};
+
+/** Son `weeks` haftanın antrenmanları ve egzersiz bazında seyri. */
+export function useProgressHistory(relationshipId: string, weeks: number, enabled = true) {
+  return useQuery({
+    queryKey: [...keys.sessions, 'progress-history', relationshipId, weeks],
+    queryFn: () => api<ProgressHistory>(`/api/relationships/${relationshipId}/progress/history?weeks=${weeks}`),
     enabled,
   });
 }

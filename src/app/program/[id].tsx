@@ -6,7 +6,7 @@ import { ExercisePicker } from '@/components/exercise-picker';
 import { Icon, type IconName } from '@/components/icon';
 import { Button, Card, ErrorText, IconButton, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
 import { type Exercise, type Program, type ProgramInput, useArchiveProgram, useProgram, useSaveProgram } from '@/lib/api';
-import { kg, parseNumber } from '@/lib/workout-format';
+import { kg, parseNumber, takesWeight } from '@/lib/workout-format';
 
 type DraftExercise = {
   key: string;
@@ -101,7 +101,7 @@ function ProgramEditor({ programId, initial }: { programId: string | null; initi
           exerciseId: e.exercise.id,
           sets,
           targetReps: e.exercise.measureType === 'time' ? undefined : reps,
-          targetWeightKg: e.exercise.measureType === 'weight_reps' ? weight : undefined,
+          targetWeightKg: takesWeight(e.exercise) ? weight : undefined,
           targetSeconds: e.exercise.measureType === 'time' ? seconds : undefined,
           notes: e.notes.trim() || undefined,
         });
@@ -215,8 +215,8 @@ function ProgramEditor({ programId, initial }: { programId: string | null; initi
                   ) : (
                     <NumberBox label="Süre (sn)" value={e.seconds} onChange={(seconds) => updateExercise(day.key, e.key, { seconds })} />
                   )}
-                  {e.exercise.measureType === 'weight_reps' ? (
-                    <NumberBox label="Kg" value={e.weight} decimal onChange={(weight) => updateExercise(day.key, e.key, { weight })} />
+                  {takesWeight(e.exercise) ? (
+                    <NumberBox label={e.exercise.measureType === 'weight_reps' ? 'Kg' : 'Ek kg'} value={e.weight} decimal onChange={(weight) => updateExercise(day.key, e.key, { weight })} />
                   ) : null}
                 </Row>
                 <TextInput

@@ -18,7 +18,7 @@ import {
   type WorkoutExercise,
 } from '@/lib/api';
 import { formatDayLong } from '@/lib/dates';
-import { kg, parseNumber, setText, targetText } from '@/lib/workout-format';
+import { kg, parseNumber, setText, takesWeight, targetText } from '@/lib/workout-format';
 
 /**
  * Dersin antrenmanı: her set tek tek girilir (kg × tekrar veya süre).
@@ -189,9 +189,9 @@ function ExerciseCard({
         <Txt muted size={12} style={{ width: 36 }}>
           Set
         </Txt>
-        {m === 'weight_reps' ? (
+        {takesWeight(exercise.exercise) ? (
           <Txt muted size={12} style={{ flex: 1 }}>
-            Kg
+            {m === 'weight_reps' ? 'Kg' : 'Ek kg (isteğe bağlı)'}
           </Txt>
         ) : null}
         <Txt muted size={12} style={{ flex: 1 }}>
@@ -244,7 +244,7 @@ function TargetsForm({ sessionId, exercise, onDone }: { sessionId: string; exerc
         id: exercise.id,
         sets: n,
         targetReps: m === 'time' ? null : (r ?? null),
-        targetWeightKg: m === 'weight_reps' ? (w ?? null) : null,
+        targetWeightKg: takesWeight(exercise.exercise) ? (w ?? null) : null,
         targetSeconds: m === 'time' ? (s ?? null) : null,
         notes: notes.trim() || null,
       },
@@ -267,9 +267,9 @@ function TargetsForm({ sessionId, exercise, onDone }: { sessionId: string; exerc
             <Field label="Tekrar" value={reps} onChangeText={setReps} keyboardType="number-pad" />
           </View>
         )}
-        {m === 'weight_reps' ? (
+        {takesWeight(exercise.exercise) ? (
           <View style={{ flex: 1 }}>
-            <Field label="Kg" value={weight} onChangeText={setWeight} keyboardType="decimal-pad" />
+            <Field label={m === 'weight_reps' ? 'Kg' : 'Ek kg'} value={weight} onChangeText={setWeight} keyboardType="decimal-pad" />
           </View>
         ) : null}
       </Row>
@@ -352,7 +352,7 @@ function SetRow({
       {
         exerciseId: exercise.id,
         setIndex: index,
-        weightKg: m === 'weight_reps' ? w : undefined,
+        weightKg: takesWeight(exercise.exercise) ? w : undefined,
         reps: m === 'time' ? undefined : r,
         seconds: m === 'time' ? s : undefined,
       },
@@ -378,14 +378,14 @@ function SetRow({
         <Txt bold style={{ width: 36 }}>
           {index}
         </Txt>
-        {m === 'weight_reps' ? (
+        {takesWeight(exercise.exercise) ? (
           <TextInput
             style={inputStyle}
             value={weight}
             onChangeText={setWeight}
             editable={canLog}
             keyboardType="decimal-pad"
-            placeholder={kg(exercise.targetWeightKg) || 'kg'}
+            placeholder={kg(exercise.targetWeightKg) || (m === 'weight_reps' ? 'kg' : 'ek kg')}
             placeholderTextColor={c.muted}
           />
         ) : null}
