@@ -109,6 +109,12 @@ export type Session = {
   myRole: 'trainer' | 'student';
   requestedByMe: boolean;
   canRespond: boolean;
+  /** Onaylı derste onay bekleyen yeni saat; eski sunucuda bu alanlar yoktur. */
+  proposedStartsAt?: string | null;
+  proposedEndsAt?: string | null;
+  proposedByMe?: boolean;
+  canReschedule?: boolean;
+  canRespondReschedule?: boolean;
   isSeriesRequest: boolean;
   relationshipId: string | null;
   workoutName: string | null;
@@ -384,7 +390,7 @@ export function usePendingSessions() {
       const to = new Date(from.getTime() + 60 * 24 * 60 * 60 * 1000);
       const q = `from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`;
       const all = await api<Session[]>(`/api/sessions?${q}`);
-      return all.filter((s) => s.canRespond);
+      return all.filter((s) => s.canRespond || s.canRespondReschedule);
     },
   });
 }
@@ -532,12 +538,38 @@ export function useCreateSession() {
 
 export function useRespondSession() {
   return useInvalidating(
-    (vars: { id: string; accept: boolean }) =>
+    (vars: { id: string; accept: boolean; startsAt: string }) =>
       api<Session[]>(`/api/sessions/${vars.id}/respond`, {
         method: 'POST',
-        body: { accept: vars.accept },
+        body: { accept: vars.accept, startsAt: vars.startsAt },
       }),
     [keys.sessions, keys.credits, keys.relationships],
+  );
+}
+
+export function useReschedule() {
+  return useInvalidating(
+    (vars: { id: string; startsAt: string }) =>
+      api<Session[]>(`/api/sessions/${vars.id}/reschedule`, { method: 'POST', body: { startsAt: vars.startsAt } }),
+    [keys.sessions, keys.credits, keys.relationships],
+  );
+}
+
+export function useRespondReschedule() {
+  return useInvalidating(
+    (vars: { id: string; accept: boolean; startsAt: string }) =>
+      api<Session>(`/api/sessions/${vars.id}/reschedule/respond`, {
+        method: 'POST',
+        body: { accept: vars.accept, startsAt: vars.startsAt },
+      }),
+    [keys.sessions, keys.credits, keys.relationships],
+  );
+}
+
+export function useWithdrawReschedule() {
+  return useInvalidating(
+    (vars: { id: string }) => api<Session>(`/api/sessions/${vars.id}/reschedule`, { method: 'DELETE' }),
+    [keys.sessions],
   );
 }
 

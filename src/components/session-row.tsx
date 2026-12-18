@@ -50,6 +50,11 @@ export function SessionRow({ session, first = true }: { session: Session; first?
           </Txt>
         ) : null}
         {/* "Planlandı" is the usual state; only unusual states get a badge. */}
+        {session.proposedStartsAt ? (
+          <Txt size={13} color={c.warning}>
+            Saat değişikliği bekliyor
+          </Txt>
+        ) : null}
         {session.status !== 'scheduled' ? (
           <View style={{ marginTop: 2 }}>
             <StatusBadge status={session.status} requestedByMe={session.requestedByMe} />

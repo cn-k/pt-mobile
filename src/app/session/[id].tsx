@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { RescheduleSection } from '@/components/reschedule-section';
+import { RescheduleRequestCard } from '@/components/reschedule-request';
 import { counterpartName } from '@/components/session-row';
 import { ActionButton, Avatar, Button, Card, ErrorText, Field, Loading, Row, Screen, StatusBadge, Txt, useColors } from '@/components/ui';
 import { WorkoutSection } from '@/components/workout-section';
@@ -23,6 +25,7 @@ export default function SessionDetailScreen() {
   const attendance = useAttendance();
   const [reason, setReason] = useState('');
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const colors = useColors();
 
   if (session.isLoading) return <Loading />;
@@ -97,14 +100,14 @@ export default function SessionDetailScreen() {
                 tone="success"
                 label="Kabul et"
                 disabled={respond.isPending}
-                onPress={() => respond.mutate({ id: s.id, accept: true })}
+                onPress={() => respond.mutate({ id: s.id, accept: true, startsAt: s.startsAt })}
               />
               <ActionButton
                 icon="xmark"
                 tone="danger"
                 label="Reddet"
                 disabled={respond.isPending}
-                onPress={() => respond.mutate({ id: s.id, accept: false }, { onSuccess: () => router.back() })}
+                onPress={() => respond.mutate({ id: s.id, accept: false, startsAt: s.startsAt }, { onSuccess: () => router.back() })}
               />
             </>
           ) : null}
@@ -135,8 +138,28 @@ export default function SessionDetailScreen() {
               onPress={() => router.push({ pathname: '/relationship/[id]', params: { id: s.relationshipId! } })}
             />
           ) : null}
+          {s.canReschedule ? (
+            <ActionButton
+              icon="clock"
+              label="Saati değiştir"
+              selected={rescheduleOpen}
+              onPress={() => {
+                setRescheduleOpen(!rescheduleOpen);
+                setCancelOpen(false);
+              }}
+            />
+          ) : null}
           {cancellable && !s.canRespond ? (
-            <ActionButton icon="xmark" tone="danger" label="İptal et" selected={cancelOpen} onPress={() => setCancelOpen(!cancelOpen)} />
+            <ActionButton
+              icon="xmark"
+              tone="danger"
+              label="İptal et"
+              selected={cancelOpen}
+              onPress={() => {
+                setCancelOpen(!cancelOpen);
+                setRescheduleOpen(false);
+              }}
+            />
           ) : null}
         </Row>
         {s.canRespond && s.isSeriesRequest ? (
@@ -155,6 +178,9 @@ export default function SessionDetailScreen() {
         ) : null}
         <ErrorText error={respond.error ?? attendance.error} />
       </Card>
+
+      <RescheduleRequestCard session={s} />
+      {s.canReschedule && rescheduleOpen ? <RescheduleSection session={s} onClose={() => setRescheduleOpen(false)} /> : null}
 
       <WorkoutSection session={s} />
 

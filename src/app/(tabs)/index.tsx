@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { RescheduleRequestCard } from '@/components/reschedule-request';
 import { counterpartName, SessionRow } from '@/components/session-row';
 import { Avatar, Button, Card, ErrorText, IconButton, Loading, Row, Screen, SectionTitle, Txt, useColors } from '@/components/ui';
 import { VerifyEmailBanner } from '@/components/verify-email-banner';
@@ -96,7 +97,7 @@ function DayStrip({
     <Row style={{ gap: 4 }}>
       {days.map((day) => {
         const items = sessions.filter((s) => isSameDay(new Date(s.startsAt), day) && s.status !== 'cancelled' && s.status !== 'rejected');
-        const needsAnswer = items.some((s) => s.status === 'requested' && !s.requestedByMe);
+        const needsAnswer = items.some((s) => s.canRespond || s.canRespondReschedule);
         const isSelected = isSameDay(day, selected);
         const isToday = isSameDay(day, today);
         const fg = isSelected || isToday ? c.primary : c.text;
@@ -166,6 +167,7 @@ function PendingRequests({ sessions }: { sessions: Session[] }) {
       {error ? <Txt color={c.danger}>{error}</Txt> : null}
       {groups.map((group) => {
         const first = group[0];
+        if (first.canRespondReschedule) return <RescheduleRequestCard key={first.id} session={first} showPerson />;
         const isSeries = first.isSeriesRequest;
         return (
           <Card key={first.id} style={{ borderLeftWidth: 4, borderLeftColor: c.warning }}>
@@ -198,7 +200,7 @@ function PendingRequests({ sessions }: { sessions: Session[] }) {
                   loading={respond.isPending && respond.variables?.id === first.id && respond.variables.accept}
                   onPress={() => {
                     setError(null);
-                    respond.mutate({ id: first.id, accept: true }, { onError: (e) => setError(errorMessage(e)) });
+                    respond.mutate({ id: first.id, accept: true, startsAt: first.startsAt }, { onError: (e) => setError(errorMessage(e)) });
                   }}
                 />
               </View>
@@ -210,7 +212,7 @@ function PendingRequests({ sessions }: { sessions: Session[] }) {
                   title="Reddet"
                   onPress={() => {
                     setError(null);
-                    respond.mutate({ id: first.id, accept: false }, { onError: (e) => setError(errorMessage(e)) });
+                    respond.mutate({ id: first.id, accept: false, startsAt: first.startsAt }, { onError: (e) => setError(errorMessage(e)) });
                   }}
                 />
               </View>

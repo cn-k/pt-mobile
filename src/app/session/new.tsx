@@ -1,11 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Alert, ScrollView, Switch } from 'react-native';
+import { useState } from 'react';
+import { Alert, Switch } from 'react-native';
 
+import { isSlotOpen, SlotPicker, slotStart } from '@/components/slot-picker';
 import { Button, Card, Chip, ErrorText, Field, Loading, Row, Screen, Txt, useColors, Wrap } from '@/components/ui';
 import { type LocationType, useCreateSession, useRelationshipAvailability, useRelationships } from '@/lib/api';
-import { dayRanges, fitsAvailability, weekdayOf, WEEKDAYS } from '@/lib/availability';
-import { addDays, formatDayLong, formatDayShort, isSameDay, startOfDay, toLocalDateString } from '@/lib/dates';
+import { addDays, formatDayLong, startOfDay, toLocalDateString } from '@/lib/dates';
 
 const DURATIONS = [30, 60, 90, 120];
 const REPEAT_OPTIONS: { label: string; weeks: number | null }[] = [
@@ -14,8 +14,6 @@ const REPEAT_OPTIONS: { label: string; weeks: number | null }[] = [
   { label: '12 hafta', weeks: 12 },
   { label: 'Süresiz', weeks: null },
 ];
-const FIRST_HOUR = 6;
-const LAST_SLOT_HOUR = 22.5;
 const LOCATIONS: { type: LocationType; label: string }[] = [
   { type: 'gym', label: 'Salon' },
   { type: 'online', label: 'Online' },
@@ -39,33 +37,16 @@ export default function NewSessionScreen() {
   const [repeat, setRepeat] = useState(false);
   const [repeatWeeks, setRepeatWeeks] = useState<number | null>(8);
 
-  const days = useMemo(() => Array.from({ length: 28 }, (_, i) => addDays(startOfDay(new Date()), i)), []);
-  const slots = useMemo(() => {
-    const result: number[] = [];
-    for (let m = FIRST_HOUR * 60; m <= LAST_SLOT_HOUR * 60; m += 30) result.push(m);
-    return result;
-  }, []);
-
-  const now = new Date();
-  const isPastSlot = (minutes: number) => {
-    const start = new Date(day);
-    start.setMinutes(minutes);
-    return start <= now;
-  };
-
   const selectedRel = active.find((r) => r.id === relationshipId) ?? (active.length === 1 ? active[0] : undefined);
   // Öğrenci sadece hocanın çalışma saatleri içinde ders isteyebilir; hoca her saate koyabilir.
   const isStudent = selectedRel?.myRole === 'student';
   const availability = useRelationshipAvailability(isStudent ? selectedRel?.id : undefined);
   const hours = isStudent ? (availability.data?.slots ?? []) : [];
-  const outsideHours = (minutes: number) => !fitsAvailability(hours, day, minutes, duration);
-  const dayClosed = (d: Date) => hours.length > 0 && !hours.some((h) => h.weekday === weekdayOf(d));
-  const slotOk = slot !== null && !isPastSlot(slot) && !outsideHours(slot);
+  const slotOk = slot !== null && isSlotOpen(day, slot, duration, hours);
 
   function submit() {
     if (!selectedRel || slot === null) return;
-    const start = new Date(day);
-    start.setMinutes(slot);
+    const start = slotStart(day, slot);
     const repeatUntil = repeat && repeatWeeks !== null ? toLocalDateString(addDays(start, (repeatWeeks - 1) * 7)) : undefined;
     create.mutate(
       {
@@ -90,8 +71,6 @@ export default function NewSessionScreen() {
       },
     );
   }
-
-  const label = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${minutes % 60 === 0 ? '00' : '30'}`;
 
   if (rels.isLoading) return <Loading />;
 
@@ -123,48 +102,17 @@ export default function NewSessionScreen() {
             </Wrap>
           </Card>
 
-          <Card>
-            <Txt bold>Gün</Txt>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-              {days.map((d) => (
-                <Chip
-                  key={d.toISOString()}
-                  label={isSameDay(d, now) ? 'Bugün' : formatDayShort(d)}
-                  selected={isSameDay(d, day)}
-                  disabled={dayClosed(d)}
-                  onPress={() => {
-                    setDay(d);
-                    setSlot(null);
-                  }}
-                />
-              ))}
-            </ScrollView>
-            <Txt muted size={13}>
-              {formatDayLong(day)}
-            </Txt>
-          </Card>
-
-          <Card>
-            <Txt bold>Saat</Txt>
-            {hours.length > 0 ? (
-              <Txt muted size={13}>
-                {dayRanges(hours, weekdayOf(day))
-                  ? `Hocanın ${WEEKDAYS[weekdayOf(day) - 1]} çalışma saatleri: ${dayRanges(hours, weekdayOf(day))}`
-                  : `Hocan ${WEEKDAYS[weekdayOf(day) - 1]} günleri çalışmıyor. Başka bir gün seçin.`}
-              </Txt>
-            ) : null}
-            <Wrap>
-              {slots.map((m) => (
-                <Chip
-                  key={m}
-                  label={label(m)}
-                  selected={slot === m}
-                  disabled={isPastSlot(m) || outsideHours(m)}
-                  onPress={() => setSlot(m)}
-                />
-              ))}
-            </Wrap>
-          </Card>
+          <SlotPicker
+            day={day}
+            slot={slot}
+            duration={duration}
+            hours={hours}
+            onDayChange={(d) => {
+              setDay(d);
+              setSlot(null);
+            }}
+            onSlotChange={setSlot}
+          />
 
           <Card>
             <Txt bold>Süre</Txt>
