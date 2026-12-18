@@ -4,6 +4,7 @@ import { Linking, View } from 'react-native';
 
 import { AssignedProgramCard, canSeeBodyData, EndRelationshipLink, usePageRelationship } from '@/components/relationship-parts';
 import { ActionButton, Avatar, Card, ErrorText, ListGroup, ListRow, Loading, Row, Screen, StatTile, Txt, useColors } from '@/components/ui';
+import { ParqAlert } from '@/components/parq-section';
 import {
   useCounterpartProfile,
   useCredits,
@@ -289,6 +290,7 @@ export function RelationshipOverview({
           </Row>
         ) : null}
       </Card>
+      <ParqAlert rel={rel} />
       {endedNotice}
       {stats}
       {active ? (

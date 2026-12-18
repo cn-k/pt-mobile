@@ -93,6 +93,8 @@ export type Relationship = {
   programShared: boolean;
   /** Ölçüm ekleme izni sunucudan gelir; eski sunucuda bu alan yoktur. */
   canAddMeasurement?: boolean;
+  /** Hocaya: öğrencinin henüz görmediği bir sağlık formu var. */
+  parqReviewNeeded?: boolean;
 };
 
 export type Invite = { code: string; link: string; expiresAt: string };
@@ -756,10 +758,27 @@ export type Parq = {
   expired: boolean;
 };
 
+/** history, reviewedId ve reviewNeeded eski sunucuda yoktur. */
+export type ParqEnvelope = {
+  latest: Parq | null;
+  history?: Parq[];
+  reviewedId?: string | null;
+  reviewNeeded?: boolean;
+};
+
+/** Hoca en yeni formu "gördüm" diye işaretler. */
+export function useReviewParq(relationshipId: string) {
+  return useInvalidating(
+    (responseId: string) =>
+      api<ParqEnvelope>(`/api/relationships/${relationshipId}/parq/review`, { method: 'POST', body: { responseId } }),
+    [keys.measurements, keys.relationships],
+  );
+}
+
 export function useParq(relationshipId: string, enabled = true) {
   return useQuery({
     queryKey: [...keys.measurements, 'parq', relationshipId],
-    queryFn: () => api<{ latest: Parq | null }>(`/api/relationships/${relationshipId}/parq`),
+    queryFn: () => api<ParqEnvelope>(`/api/relationships/${relationshipId}/parq`),
     enabled,
   });
 }

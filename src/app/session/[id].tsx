@@ -7,8 +7,9 @@ import { RescheduleSection } from '@/components/reschedule-section';
 import { RescheduleRequestCard } from '@/components/reschedule-request';
 import { counterpartName } from '@/components/session-row';
 import { ActionButton, Avatar, Button, Card, ErrorText, Field, Loading, Row, Screen, StatusBadge, Txt, useColors } from '@/components/ui';
+import { ParqAlert } from '@/components/parq-section';
 import { WorkoutSection } from '@/components/workout-section';
-import { errorMessage, useAttendance, useCancelSession, useRespondSession, useSession } from '@/lib/api';
+import { errorMessage, useAttendance, useCancelSession, useRespondSession, useSession, useRelationships } from '@/lib/api';
 import { formatDayLong, formatTime } from '@/lib/dates';
 
 const LOCATION_LABELS = {
@@ -18,6 +19,7 @@ const LOCATION_LABELS = {
 } as const;
 
 export default function SessionDetailScreen() {
+  const rels = useRelationships();
   const { id } = useLocalSearchParams<{ id: string }>();
   const session = useSession(id);
   const respond = useRespondSession();
@@ -182,6 +184,7 @@ export default function SessionDetailScreen() {
       <RescheduleRequestCard session={s} />
       {s.canReschedule && rescheduleOpen ? <RescheduleSection session={s} onClose={() => setRescheduleOpen(false)} /> : null}
 
+      <ParqAlert rel={rels.data?.find((r) => r.id === s.relationshipId)} />
       <WorkoutSection session={s} />
 
       {noCreditWarning && s.relationshipId ? (

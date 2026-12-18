@@ -1,15 +1,20 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Button, Card, CheckRow, Chip, ErrorText, Field, Loading, Row, SectionTitle, Txt, useColors } from '@/components/ui';
-import { errorMessage, type Parq, type Relationship, useMe, useParq, useSubmitParq } from '@/lib/api';
+import { Button, Card, CheckRow, Chip, ErrorText, Field, ListGroup, ListRow, Loading, Row, SectionTitle, Txt, useColors } from '@/components/ui';
+import { errorMessage, type Parq, type Relationship, useMe, useParq, useReviewParq, useSubmitParq } from '@/lib/api';
 import { formatDate } from '@/lib/credits';
 import { PARQ_DECLARATION, PARQ_FOLLOW_UPS, PARQ_GENERAL, PARQ_INTRO, PARQ_POSTPONE, type ParqQuestion } from '@/lib/parq';
+import { parqChanges } from '@/lib/parq-diff';
 import { ageFrom } from '@/lib/profile';
 
 type Answers = Record<string, boolean>;
 
 export function ParqSection({ rel }: { rel: Relationship }) {
+  const c = useColors();
+  const [openedId, setOpenedId] = useState<string | null>(null);
+  const review = useReviewParq(rel.id);
   const isStudent = rel.myRole === 'student';
   const visible = isStudent || rel.status === 'active';
   const parq = useParq(rel.id, visible);
@@ -34,11 +39,86 @@ export function ParqSection({ rel }: { rel: Relationship }) {
       </Card>
     );
   }
+  const history = parq.data.history ?? [latest];
+  const opened = history.find((p) => p.id === openedId) ?? latest;
+  const reviewNeeded = parq.data.reviewNeeded === true && opened.id === latest.id;
+  // Hoca görmediyse en son gördüğü forma göre; yoksa bir önceki forma göre karşılaştır.
+  const reviewed = reviewNeeded ? history.find((p) => p.id === parq.data.reviewedId) : undefined;
+  const previous = reviewed ?? history[history.indexOf(opened) + 1];
+  const changes = previous ? parqChanges(previous, opened) : [];
+
   return (
     <>
-      <ParqResult parq={latest} isStudent={isStudent} />
+      {reviewNeeded ? (
+        <Card style={{ borderLeftWidth: 4, borderLeftColor: c.warning }}>
+          <Txt bold color={c.warning}>
+            {previous ? 'Sağlık formu yeniden dolduruldu' : 'Yeni sağlık formu'}
+          </Txt>
+          <Txt muted size={13}>
+            İnceledikten sonra “Gördüm”e bas; o zamana kadar uyarı kalır.
+          </Txt>
+          <ErrorText error={review.error} />
+          <Button title="Gördüm" icon="check" loading={review.isPending} onPress={() => review.mutate(latest.id)} />
+        </Card>
+      ) : null}
+      {previous ? (
+        <Card>
+          <Txt bold>{formatDate(previous.createdAt)} tarihli forma göre değişenler</Txt>
+          {changes.length === 0 ? (
+            <Txt muted size={13}>
+              Yanıtlarda değişiklik yok.
+            </Txt>
+          ) : (
+            changes.map((line) => (
+              <Txt key={line} size={13}>
+                • {line}
+              </Txt>
+            ))
+          )}
+        </Card>
+      ) : null}
+      <ParqResult parq={opened} isStudent={isStudent} />
       {isStudent ? <Button variant="secondary" title="Formu yeniden doldur" onPress={() => setFilling(true)} /> : null}
+      {history.length > 1 ? (
+        <>
+          <SectionTitle>Tüm formlar</SectionTitle>
+          <ListGroup>
+            {history.map((p, i) => (
+              <ListRow
+                key={p.id}
+                first={i === 0}
+                icon={p.id === opened.id ? 'check' : 'heart'}
+                accent="pink"
+                title={`${formatDate(p.createdAt)}${i === 0 ? ' (güncel)' : ''}`}
+                subtitle={p.cleared ? 'Fiziksel aktiviteye engel yok' : 'Uzmana danışılmalı'}
+                onPress={() => setOpenedId(p.id)}
+              />
+            ))}
+          </ListGroup>
+        </>
+      ) : null}
     </>
+  );
+}
+
+/** Hocaya, görmediği bir sağlık formu olduğunu öğrenci sayfasında ve ders detayında hatırlatır. */
+export function ParqAlert({ rel }: { rel: Relationship | undefined }) {
+  const c = useColors();
+  if (!rel?.parqReviewNeeded) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push({ pathname: '/relationship/[id]/parq', params: { id: rel.id } })}
+      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+      <Card style={{ borderLeftWidth: 4, borderLeftColor: c.warning }}>
+        <Txt bold color={c.warning}>
+          Sağlık formu değişti, henüz görmedin ›
+        </Txt>
+        <Txt muted size={13}>
+          {rel.student.displayName} formu yeni doldurdu. Derse başlamadan önce incele.
+        </Txt>
+      </Card>
+    </Pressable>
   );
 }
 

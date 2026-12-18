@@ -36,6 +36,8 @@ async function setUpHandlers() {
   const open = (response: { notification: { request: { content: { data?: Record<string, unknown> } } } } | null) => {
     const id = response?.notification.request.content.data?.sessionId;
     if (typeof id === 'string') router.push({ pathname: '/session/[id]', params: { id } });
+    const rel = response?.notification.request.content.data?.parqRelationshipId;
+    if (typeof rel === 'string') router.push({ pathname: '/relationship/[id]/parq', params: { id: rel } });
   };
   N.addNotificationResponseReceivedListener(open);
   N.addNotificationReceivedListener(() => received?.());
