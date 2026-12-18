@@ -1,16 +1,19 @@
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
-import { Button, Card, ErrorText, Field, Loading, Row, SectionTitle, Txt, useColors } from '@/components/ui';
+import { Button, Card, ErrorText, Field, Loading, Row, SectionTitle, Segmented, Txt, useColors } from '@/components/ui';
 import {
   errorMessage,
   type Measurement,
   type MeasurementInput,
   type Relationship,
+  useCounterpartProfile,
   useCreateMeasurement,
   useDeleteMeasurement,
+  useMe,
   useMeasurements,
 } from '@/lib/api';
+import { ageOn, skinfoldBodyFat } from '@/lib/bodyfat';
 import { formatBirthDate, parseBirthDate } from '@/lib/profile';
 import { parseNumber } from '@/lib/workout-format';
 
@@ -32,8 +35,11 @@ type ValueKey =
 
 type FieldDef = { key: ValueKey; label: string; unit: string };
 
-const GROUPS: { title: string; hint?: string; fields: FieldDef[] }[] = [
+type Kind = 'general' | 'circumference' | 'skinfold';
+
+const GROUPS: { kind: Kind; title: string; hint?: string; fields: FieldDef[] }[] = [
   {
+    kind: 'general',
     title: 'Genel',
     fields: [
       { key: 'weightKg', label: 'Kilo', unit: 'kg' },
@@ -42,6 +48,7 @@ const GROUPS: { title: string; hint?: string; fields: FieldDef[] }[] = [
     ],
   },
   {
+    kind: 'circumference',
     title: 'Çevre ölçüleri',
     fields: [
       { key: 'waistCm', label: 'Bel', unit: 'cm' },
@@ -54,8 +61,9 @@ const GROUPS: { title: string; hint?: string; fields: FieldDef[] }[] = [
     ],
   },
   {
+    kind: 'skinfold',
     title: 'Deri kıvrımı (NASM 4 bölge)',
-    hint: 'Dördü de girilir ve yağ oranı boş bırakılırsa oran hesaplanır. Profilde cinsiyet ve doğum tarihi olmalı.',
+    hint: 'Dört bölge de girilince yağ oranı hesaplanır.',
     fields: [
       { key: 'bicepsMm', label: 'Biceps', unit: 'mm' },
       { key: 'tricepsMm', label: 'Triceps', unit: 'mm' },
@@ -66,6 +74,23 @@ const GROUPS: { title: string; hint?: string; fields: FieldDef[] }[] = [
 ];
 
 const FIELDS = GROUPS.flatMap((g) => g.fields);
+
+const KIND_OPTIONS: { key: Kind; label: string }[] = [
+  { key: 'general', label: 'Genel' },
+  { key: 'circumference', label: 'Çevre' },
+  { key: 'skinfold', label: 'Deri kıvrımı' },
+];
+
+/** Bir tipte gösterilen değerler; deri kıvrımında hesaplanan yağ oranı da yanında durur. */
+function fieldsOf(kind: Kind): FieldDef[] {
+  const own = GROUPS.find((g) => g.kind === kind)!.fields;
+  return kind === 'skinfold' ? [...own, FIELDS.find((f) => f.key === 'bodyFatPct')!] : own;
+}
+
+/** Ölçümde bu tipe ait girilmiş bir değer var mı? */
+function hasKind(m: Measurement, kind: Kind): boolean {
+  return GROUPS.find((g) => g.kind === kind)!.fields.some((f) => m[f.key] != null);
+}
 
 const CHART_POINTS = 12;
 
@@ -86,6 +111,7 @@ export function MeasurementsSection({ rel, initiallyAdding = false }: { rel: Rel
   const visible = rel.myRole === 'student' || rel.status === 'active';
   const list = useMeasurements(rel.id, visible);
   const [adding, setAdding] = useState(initiallyAdding);
+  const [kind, setKind] = useState<Kind>('general');
   const canAdd = rel.canAddMeasurement ?? rel.myRole === 'trainer';
 
   if (!visible) {
@@ -97,12 +123,14 @@ export function MeasurementsSection({ rel, initiallyAdding = false }: { rel: Rel
   }
   if (list.isLoading) return <Loading />;
   const items = list.data ?? [];
+  const shown = items.filter((m) => hasKind(m, kind));
 
   return (
     <>
       <ErrorText error={list.error} />
+      <Segmented<Kind> options={KIND_OPTIONS} value={kind} onChange={setKind} />
       {!canAdd ? null : adding ? (
-        <NewMeasurementCard relationshipId={rel.id} onDone={() => setAdding(false)} />
+        <NewMeasurementCard rel={rel} kind={kind} onDone={() => setAdding(false)} />
       ) : (
         <Button variant="secondary" icon="ruler" title="Ölçüm ekle" onPress={() => setAdding(true)} />
       )}
@@ -111,16 +139,19 @@ export function MeasurementsSection({ rel, initiallyAdding = false }: { rel: Rel
           Henüz ölçüm yok. {canAdd ? 'Kilo, yağ oranı ve çevre ölçüleri' : 'Hocanın girdiği ölçümler'} tarihleriyle burada
           birikir.
         </Txt>
+      ) : shown.length === 0 ? (
+        <Txt muted>Bu tipte henüz ölçüm yok.</Txt>
       ) : (
         <>
-          <ProgressCard items={items} />
+          {kind === 'general' ? <ProgressCard items={shown} /> : null}
           <SectionTitle>Geçmiş</SectionTitle>
-          {items.map((m, i) => (
+          {shown.map((m) => (
             <MeasurementRow
               key={m.id}
               m={m}
+              kind={kind}
               // Boy her ölçümde girilmeyebilir: o tarihte bilinen son boy kullanılır.
-              heightCm={items.slice(i).find((x) => x.heightCm != null)?.heightCm}
+              heightCm={items.slice(items.indexOf(m)).find((x) => x.heightCm != null)?.heightCm}
               canDelete={m.recordedByMe || rel.myRole === 'student'} />
           ))}
         </>
@@ -134,7 +165,7 @@ function ProgressCard({ items }: { items: Measurement[] }) {
   const c = useColors();
   const weights = items.filter((m) => m.weightKg !== null).map((m) => ({ on: m.measuredOn, v: m.weightKg as number }));
   const latest = items[0];
-  const otherKeys = FIELDS.filter((f) => f.key !== 'weightKg');
+  const otherKeys = fieldsOf('general').filter((f) => f.key !== 'weightKg');
 
   if (weights.length === 0) {
     return (
@@ -142,7 +173,7 @@ function ProgressCard({ items }: { items: Measurement[] }) {
         <Txt muted size={13}>
           Son ölçüm · {formatBirthDate(latest.measuredOn)}
         </Txt>
-        <Txt>{summaryLine(latest)}</Txt>
+        <Txt>{summaryLine(latest, 'general')}</Txt>
       </Card>
     );
   }
@@ -213,25 +244,27 @@ function ProgressCard({ items }: { items: Measurement[] }) {
 }
 
 /** BMI ve bel/kalça oranı saklanmaz, girilen değerlerden hesaplanır. */
-function derivedLine(m: Measurement, heightCm: number | null | undefined): string {
-  const parts: string[] = [];
-  if (m.weightKg != null && heightCm) parts.push(`BMI ${fmt(m.weightKg / (heightCm / 100) ** 2)}`);
-  if (m.waistCm != null && m.hipCm != null) parts.push(`Bel/kalça ${fmt(m.waistCm / m.hipCm, 2)}`);
-  return parts.join(' · ');
+function derivedLine(m: Measurement, kind: Kind, heightCm: number | null | undefined): string {
+  if (kind === 'general' && m.weightKg != null && heightCm) return `BMI ${fmt(m.weightKg / (heightCm / 100) ** 2)}`;
+  if (kind === 'circumference' && m.waistCm != null && m.hipCm != null) return `Bel/kalça ${fmt(m.waistCm / m.hipCm, 2)}`;
+  return '';
 }
 
-function summaryLine(m: Measurement): string {
-  return FIELDS.filter((f) => m[f.key] != null)
+function summaryLine(m: Measurement, kind: Kind): string {
+  return fieldsOf(kind)
+    .filter((f) => m[f.key] != null)
     .map((f) => `${f.label} ${valueText(f.key, m[f.key] as number)}`)
     .join(' · ');
 }
 
-function MeasurementRow({ m, heightCm, canDelete }: { m: Measurement; heightCm?: number | null; canDelete: boolean }) {
+function MeasurementRow({ m, kind, heightCm, canDelete }: { m: Measurement; kind: Kind; heightCm?: number | null; canDelete: boolean }) {
   const c = useColors();
   const del = useDeleteMeasurement();
+  const mixed = KIND_OPTIONS.some((o) => o.key !== kind && hasKind(m, o.key));
+  const derived = derivedLine(m, kind, heightCm);
 
   function confirmDelete() {
-    Alert.alert('Ölçümü sil', `${formatBirthDate(m.measuredOn)} tarihli ölçüm silinsin mi? Bu işlem geri alınamaz.`, [
+    Alert.alert('Ölçümü sil', `${formatBirthDate(m.measuredOn)} tarihli ölçüm silinsin mi?${mixed ? ' Aynı kayıttaki diğer tiplerin değerleri de silinir.' : ''} Bu işlem geri alınamaz.`, [
       { text: 'Vazgeç', style: 'cancel' },
       {
         text: 'Sil',
@@ -258,8 +291,8 @@ function MeasurementRow({ m, heightCm, canDelete }: { m: Measurement; heightCm?:
           </Pressable>
         ) : null}
       </Row>
-      <Txt>{summaryLine(m)}</Txt>
-      {derivedLine(m, heightCm) ? <Txt size={13}>{derivedLine(m, heightCm)}</Txt> : null}
+      <Txt>{summaryLine(m, kind)}</Txt>
+      {derived ? <Txt size={13}>{derived}</Txt> : null}
       {m.note ? (
         <Txt muted size={13}>
           {m.note}
@@ -274,13 +307,16 @@ function todayText(): string {
   return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
 }
 
-function NewMeasurementCard({ relationshipId, onDone }: { relationshipId: string; onDone: () => void }) {
+function NewMeasurementCard({ rel, kind, onDone }: { rel: Relationship; kind: Kind; onDone: () => void }) {
   const c = useColors();
-  const create = useCreateMeasurement(relationshipId);
+  const create = useCreateMeasurement(rel.id);
   const [date, setDate] = useState(todayText());
   const [values, setValues] = useState<Partial<Record<ValueKey, string>>>({});
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const group = GROUPS.find((g) => g.kind === kind)!;
+  // Başka tipte yazılanlar kaybolmasın: hepsi aynı kayda gider.
+  const elsewhere = GROUPS.filter((g) => g.kind !== kind && g.fields.some((f) => values[f.key]?.trim()));
 
   function save() {
     const measuredOn = parseBirthDate(date);
@@ -306,39 +342,43 @@ function NewMeasurementCard({ relationshipId, onDone }: { relationshipId: string
     <Card>
       <Txt bold>Yeni ölçüm</Txt>
       <Field label="Tarih (GG.AA.YYYY)" value={date} onChangeText={setDate} keyboardType="numbers-and-punctuation" />
-      {GROUPS.map((g) => (
-        <View key={g.title} style={{ gap: 8 }}>
-          <Txt bold size={14}>
-            {g.title}
+      <View style={{ gap: 8 }}>
+        <Txt bold size={14}>
+          {group.title}
+        </Txt>
+        {group.hint ? (
+          <Txt muted size={12}>
+            {group.hint}
           </Txt>
-          {g.hint ? (
-            <Txt muted size={12}>
-              {g.hint}
-            </Txt>
-          ) : null}
-          {g.fields
-            .filter((_, i) => i % 2 === 0)
-            .map((first) => {
-              const i = g.fields.indexOf(first);
-              const pair = g.fields.slice(i, i + 2);
-              return (
-                <Row key={first.key} style={{ alignItems: 'flex-start' }}>
-                  {pair.map((f) => (
-                    <View key={f.key} style={{ flex: 1 }}>
-                      <Field
-                        label={`${f.label} (${f.unit})`}
-                        value={values[f.key] ?? ''}
-                        onChangeText={(t) => setValues((v) => ({ ...v, [f.key]: t }))}
-                        keyboardType="decimal-pad"
-                      />
-                    </View>
-                  ))}
-                  {pair.length === 1 ? <View style={{ flex: 1 }} /> : null}
-                </Row>
-              );
-            })}
-        </View>
-      ))}
+        ) : null}
+        {group.fields
+          .filter((_, i) => i % 2 === 0)
+          .map((first) => {
+            const i = group.fields.indexOf(first);
+            const pair = group.fields.slice(i, i + 2);
+            return (
+              <Row key={first.key} style={{ alignItems: 'flex-start' }}>
+                {pair.map((f) => (
+                  <View key={f.key} style={{ flex: 1 }}>
+                    <Field
+                      label={`${f.label} (${f.unit})`}
+                      value={values[f.key] ?? ''}
+                      onChangeText={(t) => setValues((v) => ({ ...v, [f.key]: t }))}
+                      keyboardType="decimal-pad"
+                    />
+                  </View>
+                ))}
+                {pair.length === 1 ? <View style={{ flex: 1 }} /> : null}
+              </Row>
+            );
+          })}
+        {kind === 'skinfold' ? <BodyFatPreview rel={rel} date={date} values={values} /> : null}
+      </View>
+      {elsewhere.length > 0 ? (
+        <Txt muted size={12}>
+          {elsewhere.map((g) => g.title).join(' ve ')} için yazdıkların da bu kayıtla birlikte kaydedilir.
+        </Txt>
+      ) : null}
       <Field label="Not (isteğe bağlı)" value={note} onChangeText={setNote} maxLength={500} />
       {error ? <Txt color={c.danger}>{error}</Txt> : null}
       <Row>
@@ -350,5 +390,45 @@ function NewMeasurementCard({ relationshipId, onDone }: { relationshipId: string
         </View>
       </Row>
     </Card>
+  );
+}
+
+/** Dört bölge girilince yağ oranını kaydetmeden gösterir; hesaplanamıyorsa nedenini yazar. */
+function BodyFatPreview({ rel, date, values }: { rel: Relationship; date: string; values: Partial<Record<ValueKey, string>> }) {
+  const c = useColors();
+  const isTrainer = rel.myRole === 'trainer';
+  const counterpart = useCounterpartProfile(rel.id, isTrainer);
+  const me = useMe();
+  const profile = isTrainer ? counterpart.data : me.data;
+
+  if (values.bodyFatPct?.trim()) {
+    return <Txt size={13}>Genel bölümünde yağ oranını elle girdin; hesap yerine o değer kaydedilir.</Txt>;
+  }
+  const folds = fieldsOf('skinfold')
+    .filter((f) => f.key !== 'bodyFatPct')
+    .map((f) => parseNumber(values[f.key] ?? ''));
+  if (folds.some((n) => n === undefined || !(n > 0)) || !profile) return null;
+
+  const missing = [
+    profile.gender === 'male' || profile.gender === 'female' ? null : 'cinsiyet (kadın ya da erkek)',
+    profile.birthDate ? null : 'doğum tarihi',
+  ].filter(Boolean);
+  if (missing.length > 0) {
+    return (
+      <Txt size={13} color={c.warning}>
+        Yağ oranı hesaplanamıyor: {isTrainer ? 'öğrencinin' : 'senin'} profilinde {missing.join(' ve ')} eksik.
+      </Txt>
+    );
+  }
+  const measuredOn = parseBirthDate(date);
+  if (!measuredOn) return null;
+  const total = folds.reduce((sum: number, n) => sum + n!, 0);
+  const percent = skinfoldBodyFat(profile.gender!, ageOn(profile.birthDate!, measuredOn), total);
+  return percent === null ? (
+    <Txt size={13} color={c.warning}>
+      Bu yaş ve değerlerle yağ oranı hesaplanamıyor.
+    </Txt>
+  ) : (
+    <Txt bold>Hesaplanan yağ oranı: %{fmt(percent)}</Txt>
   );
 }
