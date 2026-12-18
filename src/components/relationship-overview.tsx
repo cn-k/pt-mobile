@@ -4,7 +4,7 @@ import { Linking, View } from 'react-native';
 
 import { AssignedProgramCard, canSeeBodyData, EndRelationshipLink, usePageRelationship } from '@/components/relationship-parts';
 import { ActionButton, Avatar, Card, ErrorText, ListGroup, ListRow, Loading, Row, Screen, StatTile, Txt, useColors } from '@/components/ui';
-import { useCounterpartProfile, useCredits, useMeasurements, useRelationshipMetrics, useTrainingProgress } from '@/lib/api';
+import { useCounterpartProfile, useCredits, useMeasurements, useParq, useRelationshipMetrics, useTrainingProgress } from '@/lib/api';
 import { formatDayLong } from '@/lib/dates';
 import { ageFrom, GENDER_LABELS } from '@/lib/profile';
 import { describeChange } from '@/lib/progress';
@@ -37,6 +37,7 @@ export function RelationshipOverview({
   const bodyVisible = rel ? canSeeBodyData(rel) : false;
   const measurements = useMeasurements(id, bodyVisible);
   const progress = useTrainingProgress(id, 4, bodyVisible);
+  const parq = useParq(id, bodyVisible);
   const profile = useCounterpartProfile(id, rel?.status === 'active');
   const colors = useColors();
 
@@ -48,6 +49,7 @@ export function RelationshipOverview({
     if (bodyVisible) {
       measurements.refetch();
       progress.refetch();
+      parq.refetch();
     }
   }
 
@@ -76,7 +78,7 @@ export function RelationshipOverview({
   const topExercise = progress.data?.exercises.find((e) => e.workouts > 1 && e.last !== e.first) ?? progress.data?.exercises[0];
   const active = rel.status === 'active';
 
-  const go = (path: 'progress' | 'measurements' | 'sessions' | 'packages' | 'program', params: Record<string, string> = {}) =>
+  const go = (path: 'parq' | 'progress' | 'measurements' | 'sessions' | 'packages' | 'program', params: Record<string, string> = {}) =>
     router.push({ pathname: `/relationship/[id]/${path}`, params: { id, ...params } } as Href);
   const requestLesson = () => router.push({ pathname: '/session/new', params: { relationshipId: id } });
 
@@ -124,6 +126,27 @@ export function RelationshipOverview({
                 : 'Derslerde set girildikçe burada görünür'
           }
           onPress={() => go('progress')}
+        />
+      ) : null}
+      {bodyVisible ? (
+        <ListRow
+          icon="heart"
+          accent="pink"
+          title="Sağlık formu (PAR-Q+)"
+          subtitle={
+            !parq.data
+              ? ' '
+              : !parq.data.latest
+                ? isTrainer
+                  ? 'Öğrenci henüz doldurmadı'
+                  : 'Doldurman bekleniyor'
+                : parq.data.latest.expired
+                  ? 'Süresi doldu'
+                  : parq.data.latest.cleared
+                    ? 'Aktiviteye engel yok'
+                    : 'Uzmana danışılmalı'
+          }
+          onPress={() => go('parq')}
         />
       ) : null}
       {bodyVisible ? (

@@ -343,7 +343,7 @@ function HealthConsentRow({ enabled }: { enabled: boolean }) {
     if (v) return update.mutate({ healthDataConsent: true });
     Alert.alert(
       'Açık rızayı geri al',
-      'Ölçümlerin (kilo, yağ oranı, çevre ölçüleri) silinir ve yeni ölçüm kaydedilemez. Bu işlem geri alınamaz.',
+      'Vücut ölçümlerin ve sağlık formun silinir, yenisi kaydedilemez. Bu işlem geri alınamaz.',
       [
         { text: 'Vazgeç', style: 'cancel' },
         { text: 'Geri al ve sil', style: 'destructive', onPress: () => update.mutate({ healthDataConsent: false }) },
@@ -355,14 +355,14 @@ function HealthConsentRow({ enabled }: { enabled: boolean }) {
     <ListRow
       icon="heart"
       accent="pink"
-      title="Ölçüm verilerim için açık rıza"
+      title="Sağlık verilerim için açık rıza"
       subtitleLines={3}
       subtitle={
         update.error
           ? String((update.error as Error).message)
           : enabled
-            ? 'Sen ve hocan ölçümlerini kaydedebilirsiniz. Kapatırsan ölçümlerin silinir.'
-            : 'Kapalıyken ölçüm kaydedilemez. Kilo ve çevre ölçüleri sağlık verisi sayılır.'
+            ? 'Ölçümlerin ve sağlık formun kaydedilebilir. Kapatırsan silinir.'
+            : 'Kapalıyken ölçüm ve sağlık formu kaydedilemez.'
       }
       right={<Switch value={enabled} disabled={update.isPending} onValueChange={change} />}
     />

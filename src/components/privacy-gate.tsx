@@ -8,7 +8,7 @@ import { PRIVACY_DRAFT_NOTE, PRIVACY_VERSION } from '@/lib/privacy';
 
 /**
  * Gizlilik metninin güncel sürümünü onaylamamış kullanıcıya (eski hesaplar, metin değişince herkes)
- * sekmelerden önce gösterilir. Ölçümler için açık rıza isteğe bağlıdır.
+ * sekmelerden önce gösterilir. Sağlık verileri için açık rıza isteğe bağlıdır.
  */
 export function PrivacyGate({ healthDataConsent }: { healthDataConsent: boolean }) {
   const c = useColors();
@@ -44,9 +44,9 @@ export function PrivacyGate({ healthDataConsent }: { healthDataConsent: boolean 
         </CheckRow>
         <CheckRow checked={health} onChange={setHealth}>
           <Txt size={14}>
-            Vücut ölçümlerimin (kilo, yağ oranı, çevre ölçüleri) işlenmesine açık rıza veriyorum.{' '}
+            Sağlık verilerimin (vücut ölçümleri ve sağlık formu) işlenmesine açık rıza veriyorum.{' '}
             <Txt muted size={13}>
-              İsteğe bağlı. Vermezsen ölçüm kaydedilemez; sonra Profil&apos;den değiştirebilirsin.
+              İsteğe bağlı. Vermezsen ölçüm ve sağlık formu kaydedilemez; sonra Profil&apos;den değiştirebilirsin.
             </Txt>
           </Txt>
         </CheckRow>

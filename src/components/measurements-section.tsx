@@ -14,17 +14,58 @@ import {
 import { formatBirthDate, parseBirthDate } from '@/lib/profile';
 import { parseNumber } from '@/lib/workout-format';
 
-type ValueKey = 'weightKg' | 'bodyFatPct' | 'waistCm' | 'hipCm' | 'chestCm' | 'armCm' | 'thighCm';
+type ValueKey =
+  | 'weightKg'
+  | 'heightCm'
+  | 'bodyFatPct'
+  | 'waistCm'
+  | 'hipCm'
+  | 'neckCm'
+  | 'chestCm'
+  | 'armCm'
+  | 'thighCm'
+  | 'calfCm'
+  | 'bicepsMm'
+  | 'tricepsMm'
+  | 'subscapularMm'
+  | 'suprailiacMm';
 
-const FIELDS: { key: ValueKey; label: string; unit: string }[] = [
-  { key: 'weightKg', label: 'Kilo', unit: 'kg' },
-  { key: 'bodyFatPct', label: 'Yağ oranı', unit: '%' },
-  { key: 'waistCm', label: 'Bel', unit: 'cm' },
-  { key: 'hipCm', label: 'Kalça', unit: 'cm' },
-  { key: 'chestCm', label: 'Göğüs', unit: 'cm' },
-  { key: 'armCm', label: 'Kol', unit: 'cm' },
-  { key: 'thighCm', label: 'Bacak', unit: 'cm' },
+type FieldDef = { key: ValueKey; label: string; unit: string };
+
+const GROUPS: { title: string; hint?: string; fields: FieldDef[] }[] = [
+  {
+    title: 'Genel',
+    fields: [
+      { key: 'weightKg', label: 'Kilo', unit: 'kg' },
+      { key: 'heightCm', label: 'Boy', unit: 'cm' },
+      { key: 'bodyFatPct', label: 'Yağ oranı', unit: '%' },
+    ],
+  },
+  {
+    title: 'Çevre ölçüleri',
+    fields: [
+      { key: 'waistCm', label: 'Bel', unit: 'cm' },
+      { key: 'hipCm', label: 'Kalça', unit: 'cm' },
+      { key: 'neckCm', label: 'Boyun', unit: 'cm' },
+      { key: 'chestCm', label: 'Göğüs', unit: 'cm' },
+      { key: 'thighCm', label: 'Bacak', unit: 'cm' },
+      { key: 'calfCm', label: 'Baldır', unit: 'cm' },
+      { key: 'armCm', label: 'Kol (biceps)', unit: 'cm' },
+    ],
+  },
+  {
+    title: 'Deri kıvrımı (NASM 4 bölge)',
+    hint: 'Dördü de girilir ve yağ oranı boş bırakılırsa oran hesaplanır. Profilde cinsiyet ve doğum tarihi olmalı.',
+    fields: [
+      { key: 'bicepsMm', label: 'Biceps', unit: 'mm' },
+      { key: 'tricepsMm', label: 'Triceps', unit: 'mm' },
+      { key: 'subscapularMm', label: 'Kürek altı', unit: 'mm' },
+      { key: 'suprailiacMm', label: 'Suprailiak', unit: 'mm' },
+    ],
+  },
 ];
+
+const FIELDS = GROUPS.flatMap((g) => g.fields);
 
 const CHART_POINTS = 12;
 
@@ -39,12 +80,13 @@ function valueText(key: ValueKey, n: number): string {
 
 /**
  * Bağlantının öğrencisine ait vücut ölçümleri. Öğrenci kendi ölçümlerini her zaman görür;
- * hoca sadece bağlantı aktifken. İkisi de ölçüm ekleyebilir.
+ * hoca sadece bağlantı aktifken. Ekleme izni sunucudan gelir (şimdilik sadece hoca).
  */
 export function MeasurementsSection({ rel, initiallyAdding = false }: { rel: Relationship; initiallyAdding?: boolean }) {
   const visible = rel.myRole === 'student' || rel.status === 'active';
   const list = useMeasurements(rel.id, visible);
   const [adding, setAdding] = useState(initiallyAdding);
+  const canAdd = rel.canAddMeasurement ?? rel.myRole === 'trainer';
 
   if (!visible) {
     return (
@@ -59,19 +101,27 @@ export function MeasurementsSection({ rel, initiallyAdding = false }: { rel: Rel
   return (
     <>
       <ErrorText error={list.error} />
-      {adding ? (
+      {!canAdd ? null : adding ? (
         <NewMeasurementCard relationshipId={rel.id} onDone={() => setAdding(false)} />
       ) : (
         <Button variant="secondary" icon="ruler" title="Ölçüm ekle" onPress={() => setAdding(true)} />
       )}
       {items.length === 0 ? (
-        <Txt muted>Henüz ölçüm yok. Kilo, yağ oranı ve çevre ölçüleri tarihleriyle burada birikir.</Txt>
+        <Txt muted>
+          Henüz ölçüm yok. {canAdd ? 'Kilo, yağ oranı ve çevre ölçüleri' : 'Hocanın girdiği ölçümler'} tarihleriyle burada
+          birikir.
+        </Txt>
       ) : (
         <>
           <ProgressCard items={items} />
           <SectionTitle>Geçmiş</SectionTitle>
-          {items.map((m) => (
-            <MeasurementRow key={m.id} m={m} canDelete={m.recordedByMe || rel.myRole === 'student'} />
+          {items.map((m, i) => (
+            <MeasurementRow
+              key={m.id}
+              m={m}
+              // Boy her ölçümde girilmeyebilir: o tarihte bilinen son boy kullanılır.
+              heightCm={items.slice(i).find((x) => x.heightCm != null)?.heightCm}
+              canDelete={m.recordedByMe || rel.myRole === 'student'} />
           ))}
         </>
       )}
@@ -149,11 +199,11 @@ function ProgressCard({ items }: { items: Measurement[] }) {
           ))}
         </View>
       ) : null}
-      {otherKeys.some((f) => latest[f.key] !== null) ? (
+      {otherKeys.some((f) => latest[f.key] != null) ? (
         <Txt muted size={13}>
           Son ölçüm ({formatBirthDate(latest.measuredOn)}):{' '}
           {otherKeys
-            .filter((f) => latest[f.key] !== null)
+            .filter((f) => latest[f.key] != null)
             .map((f) => `${f.label} ${valueText(f.key, latest[f.key] as number)}`)
             .join(' · ')}
         </Txt>
@@ -162,13 +212,21 @@ function ProgressCard({ items }: { items: Measurement[] }) {
   );
 }
 
+/** BMI ve bel/kalça oranı saklanmaz, girilen değerlerden hesaplanır. */
+function derivedLine(m: Measurement, heightCm: number | null | undefined): string {
+  const parts: string[] = [];
+  if (m.weightKg != null && heightCm) parts.push(`BMI ${fmt(m.weightKg / (heightCm / 100) ** 2)}`);
+  if (m.waistCm != null && m.hipCm != null) parts.push(`Bel/kalça ${fmt(m.waistCm / m.hipCm, 2)}`);
+  return parts.join(' · ');
+}
+
 function summaryLine(m: Measurement): string {
-  return FIELDS.filter((f) => m[f.key] !== null)
+  return FIELDS.filter((f) => m[f.key] != null)
     .map((f) => `${f.label} ${valueText(f.key, m[f.key] as number)}`)
     .join(' · ');
 }
 
-function MeasurementRow({ m, canDelete }: { m: Measurement; canDelete: boolean }) {
+function MeasurementRow({ m, heightCm, canDelete }: { m: Measurement; heightCm?: number | null; canDelete: boolean }) {
   const c = useColors();
   const del = useDeleteMeasurement();
 
@@ -201,6 +259,7 @@ function MeasurementRow({ m, canDelete }: { m: Measurement; canDelete: boolean }
         ) : null}
       </Row>
       <Txt>{summaryLine(m)}</Txt>
+      {derivedLine(m, heightCm) ? <Txt size={13}>{derivedLine(m, heightCm)}</Txt> : null}
       {m.note ? (
         <Txt muted size={13}>
           {m.note}
@@ -247,20 +306,38 @@ function NewMeasurementCard({ relationshipId, onDone }: { relationshipId: string
     <Card>
       <Txt bold>Yeni ölçüm</Txt>
       <Field label="Tarih (GG.AA.YYYY)" value={date} onChangeText={setDate} keyboardType="numbers-and-punctuation" />
-      {[0, 2, 4, 6].map((i) => (
-        <Row key={i} style={{ alignItems: 'flex-start' }}>
-          {FIELDS.slice(i, i + 2).map((f) => (
-            <View key={f.key} style={{ flex: 1 }}>
-              <Field
-                label={`${f.label} (${f.unit})`}
-                value={values[f.key] ?? ''}
-                onChangeText={(t) => setValues((v) => ({ ...v, [f.key]: t }))}
-                keyboardType="decimal-pad"
-              />
-            </View>
-          ))}
-          {i === 6 ? <View style={{ flex: 1 }} /> : null}
-        </Row>
+      {GROUPS.map((g) => (
+        <View key={g.title} style={{ gap: 8 }}>
+          <Txt bold size={14}>
+            {g.title}
+          </Txt>
+          {g.hint ? (
+            <Txt muted size={12}>
+              {g.hint}
+            </Txt>
+          ) : null}
+          {g.fields
+            .filter((_, i) => i % 2 === 0)
+            .map((first) => {
+              const i = g.fields.indexOf(first);
+              const pair = g.fields.slice(i, i + 2);
+              return (
+                <Row key={first.key} style={{ alignItems: 'flex-start' }}>
+                  {pair.map((f) => (
+                    <View key={f.key} style={{ flex: 1 }}>
+                      <Field
+                        label={`${f.label} (${f.unit})`}
+                        value={values[f.key] ?? ''}
+                        onChangeText={(t) => setValues((v) => ({ ...v, [f.key]: t }))}
+                        keyboardType="decimal-pad"
+                      />
+                    </View>
+                  ))}
+                  {pair.length === 1 ? <View style={{ flex: 1 }} /> : null}
+                </Row>
+              );
+            })}
+        </View>
       ))}
       <Field label="Not (isteğe bağlı)" value={note} onChangeText={setNote} maxLength={500} />
       {error ? <Txt color={c.danger}>{error}</Txt> : null}

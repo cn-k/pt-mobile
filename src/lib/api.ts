@@ -91,6 +91,8 @@ export type Relationship = {
   assignedProgram: { id: string; name: string; dayNames: string[] } | null;
   /** Hoca programın ayrıntılarını öğrenciye gösteriyor mu. */
   programShared: boolean;
+  /** Ölçüm ekleme izni sunucudan gelir; eski sunucuda bu alan yoktur. */
+  canAddMeasurement?: boolean;
 };
 
 export type Invite = { code: string; link: string; expiresAt: string };
@@ -675,6 +677,14 @@ export type Measurement = {
   chestCm: number | null;
   armCm: number | null;
   thighCm: number | null;
+  /** Aşağıdakiler eski sunucuda yoktur. */
+  heightCm?: number | null;
+  neckCm?: number | null;
+  calfCm?: number | null;
+  bicepsMm?: number | null;
+  tricepsMm?: number | null;
+  subscapularMm?: number | null;
+  suprailiacMm?: number | null;
   note: string | null;
   recordedByMe: boolean;
   createdAt: string;
@@ -704,6 +714,31 @@ export function useCreateMeasurement(relationshipId: string) {
 
 export function useDeleteMeasurement() {
   return useInvalidating((id: string) => api<null>(`/api/measurements/${id}`, { method: 'DELETE' }), [keys.measurements]);
+}
+
+export type Parq = {
+  id: string;
+  answers: Record<string, boolean>;
+  details: Record<string, string>;
+  cleared: boolean;
+  createdAt: string;
+  expired: boolean;
+};
+
+export function useParq(relationshipId: string, enabled = true) {
+  return useQuery({
+    queryKey: [...keys.measurements, 'parq', relationshipId],
+    queryFn: () => api<{ latest: Parq | null }>(`/api/relationships/${relationshipId}/parq`),
+    enabled,
+  });
+}
+
+export function useSubmitParq(relationshipId: string) {
+  return useInvalidating(
+    (body: { answers: Record<string, boolean>; details: Record<string, string>; declared: boolean }) =>
+      api<Parq>(`/api/relationships/${relationshipId}/parq`, { method: 'POST', body }),
+    [keys.measurements],
+  );
 }
 
 export function useCredits(relationshipId: string) {

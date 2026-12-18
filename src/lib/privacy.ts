@@ -3,7 +3,7 @@
  * TASLAK: hukukçu onayı bekliyor. Köşeli parantezli yerler (veri sorumlusu bilgileri, sunucu konumu)
  * yayından önce doldurulmalı. Metin değişince PRIVACY_VERSION'ı artırın; kullanıcılardan yeniden onay istenir.
  */
-export const PRIVACY_VERSION = '2026-12-16-taslak';
+export const PRIVACY_VERSION = '2026-12-18-taslak';
 
 export const PRIVACY_DRAFT_NOTE = 'Bu metin taslaktır ve hukuki inceleme bekliyor.';
 
@@ -22,7 +22,7 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
       '• Ders ve takvim: ders istekleri, saatleri, yeri, katılım ve iptal bilgileri.\n' +
       '• Paket bilgileri: ders hakları, geçerlilik süresi ve hocanın girdiği paket ücreti.\n' +
       '• Antrenman: programlar, derslerde girilen setler (ağırlık, tekrar, süre).\n' +
-      '• Vücut ölçümleri: kilo, yağ oranı ve çevre ölçüleri. Bunlar sağlık verisi sayıldığı için özel nitelikli kişisel veridir ' +
+      '• Sağlık verileri: kilo, boy, yağ oranı, çevre ve deri kıvrımı ölçüleri ile sağlık formu (PAR-Q+) yanıtları. Bunlar özel nitelikli kişisel veridir ' +
       've yalnızca açık rızanızla işlenir.\n' +
       '• Geri bildirim: uygulama içinden gönderdiğiniz mesajlar.\n' +
       '• Teknik: oturum için kimlik doğrulama bilgisi, uygulama sürümü ve cihaz türü.',
@@ -34,7 +34,7 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
       'sözleşmenin kurulması ve ifası (KVKK m. 5/2-c).\n' +
       '• Uygulamanın güvenliği, hataların giderilmesi ve geri bildirimlerin değerlendirilmesi: meşru menfaat (KVKK m. 5/2-f).\n' +
       '• Mevzuattan doğan saklama yükümlülükleri: kanunlarda açıkça öngörülmesi ve hukuki yükümlülük (KVKK m. 5/2-a, 5/2-ç).\n' +
-      '• Vücut ölçümleri: açık rızanız (KVKK m. 6). Rıza vermezseniz ölçüm kaydedilemez; uygulamanın geri kalanını kullanmaya devam edersiniz.',
+      '• Sağlık verileri: açık rızanız (KVKK m. 6). Rıza vermezseniz ölçüm ve sağlık formu kaydedilemez; uygulamanın geri kalanını kullanmaya devam edersiniz.',
   },
   {
     title: 'Verilerinizi kimler görür?',
@@ -49,9 +49,9 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
     title: 'Ne kadar süre saklıyoruz?',
     body:
       'Verileriniz hesabınız açık olduğu sürece saklanır. Hesabınızı Profil ekranından silebilirsiniz: e-posta, telefon, doğum tarihi, ' +
-      'cinsiyet ve ölçümleriniz silinir. Birlikte çalıştığınız kişinin kayıtlarının (geçmiş dersler, paketler) bozulmaması ve olası ' +
-      'yasal saklama yükümlülükleri için adınız bu kayıtlarda "(hesap silindi)" ekiyle kalır. Ölçümler için verdiğiniz açık rızayı ' +
-      'Profil ekranından geri alabilirsiniz; bu durumda ölçümleriniz silinir.',
+      'cinsiyet, ölçümleriniz ve sağlık formunuz silinir. Birlikte çalıştığınız kişinin kayıtlarının (geçmiş dersler, paketler) bozulmaması ve olası ' +
+      'yasal saklama yükümlülükleri için adınız bu kayıtlarda "(hesap silindi)" ekiyle kalır. Sağlık verileri için verdiğiniz açık rızayı ' +
+      'Profil ekranından geri alabilirsiniz; bu durumda ölçümleriniz ve sağlık formunuz silinir.',
   },
   {
     title: 'Haklarınız',
