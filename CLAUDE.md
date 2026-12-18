@@ -43,12 +43,22 @@ npx expo lint
 `.env`: `EXPO_PUBLIC_API_URL` boşsa geliştirmede backend adresi Expo sunucusunun adresinden türetilir (`http://<IP>:7070`, `src/lib/config.ts`), ağ değişince elle güncellenmez. `EXPO_PUBLIC_AUTH_MODE` backend'deki `AUTH_MODE` ile aynı olmalı.
 `EXPO_PUBLIC_*` değerleri uygulamaya gömülür, gizli bilgi koymayın.
 
-## Durum (2026-12-15)
+## Durum (2026-12-18)
 
-Kullanıcı Expo Go ile telefonda dev modunda deniyor. Telefonda bildirilen ilk sorun (içeriğin iOS başlık çubuğu altında kalması) düzeltildi
+Android telefonda (Galaxy A10) canlı sunucuya bağlı Fitle APK'sı, iPhone'da Expo Go ile deneniyor (`npm run start:prod` canlıya, `npx expo start -c` Mac'teki backend'e bağlanır). Telefonda bildirilen ilk sorun (içeriğin iOS başlık çubuğu altında kalması) düzeltildi
 ve telefonda doğrulandı. Hoca ekranları (Programlar sekmesi, iptal ve gelmeme kuralı) `useIsTrainer()` ile görünür: hoca özelliği açık olana (`me.isTrainer`,
 kayıtta "Hoca mısın?" sorusu, Profil'de anahtar) veya en az bir bağlantısında hoca olana.
-Push bildirimleri: `lib/push.ts` oturum açılınca izin ister, Expo bildirim adresini `PUT /api/me/push-token` ile kaydeder, çıkışta siler; bildirime dokununca ders açılır. Expo Go'da paket hiç yüklenmez (Android Expo Go uzaktan bildirimi desteklemez), sadece EAS build'de çalışır. EAS projesi ve EAS Update kurulu (`eas.json`; uygulama ayarları EAS'te `preview`/`production` ortam değişkenleri, `.env` oraya gitmez). Android için `google-services.json` kökte, FCM V1 anahtarı EAS'te yüklü; ilk `preview` APK'sı 2026-12-16'da üretildi (bildirim henüz telefonda denenmedi). Paket kimliği `com.cakdeniz.fitle` (Android ve iOS; mağazaya yüklendikten sonra değiştirilemez). Hocanın bildirim ayarları Profil > Bildirimler.
+Push bildirimleri: `lib/push.ts` oturum açılınca izin ister, Expo bildirim adresini `PUT /api/me/push-token` ile kaydeder, çıkışta siler; bildirime dokununca ders açılır. Expo Go'da paket hiç yüklenmez (Android Expo Go uzaktan bildirimi desteklemez), sadece EAS build'de çalışır. EAS projesi ve EAS Update kurulu (`eas.json`; uygulama ayarları EAS'te `preview`/`production` ortam değişkenleri, `.env` oraya gitmez). Android için `google-services.json` kökte, FCM V1 anahtarı EAS'te yüklü; APK A10'da kurulu, bildirim uçtan uca çalışıyor. JS değişiklikleri `eas update` ile gider (telefonda uygulamayı iki kez açmak gerekir).
+Listeler kendiliğinden yenilenir (`lib/refresh.ts`: uygulamaya dönünce, bildirim gelince, sekme açılınca; ilişki ve ders listeleri 30 sn'de bir).
+Sunucu ve veritabanı yedeği hakkında: pt-server/CLAUDE.md "Canlı ortam". Paket kimliği `com.cakdeniz.fitle` (Android ve iOS; mağazaya yüklendikten sonra değiştirilemez). Hocanın bildirim ayarları Profil > Bildirimler.
 E-postayla istek almak Profil'de varsayılan kapalı bir ayar; istek yanıtı her durumda aynı mesajdır (bkz. pt-server/CLAUDE.md).
 Onaylanan, henüz yazılmayan: kurum ve yönetici rolü (ayrı web paneli).
 Park edilen iş: `park/native-tab-headers` dalı (sekmelerde yerel büyük başlık ve + butonu), Android'de denenecek.
+
+Sıradaki işler (önerilen ilk iş ders saatini değiştirme):
+- Ders saatini değiştirme (henüz yok).
+- Uygulama simgesi (hâlâ Expo varsayılanı).
+- Davet linki: `ptapp://` mesajlarda tıklanmıyor, `https` sayfası gerekiyor.
+- Sentry (development build'e geçerken).
+- Mağaza hazırlığı: herkese açık gizlilik ve hesap silme sayfaları, KVKK metni (hukukçu), Apple inceleme demo hesabı,
+  Google kapalı test şartı, Apple Developer üyeliği (iPhone derlemesi için).
