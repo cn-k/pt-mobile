@@ -228,6 +228,15 @@ export type Program = {
   updatedAt: string;
 };
 
+/** Öğrenciye atanmış bir program; `endedAt` null ise güncel olan. */
+export type ProgramAssignment = {
+  id: string;
+  name: string;
+  dayNames: string[];
+  assignedAt: string;
+  endedAt: string | null;
+};
+
 export type ProgramInput = {
   name: string;
   notes?: string;
@@ -516,7 +525,7 @@ export function useAssignProgram(relationshipId: string) {
         method: 'PUT',
         body: { programId },
       }),
-    [keys.relationships],
+    [keys.relationships, keys.programs],
   );
 }
 
@@ -532,19 +541,29 @@ export function useSetProgramSharing(relationshipId: string) {
   );
 }
 
-/** Atanmış programın tamamı: hoca her zaman, öğrenci hoca paylaşmışsa ve çalışma sürerken. */
-export function useAssignedProgram(relationshipId: string, enabled = true) {
+/**
+ * Atanmış programın tamamı: hoca her zaman, öğrenci hoca paylaşmışsa ve çalışma sürerken.
+ * `assignmentId` verilirse geçmişteki o atamanın içeriği.
+ */
+export function useAssignedProgram(relationshipId: string, assignmentId?: string) {
   return useQuery({
-    queryKey: [...keys.programs, 'assigned', relationshipId],
-    queryFn: () => api<Program>(`/api/relationships/${relationshipId}/program`),
-    enabled,
+    queryKey: [...keys.programs, 'assigned', relationshipId, assignmentId ?? 'current'],
+    queryFn: () =>
+      api<Program>(`/api/relationships/${relationshipId}/${assignmentId ? `programs/${assignmentId}` : 'program'}`),
+  });
+}
+
+export function useProgramHistory(relationshipId: string) {
+  return useQuery({
+    queryKey: [...keys.programs, 'history', relationshipId],
+    queryFn: () => api<ProgramAssignment[]>(`/api/relationships/${relationshipId}/programs`),
   });
 }
 
 export function useEndRelationship() {
   return useInvalidating(
     (id: string) => api<Relationship>(`/api/relationships/${id}/end`, { method: 'POST' }),
-    [keys.relationships, keys.sessions, keys.credits],
+    [keys.relationships, keys.sessions, keys.credits, keys.programs],
   );
 }
 

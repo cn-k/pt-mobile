@@ -1,13 +1,17 @@
 import { type Href, router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Linking, View } from 'react-native';
 
-import { AssignedProgramCard, canSeeBodyData, EndRelationshipLink, usePageRelationship } from '@/components/relationship-parts';
-import { ActionButton, Avatar, Card, ErrorText, ListGroup, ListRow, Loading, Row, Screen, StatTile, Txt, useColors } from '@/components/ui';
+import { canSeeBodyData, EndRelationshipLink, usePageRelationship } from '@/components/relationship-parts';
+import { ActionButton, Avatar, Card, ErrorText, ListGroup, ListRow, Loading, Row, Screen, Segmented, StatTile, Txt, useColors } from '@/components/ui';
 import { useCounterpartProfile, useCredits, useMeasurements, useParq, useRelationshipMetrics, useTrainingProgress } from '@/lib/api';
 import { formatDayLong } from '@/lib/dates';
 import { ageFrom, GENDER_LABELS } from '@/lib/profile';
 import { describeChange } from '@/lib/progress';
+
+import { ProgramTab } from './program-tab';
+
+type Tab = 'summary' | 'programs';
 
 /**
  * Bir bağlantının özeti; sayfanın konusu her zaman öğrenci.
@@ -40,6 +44,7 @@ export function RelationshipOverview({
   const parq = useParq(id, bodyVisible);
   const profile = useCounterpartProfile(id, rel?.status === 'active');
   const colors = useColors();
+  const [tab, setTab] = useState<Tab>('summary');
 
   function refresh() {
     rels.refetch();
@@ -78,7 +83,7 @@ export function RelationshipOverview({
   const topExercise = progress.data?.exercises.find((e) => e.workouts > 1 && e.last !== e.first) ?? progress.data?.exercises[0];
   const active = rel.status === 'active';
 
-  const go = (path: 'parq' | 'progress' | 'measurements' | 'sessions' | 'packages' | 'program', params: Record<string, string> = {}) =>
+  const go = (path: 'parq' | 'progress' | 'measurements' | 'sessions' | 'packages', params: Record<string, string> = {}) =>
     router.push({ pathname: `/relationship/[id]/${path}`, params: { id, ...params } } as Href);
   const requestLesson = () => router.push({ pathname: '/session/new', params: { relationshipId: id } });
 
@@ -186,29 +191,48 @@ export function RelationshipOverview({
     </ListGroup>
   );
 
+  const tabs = (
+    <Segmented<Tab>
+      options={[
+        { key: 'summary', label: 'Özet' },
+        { key: 'programs', label: 'Programlar' },
+      ]}
+      value={tab}
+      onChange={setTab}
+    />
+  );
+
+  /** Özet'te güncel programın adı; dokununca Programlar sekmesi açılır. */
+  const currentProgram = rel.assignedProgram ? (
+    <ListGroup>
+      <ListRow
+        first
+        icon="list"
+        accent="teal"
+        title={rel.assignedProgram.name}
+        subtitle={isTrainer ? 'Güncel program' : 'Programın'}
+        onPress={() => setTab('programs')}
+      />
+    </ListGroup>
+  ) : null;
+
   if (!isTrainer) {
+    // Çalışma bitince öğrenci programları görmez.
+    if (active && tab === 'programs') {
+      return shell(
+        <>
+          {tabs}
+          <ProgramTab rel={rel} />
+        </>,
+      );
+    }
     return shell(
       <>
+        {active ? tabs : null}
         {endedNotice}
+        {currentProgram}
         {stats}
         {details}
-        {rel.assignedProgram ? (
-          <ListGroup>
-            <ListRow
-              first
-              icon="list"
-              accent="teal"
-              title={rel.assignedProgram.name}
-              subtitleLines={2}
-              subtitle={
-                rel.assignedProgram.dayNames.length > 0
-                  ? `Programın · ${rel.assignedProgram.dayNames.join(' · ')}`
-                  : 'Programın'
-              }
-              onPress={rel.programShared ? () => go('program') : undefined}
-            />
-          </ListGroup>
-        ) : null}
         <Card>
           <Row style={{ gap: 12 }}>
             <Avatar name={person.displayName} size={44} />
@@ -269,11 +293,18 @@ export function RelationshipOverview({
           </Row>
         ) : null}
       </Card>
-      {endedNotice}
-      {stats}
-      {active ? <AssignedProgramCard rel={rel} /> : null}
-      {details}
-      {active ? <EndRelationshipLink rel={rel} /> : null}
+      {tabs}
+      {tab === 'programs' ? (
+        <ProgramTab rel={rel} />
+      ) : (
+        <>
+          {endedNotice}
+          {currentProgram}
+          {stats}
+          {details}
+          {active ? <EndRelationshipLink rel={rel} /> : null}
+        </>
+      )}
     </>,
   );
 }

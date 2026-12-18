@@ -5,10 +5,10 @@ import { Card, ErrorText, Loading, Row, Screen, Txt, useColors } from '@/compone
 import { useAssignedProgram } from '@/lib/api';
 import { targetText } from '@/lib/workout-format';
 
-/** Atanmış programın salt okunur görünümü (öğrenci, hoca paylaştıysa). */
+/** Güncel ya da eski bir atanmış programın salt okunur görünümü (öğrenci, hoca paylaştıysa). */
 export default function AssignedProgramScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const program = useAssignedProgram(id);
+  const { id, assignment } = useLocalSearchParams<{ id: string; assignment?: string }>();
+  const program = useAssignedProgram(id, assignment);
   const c = useColors();
   const p = program.data;
 

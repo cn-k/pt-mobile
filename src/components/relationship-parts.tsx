@@ -138,7 +138,7 @@ export function HistorySection({
 }
 
 /** Hocanın bu öğrenciye atadığı program. Derse antrenman eklerken önce bu program gösterilir. */
-export function AssignedProgramCard({ rel }: { rel: Relationship }) {
+export function AssignedProgramCard({ rel, since, onOpen }: { rel: Relationship; since?: string; onOpen?: () => void }) {
   const c = useColors();
   const programs = usePrograms();
   const assign = useAssignProgram(rel.id);
@@ -159,12 +159,12 @@ export function AssignedProgramCard({ rel }: { rel: Relationship }) {
         <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: c.accent.teal, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="list" size={17} color="#FFFFFF" />
         </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Txt bold>{current ? current.name : 'Program atanmadı'}</Txt>
+        <Pressable style={{ flex: 1, gap: 2 }} disabled={!onOpen} onPress={onOpen} accessibilityRole="button">
+          <Txt bold>{current ? `${current.name}${onOpen ? ' ›' : ''}` : 'Program atanmadı'}</Txt>
           <Txt muted size={13}>
-            Atanmış program
+            {since ?? 'Atanmış program'}
           </Txt>
-        </View>
+        </Pressable>
         <Button small variant="secondary" title={open ? 'Kapat' : current ? 'Değiştir' : 'Program ata'} onPress={() => setOpen(!open)} />
       </Row>
       {!open && !current ? (
