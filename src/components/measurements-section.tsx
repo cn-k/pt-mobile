@@ -21,6 +21,7 @@ type ValueKey =
   | 'weightKg'
   | 'heightCm'
   | 'bodyFatPct'
+  | 'musclePct'
   | 'waistCm'
   | 'hipCm'
   | 'neckCm'
@@ -45,6 +46,7 @@ const GROUPS: { kind: Kind; title: string; hint?: string; fields: FieldDef[] }[]
       { key: 'weightKg', label: 'Kilo', unit: 'kg' },
       { key: 'heightCm', label: 'Boy', unit: 'cm' },
       { key: 'bodyFatPct', label: 'Yağ oranı', unit: '%' },
+      { key: 'musclePct', label: 'Kas oranı', unit: '%' },
     ],
   },
   {
@@ -145,14 +147,18 @@ export function MeasurementsSection({ rel, initiallyAdding = false }: { rel: Rel
         <>
           {kind === 'general' ? <ProgressCard items={shown} /> : null}
           <SectionTitle>Geçmiş</SectionTitle>
-          {shown.map((m) => (
+          {shown.map((m, i) => (
             <MeasurementRow
-              key={m.id}
+              // Sekme değişince açık/kapalı durumu sıfırlansın.
+              key={`${kind}-${m.id}`}
               m={m}
               kind={kind}
+              older={shown.slice(i + 1)}
+              latest={i === 0}
               // Boy her ölçümde girilmeyebilir: o tarihte bilinen son boy kullanılır.
               heightCm={items.slice(items.indexOf(m)).find((x) => x.heightCm != null)?.heightCm}
-              canDelete={m.recordedByMe || rel.myRole === 'student'} />
+              canDelete={m.recordedByMe || rel.myRole === 'student'}
+            />
           ))}
         </>
       )}
@@ -257,11 +263,45 @@ function summaryLine(m: Measurement, kind: Kind): string {
     .join(' · ');
 }
 
-function MeasurementRow({ m, kind, heightCm, canDelete }: { m: Measurement; kind: Kind; heightCm?: number | null; canDelete: boolean }) {
+/** Aynı değerin bir önceki ölçümüne göre farkı: "↓1,2"; önceki yoksa ya da değişmediyse boş. */
+function change(m: Measurement, older: Measurement[], key: ValueKey): string {
+  const before = older.find((x) => x[key] != null)?.[key];
+  if (before == null) return '';
+  const diff = Math.round(((m[key] as number) - before) * 10) / 10;
+  return diff === 0 ? '' : `${diff > 0 ? '↑' : '↓'}${fmt(Math.abs(diff))}`;
+}
+
+/** Kapalı karttaki tek değer: çevrede bel, deri kıvrımında yağ oranı; yoksa girilmiş ilk değer. */
+function headline(m: Measurement, kind: Kind): FieldDef | undefined {
+  const preferred: ValueKey = kind === 'circumference' ? 'waistCm' : 'bodyFatPct';
+  const entered = fieldsOf(kind).filter((f) => m[f.key] != null);
+  return entered.find((f) => f.key === preferred) ?? entered[0];
+}
+
+function MeasurementRow({
+  m,
+  kind,
+  older,
+  latest,
+  heightCm,
+  canDelete,
+}: {
+  m: Measurement;
+  kind: Kind;
+  /** Bu tipteki daha eski ölçümler, yeniden eskiye. */
+  older: Measurement[];
+  latest: boolean;
+  heightCm?: number | null;
+  canDelete: boolean;
+}) {
   const c = useColors();
   const del = useDeleteMeasurement();
   const mixed = KIND_OPTIONS.some((o) => o.key !== kind && hasKind(m, o.key));
   const derived = derivedLine(m, kind, heightCm);
+  // Genel kısa olduğu için hep açık; diğerlerinde en son ölçüm açık gelir.
+  const collapsible = kind !== 'general';
+  const [open, setOpen] = useState(!collapsible || latest);
+  const head = headline(m, kind);
 
   function confirmDelete() {
     Alert.alert('Ölçümü sil', `${formatBirthDate(m.measuredOn)} tarihli ölçüm silinsin mi?${mixed ? ' Aynı kayıttaki diğer tiplerin değerleri de silinir.' : ''} Bu işlem geri alınamaz.`, [
@@ -277,27 +317,61 @@ function MeasurementRow({ m, kind, heightCm, canDelete }: { m: Measurement; kind
     ]);
   }
 
+  const deleteLink = canDelete ? (
+    <Pressable onPress={confirmDelete} hitSlop={8} disabled={del.isPending}>
+      <Txt size={13} color={c.danger}>
+        Sil
+      </Txt>
+    </Pressable>
+  ) : null;
+
   return (
     <Card>
-      <Row>
-        <Txt bold style={{ flex: 1 }}>
-          {formatBirthDate(m.measuredOn)}
-        </Txt>
-        {canDelete ? (
-          <Pressable onPress={confirmDelete} hitSlop={8} disabled={del.isPending}>
-            <Txt size={13} color={c.danger}>
-              Sil
-            </Txt>
-          </Pressable>
-        ) : null}
-      </Row>
-      <Txt>{summaryLine(m, kind)}</Txt>
-      {derived ? <Txt size={13}>{derived}</Txt> : null}
-      {m.note ? (
+      <Pressable
+        disabled={!collapsible}
+        onPress={() => setOpen(!open)}
+        accessibilityRole={collapsible ? 'button' : undefined}
+        accessibilityState={collapsible ? { expanded: open } : undefined}>
+        <Row>
+          <Txt bold style={{ flex: 1 }}>
+            {formatBirthDate(m.measuredOn)}
+          </Txt>
+          {!collapsible ? (
+            deleteLink
+          ) : (
+            <>
+              {!open && head ? (
+                <Txt size={13}>
+                  {head.label} {valueText(head.key, m[head.key] as number)} {change(m, older, head.key)}
+                </Txt>
+              ) : null}
+              <Txt muted>{open ? '▴' : '▾'}</Txt>
+            </>
+          )}
+        </Row>
+      </Pressable>
+      {!open ? null : collapsible ? (
+        fieldsOf(kind)
+          .filter((f) => m[f.key] != null)
+          .map((f) => (
+            <Row key={f.key}>
+              <Txt style={{ flex: 1 }}>{f.label}</Txt>
+              <Txt bold>{valueText(f.key, m[f.key] as number)}</Txt>
+              <Txt muted size={13} style={{ width: 52, textAlign: 'right' }}>
+                {change(m, older, f.key)}
+              </Txt>
+            </Row>
+          ))
+      ) : (
+        <Txt>{summaryLine(m, kind)}</Txt>
+      )}
+      {open && derived ? <Txt size={13}>{derived}</Txt> : null}
+      {open && m.note ? (
         <Txt muted size={13}>
           {m.note}
         </Txt>
       ) : null}
+      {open && collapsible ? <View style={{ alignSelf: 'flex-end' }}>{deleteLink}</View> : null}
     </Card>
   );
 }

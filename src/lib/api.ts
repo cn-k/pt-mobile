@@ -705,6 +705,7 @@ export type Measurement = {
   measuredOn: string;
   weightKg: number | null;
   bodyFatPct: number | null;
+  musclePct: number | null;
   waistCm: number | null;
   hipCm: number | null;
   chestCm: number | null;
