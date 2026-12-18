@@ -402,7 +402,33 @@ export function NewPackageCard({ relationshipId }: { relationshipId: string }) {
   );
 }
 
-export function PackageCard({ relationshipId, p, canEdit }: { relationshipId: string; p: Package; canEdit: boolean }) {
+/** Paketin açılış ve bitiş bilgisi. */
+function packageDates(p: Package): string {
+  const end =
+    p.status === 'closed' && p.closedAt
+      ? `Kapatıldı: ${formatDayLong(p.closedAt)}`
+      : p.finishedOn
+        ? `Haklar bitti: ${formatDate(p.finishedOn)}`
+        : p.expiresOn
+          ? p.expired
+            ? `Süresi doldu: ${formatDate(p.expiresOn)}`
+            : `${formatDate(p.expiresOn)} tarihine kadar geçerli`
+          : null;
+  return [`Oluşturuldu: ${formatDayLong(p.createdAt)}`, end].filter(Boolean).join('\n');
+}
+
+/** `onPress` verilirse liste kartı (sadece özet); verilmezse detay kartı (hocanın işlemleriyle). */
+export function PackageCard({
+  relationshipId,
+  p,
+  canEdit,
+  onPress,
+}: {
+  relationshipId: string;
+  p: Package;
+  canEdit: boolean;
+  onPress?: () => void;
+}) {
   const colors = useColors();
   const adjust = useAdjustPackage(relationshipId);
   const close = useClosePackage(relationshipId);
@@ -415,7 +441,8 @@ export function PackageCard({ relationshipId, p, canEdit }: { relationshipId: st
     Alert.alert('Hata', errorMessage(e));
   }
 
-  return (
+  const editable = canEdit && !onPress;
+  const card = (
     <Card style={inactive ? { opacity: 0.6 } : undefined}>
       <Row>
         <Txt bold size={17} style={{ flex: 1 }}>
@@ -430,9 +457,8 @@ export function PackageCard({ relationshipId, p, canEdit }: { relationshipId: st
         {p.adjustments !== 0 ? ` · düzeltme ${p.adjustments > 0 ? '+' : ''}${p.adjustments}` : ''}
       </Txt>
       <Txt muted size={13}>
-        {formatDayLong(p.createdAt)} eklendi
-        {p.expiresOn ? ` · ${formatDate(p.expiresOn)} tarihine kadar geçerli` : ''}
-        {p.price !== null ? ` · ${formatPrice(p.price)}` : ''}
+        {packageDates(p)}
+        {p.price !== null ? `\n${formatPrice(p.price)}` : ''}
       </Txt>
       {p.note ? <Txt size={13}>{p.note}</Txt> : null}
       {p.paid === undefined ? null : (
@@ -440,7 +466,7 @@ export function PackageCard({ relationshipId, p, canEdit }: { relationshipId: st
           <Txt bold size={13} color={p.paid ? colors.success : colors.warning}>
             {p.paid ? 'Ödeme alındı' : 'Ödeme alınmadı'}
           </Txt>
-          {canEdit ? (
+          {editable ? (
             <Switch
               accessibilityLabel="Ödeme alındı"
               value={p.paid}
@@ -450,7 +476,7 @@ export function PackageCard({ relationshipId, p, canEdit }: { relationshipId: st
           ) : null}
         </Row>
       )}
-      {canEdit && p.status === 'active' ? (
+      {editable && p.status === 'active' ? (
         <Row>
           <View style={{ flex: 1 }}>
             <Button
@@ -502,6 +528,12 @@ export function PackageCard({ relationshipId, p, canEdit }: { relationshipId: st
         </Txt>
       ) : null}
     </Card>
+  );
+  if (!onPress) return card;
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+      {card}
+    </Pressable>
   );
 }
 

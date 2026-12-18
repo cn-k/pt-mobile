@@ -149,6 +149,8 @@ export type Package = {
   note: string | null;
   /** Eski sunucuda bu alan yoktur. */
   paid?: boolean;
+  /** Hakları biten pakette son hareketin günü; eski sunucuda yoktur. */
+  finishedOn?: string | null;
   createdAt: string;
   closedAt: string | null;
 };
@@ -765,8 +767,17 @@ function useCreditMutation<TVars>(relationshipId: string, fn: (vars: TVars) => P
     mutationFn: fn,
     onSuccess: (data) => {
       qc.setQueryData([...keys.credits, relationshipId], data);
-      return Promise.all([qc.invalidateQueries({ queryKey: keys.sessions }), qc.invalidateQueries({ queryKey: keys.relationships })]);
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: [...keys.credits, relationshipId, 'history'] }),qc.invalidateQueries({ queryKey: keys.sessions }), qc.invalidateQueries({ queryKey: keys.relationships })]);
     },
+  });
+}
+
+/** Bir paketin tüm hak hareketleri, eskiden yeniye. */
+export function usePackageHistory(relationshipId: string, packageId: string) {
+  return useQuery({
+    queryKey: [...keys.credits, relationshipId, 'history', packageId],
+    queryFn: () => api<LedgerEntry[]>(`/api/packages/${packageId}/history`),
   });
 }
 

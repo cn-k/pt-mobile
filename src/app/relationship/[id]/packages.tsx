@@ -1,13 +1,10 @@
-import { useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
 
 import { NewPackageCard, PackageCard, SummaryCard, usePageRelationship } from '@/components/relationship-parts';
-import { Card, ErrorText, Loading, Row, Screen, SectionTitle, Txt } from '@/components/ui';
+import { ErrorText, Loading, Screen, SectionTitle, Txt } from '@/components/ui';
 import { useCredits } from '@/lib/api';
-import { LEDGER_LABELS } from '@/lib/credits';
-import { formatDayLong, formatTime } from '@/lib/dates';
 
-/** Paketler, kalan haklar ve hak hareketleri. */
+/** Kalan haklar ve paket listesi; bir paketin geçmişi kendi sayfasında. */
 export default function PackagesScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { rel } = usePageRelationship(id);
@@ -29,30 +26,15 @@ export default function PackagesScreen() {
             <Txt muted>{c.myRole === 'trainer' ? 'Henüz paket eklemediniz.' : 'Hocanız henüz paket eklemedi.'}</Txt>
           ) : null}
           {c.packages.map((p) => (
-            <PackageCard key={p.id} relationshipId={id} p={p} canEdit={c.myRole === 'trainer'} />
+            <PackageCard
+              key={p.id}
+              relationshipId={id}
+              p={p}
+              canEdit={c.myRole === 'trainer'}
+              onPress={() => router.push({ pathname: '/relationship/[id]/package/[packageId]', params: { id, packageId: p.id } })}
+            />
           ))}
 
-          {c.history.length > 0 ? (
-            <>
-              <SectionTitle>Hak geçmişi</SectionTitle>
-              <Card>
-                {c.history.map((e) => (
-                  <View key={e.id} style={{ gap: 2, paddingVertical: 4 }}>
-                    <Row>
-                      <Txt style={{ flex: 1 }}>{LEDGER_LABELS[e.kind]}</Txt>
-                      {e.amount !== 0 ? <Txt bold>{e.amount > 0 ? `+${e.amount}` : e.amount}</Txt> : null}
-                    </Row>
-                    <Txt muted size={12}>
-                      {e.sessionStartsAt
-                        ? `${formatDayLong(e.sessionStartsAt)} ${formatTime(e.sessionStartsAt)} dersi`
-                        : formatDayLong(e.createdAt)}
-                      {e.note ? ` · ${e.note}` : ''}
-                    </Txt>
-                  </View>
-                ))}
-              </Card>
-            </>
-          ) : null}
         </>
       ) : null}
     </Screen>
