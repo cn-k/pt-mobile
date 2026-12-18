@@ -12,6 +12,7 @@ import {
   useAdjustPackage,
   useAssignProgram,
   useClosePackage,
+  usePackagePayment,
   useCreatePackage,
   useEndRelationship,
   usePrograms,
@@ -331,6 +332,7 @@ export function NewPackageCard({ relationshipId }: { relationshipId: string }) {
   const [expiryDays, setExpiryDays] = useState<number | null>(null);
   const [price, setPrice] = useState('');
   const [note, setNote] = useState('');
+  const [paid, setPaid] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!open) return <Button variant="secondary" icon="plus" title="Paket ekle" onPress={() => setOpen(true)} />;
@@ -347,12 +349,14 @@ export function NewPackageCard({ relationshipId }: { relationshipId: string }) {
         expiresOn: expiryDays === null ? undefined : toLocalDateString(addDays(new Date(), expiryDays)),
         price: p,
         note: note.trim() || undefined,
+        paid,
       },
       {
         onSuccess: () => {
           setOpen(false);
           setPrice('');
           setNote('');
+          setPaid(false);
         },
         onError: (e) => setError(errorMessage(e)),
       },
@@ -380,7 +384,11 @@ export function NewPackageCard({ relationshipId }: { relationshipId: string }) {
         ))}
       </Wrap>
       <Field label="Fiyat (₺, isteğe bağlı)" value={price} onChangeText={setPrice} keyboardType="decimal-pad" />
-      <Field label="Not (isteğe bağlı)" value={note} onChangeText={setNote} placeholder="Örn. Ocak paketi, nakit ödendi" />
+      <Field label="Not (isteğe bağlı)" value={note} onChangeText={setNote} placeholder="Örn. Ocak paketi" />
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Txt>Ödeme alındı</Txt>
+        <Switch value={paid} onValueChange={setPaid} />
+      </Row>
       {error ? <ErrorText error={new Error(error)} /> : null}
       <Row>
         <View style={{ flex: 1 }}>
@@ -398,6 +406,7 @@ export function PackageCard({ relationshipId, p, canEdit }: { relationshipId: st
   const colors = useColors();
   const adjust = useAdjustPackage(relationshipId);
   const close = useClosePackage(relationshipId);
+  const payment = usePackagePayment(relationshipId);
   const total = p.totalCredits + p.adjustments;
   const used = p.consumed + p.burned;
   const inactive = p.status === 'closed' || p.expired;
@@ -426,6 +435,21 @@ export function PackageCard({ relationshipId, p, canEdit }: { relationshipId: st
         {p.price !== null ? ` · ${formatPrice(p.price)}` : ''}
       </Txt>
       {p.note ? <Txt size={13}>{p.note}</Txt> : null}
+      {p.paid === undefined ? null : (
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Txt bold size={13} color={p.paid ? colors.success : colors.warning}>
+            {p.paid ? 'Ödeme alındı' : 'Ödeme alınmadı'}
+          </Txt>
+          {canEdit ? (
+            <Switch
+              accessibilityLabel="Ödeme alındı"
+              value={p.paid}
+              disabled={payment.isPending}
+              onValueChange={(paid) => payment.mutate({ packageId: p.id, paid }, { onError })}
+            />
+          ) : null}
+        </Row>
+      )}
       {canEdit && p.status === 'active' ? (
         <Row>
           <View style={{ flex: 1 }}>

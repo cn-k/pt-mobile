@@ -145,6 +145,8 @@ export type Package = {
   status: 'active' | 'closed';
   price: number | null;
   note: string | null;
+  /** Eski sunucuda bu alan yoktur. */
+  paid?: boolean;
   createdAt: string;
   closedAt: string | null;
 };
@@ -724,11 +726,17 @@ function useCreditMutation<TVars>(relationshipId: string, fn: (vars: TVars) => P
 }
 
 export function useCreatePackage(relationshipId: string) {
-  return useCreditMutation(relationshipId, (body: { credits: number; expiresOn?: string; price?: number; note?: string }) =>
+  return useCreditMutation(relationshipId, (body: { credits: number; expiresOn?: string; price?: number; note?: string; paid: boolean }) =>
     api<CreditSummary>(`/api/relationships/${relationshipId}/packages`, {
       method: 'POST',
       body,
     }),
+  );
+}
+
+export function usePackagePayment(relationshipId: string) {
+  return useCreditMutation(relationshipId, (vars: { packageId: string; paid: boolean }) =>
+    api<CreditSummary>(`/api/packages/${vars.packageId}/payment`, { method: 'PUT', body: { paid: vars.paid } }),
   );
 }
 
