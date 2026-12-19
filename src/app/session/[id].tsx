@@ -8,6 +8,7 @@ import { RescheduleRequestCard } from '@/components/reschedule-request';
 import { counterpartName } from '@/components/session-row';
 import { ActionButton, Avatar, Button, Card, ErrorText, Field, Loading, Row, Screen, StatusBadge, Txt, useColors } from '@/components/ui';
 import { ParqAlert } from '@/components/parq-section';
+import { SetsAlert } from '@/components/set-permission';
 import { WorkoutSection } from '@/components/workout-section';
 import { errorMessage, useAttendance, useCancelSession, useRespondSession, useSession, useRelationships } from '@/lib/api';
 import { formatDayLong, formatTime } from '@/lib/dates';
@@ -185,6 +186,7 @@ export default function SessionDetailScreen() {
       {s.canReschedule && rescheduleOpen ? <RescheduleSection session={s} onClose={() => setRescheduleOpen(false)} /> : null}
 
       <ParqAlert rel={rels.data?.find((r) => r.id === s.relationshipId)} />
+      <SetsAlert rel={rels.data?.find((r) => r.id === s.relationshipId)} sessionId={s.id} />
       <WorkoutSection session={s} />
 
       {noCreditWarning && s.relationshipId ? (

@@ -73,18 +73,8 @@ export function WorkoutSection({ session }: { session: Session }) {
           ) : null}
           <Button
             variant="secondary"
-            icon={w.exercises.length === 0 && w.canEditExercises ? 'plus' : w.canLog ? 'checklist' : 'list'}
-            title={
-              w.exercises.length === 0 && w.canEditExercises
-                ? 'Egzersiz ekle'
-                : w.canLog
-                  ? loggedCount > 0
-                    ? 'Setleri girmeye devam et'
-                    : 'Setleri gir'
-                  : w.canEditExercises
-                    ? 'Antrenmanı düzenle'
-                    : 'Antrenmanı görüntüle'
-            }
+            icon={w.exercises.length === 0 && w.canEditExercises ? 'plus' : 'list'}
+            title={w.exercises.length === 0 && w.canEditExercises ? 'Egzersiz ekle' : 'Antrenmanı görüntüle'}
             onPress={() => router.push({ pathname: '/session/workout/[id]', params: { id: session.id } })}
           />
           {canPlan && w.canEditPlan ? (

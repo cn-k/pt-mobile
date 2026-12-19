@@ -80,6 +80,7 @@ function RootNavigator() {
           <Stack.Screen name="relationship/[id]/parq" options={{ title: 'Sağlık formu' }} />
           <Stack.Screen name="relationship/[id]/sessions" options={{ title: 'Dersler' }} />
           <Stack.Screen name="relationship/[id]/packages" options={{ title: 'Paketler' }} />
+          <Stack.Screen name="relationship/[id]/permissions" options={{ title: 'İzinler' }} />
           <Stack.Screen name="relationship/[id]/programs" options={{ title: 'Eski programlar' }} />
           <Stack.Screen name="relationship/[id]/package/[packageId]" options={{ title: 'Paket' }} />
           <Stack.Screen name="relationship/[id]/program" options={{ title: 'Program' }} />

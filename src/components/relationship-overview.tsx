@@ -5,7 +5,9 @@ import { Linking, View } from 'react-native';
 import { AssignedProgramCard, canSeeBodyData, EndRelationshipLink, usePageRelationship } from '@/components/relationship-parts';
 import { ActionButton, Avatar, Card, ErrorText, ListGroup, ListRow, Loading, Row, Screen, StatTile, Txt, useColors } from '@/components/ui';
 import { ParqAlert } from '@/components/parq-section';
+import { SetsAlert } from '@/components/set-permission';
 import {
+  type Relationship,
   useCounterpartProfile,
   useCredits,
   useMeasurements,
@@ -18,6 +20,12 @@ import { formatDate } from '@/lib/credits';
 import { formatDayLong, toLocalDateString } from '@/lib/dates';
 import { ageFrom, GENDER_LABELS } from '@/lib/profile';
 import { describeChange } from '@/lib/progress';
+
+/** İzinler satırının altındaki özet: "Set: Haber ver · Program: gizli". */
+function permissionSummary(rel: Relationship): string {
+  const set = rel.setPermission ? `Set: ${{ allow: 'Evet', notify: 'Haber ver', deny: 'Hayır' }[rel.setPermission]} · ` : '';
+  return `${set}Program: ${rel.programShared ? 'görünür' : 'gizli'}`;
+}
 
 /**
  * Bir bağlantının özeti; sayfanın konusu her zaman öğrenci.
@@ -90,7 +98,7 @@ export function RelationshipOverview({
   const topExercise = progress.data?.exercises.find((e) => e.workouts > 1 && e.last !== e.first) ?? progress.data?.exercises[0];
   const active = rel.status === 'active';
 
-  const go = (path: 'parq' | 'progress' | 'measurements' | 'sessions' | 'packages' | 'program' | 'programs', params: Record<string, string> = {}) =>
+  const go = (path: 'parq' | 'progress' | 'measurements' | 'sessions' | 'packages' | 'program' | 'programs' | 'permissions', params: Record<string, string> = {}) =>
     router.push({ pathname: `/relationship/[id]/${path}`, params: { id, ...params } } as Href);
   const currentAssignment = history.data?.find((a) => !a.endedAt);
   const since = currentAssignment
@@ -203,6 +211,9 @@ export function RelationshipOverview({
       {pastCount > 0 ? (
         <ListRow icon="list" accent="teal" title="Eski programlar" subtitle={`${pastCount} program`} onPress={() => go('programs')} />
       ) : null}
+      {isTrainer && active ? (
+        <ListRow icon="key" accent="blue" title="İzinler" subtitle={permissionSummary(rel)} onPress={() => go('permissions')} />
+      ) : null}
     </ListGroup>
   );
 
@@ -291,6 +302,7 @@ export function RelationshipOverview({
         ) : null}
       </Card>
       <ParqAlert rel={rel} />
+      <SetsAlert rel={rel} />
       {endedNotice}
       {stats}
       {active ? (

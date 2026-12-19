@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Pressable, Switch, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Button, Card, Chip, ErrorText, Field, Loading, Row, SectionTitle, Txt, useColors, Wrap } from '@/components/ui';
@@ -19,7 +19,6 @@ import {
   useRelationshipHistory,
   useRelationshipMetrics,
   useRelationships,
-  useSetProgramSharing,
 } from '@/lib/api';
 import { formatDate, formatPrice, policyText } from '@/lib/credits';
 import { addDays, formatDayLong, formatTime, toLocalDateString } from '@/lib/dates';
@@ -142,7 +141,6 @@ export function AssignedProgramCard({ rel, since, onOpen }: { rel: Relationship;
   const c = useColors();
   const programs = usePrograms();
   const assign = useAssignProgram(rel.id);
-  const sharing = useSetProgramSharing(rel.id);
   const [open, setOpen] = useState(false);
   const current = rel.assignedProgram;
 
@@ -171,23 +169,6 @@ export function AssignedProgramCard({ rel, since, onOpen }: { rel: Relationship;
         <Txt muted size={13}>
           Atadığınız program, bu öğrencinin derslerine antrenman eklerken önce gösterilir.
         </Txt>
-      ) : null}
-      {!open && current ? (
-        <Row style={{ gap: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border, paddingTop: 10 }}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Txt>Programı öğrenci görebilsin</Txt>
-            <Txt muted size={13}>
-              {rel.programShared
-                ? 'Öğrenci günleri, egzersizleri ve hedefleri görebilir.'
-                : 'Öğrenci sadece programın ve günlerin adını görür. Derslerine eklenen antrenmanları her zaman görür.'}
-            </Txt>
-          </View>
-          <Switch
-            value={rel.programShared}
-            disabled={sharing.isPending}
-            onValueChange={(v) => sharing.mutate(v, { onError: (e) => Alert.alert('Hata', errorMessage(e)) })}
-          />
-        </Row>
       ) : null}
       {open ? (
         <View>

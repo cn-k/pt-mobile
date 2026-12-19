@@ -95,7 +95,13 @@ export type Relationship = {
   canAddMeasurement?: boolean;
   /** Hocaya: öğrencinin henüz görmediği bir sağlık formu var. */
   parqReviewNeeded?: boolean;
+  setPermission?: SetPermission;
+  /** Hocaya: öğrencinin set girdiği, henüz bakılmamış dersler; en yenisi ilk. */
+  unseenWorkoutSessionIds?: string[];
 };
+
+/** Öğrencinin set girme yetkisi; 'notify': girer, hocaya haber verilir. */
+export type SetPermission = 'allow' | 'notify' | 'deny';
 
 export type Invite = { code: string; link: string; expiresAt: string };
 
@@ -263,6 +269,8 @@ export type LoggedSet = {
   reps: number | null;
   seconds: number | null;
   loggedAt: string;
+  /** Sadece hocaya: seti son giren öğrenci. */
+  byStudent?: boolean;
 };
 
 export type WorkoutExercise = Omit<ProgramExercise, 'position'> & {
@@ -280,6 +288,10 @@ export type Workout = {
   /** Hoca, set girilmiş olsa bile derse özel egzersiz ekleyip çıkarabilir, hedefleri ve sırayı değiştirebilir. */
   canEditExercises: boolean;
   canLog: boolean;
+  /** canLog false ise neden; eski sunucuda yoktur. */
+  logLock?: 'status' | 'denied' | 'expired' | null;
+  /** Sadece hocaya: öğrencinin değiştirdiği, görülmemiş setler var. */
+  studentChanged?: boolean;
   exercises: WorkoutExercise[];
 };
 
@@ -534,6 +546,14 @@ export function useAssignProgram(relationshipId: string) {
 }
 
 /** Hoca, atanmış programın ayrıntılarını öğrenciye gösterir veya gizler. */
+export function useSetSetPermission(relationshipId: string) {
+  return useInvalidating(
+    (permission: SetPermission) =>
+      api<Relationship>(`/api/relationships/${relationshipId}/set-permission`, { method: 'PUT', body: { permission } }),
+    [keys.relationships, keys.workout],
+  );
+}
+
 export function useSetProgramSharing(relationshipId: string) {
   return useInvalidating(
     (shared: boolean) =>
@@ -1066,6 +1086,14 @@ export function useWorkout(sessionId: string) {
     queryKey: [...keys.workout, sessionId],
     queryFn: () => api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout`),
   });
+}
+
+/** Hoca, öğrencinin girdiği setleri gördüğünü işaretler. */
+export function useReviewWorkout(sessionId: string) {
+  return useInvalidating(
+    () => api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/review`, { method: 'POST' }),
+    [keys.workout, keys.relationships],
+  );
 }
 
 /** Antrenman değişikliklerinde sunucunun döndürdüğü güncel antrenmanı önbelleğe yazar. */
