@@ -6,12 +6,12 @@ import { useMe } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { config } from '@/lib/config';
 
-const POLL_MS = 30_000;
+const POLL_MS = 5_000;
 /** Takvim ve Profil'deki uyarılar aynı anda sormasın diye son kontrol zamanı paylaşılır. */
 let lastCheck = 0;
 
 /**
- * Uyarı görünürken doğrulamayı kendiliğinden fark eder: ekran açılınca, uygulamaya geri dönülünce ve 30 saniyede bir
+ * Uyarı görünürken doğrulamayı kendiliğinden fark eder: ekran açılınca, uygulamaya geri dönülünce ve 5 saniyede bir
  * (sadece uygulama ön plandayken) Firebase'e sessizce sorar. Doğrulanınca profil yeniden alınır, uyarı kaybolur.
  */
 function useAutoVerificationCheck(active: boolean, check: () => Promise<boolean>, onVerified: () => void) {
@@ -86,7 +86,7 @@ export function VerifyEmailBanner() {
     <Card style={{ borderLeftWidth: 4, borderLeftColor: c.warning }}>
       <Txt bold>E-posta adresini doğrula</Txt>
       <Txt muted size={13}>
-        {me.data.email} adresine bir doğrulama bağlantısı gönderdik. Hocaların sana e-postayla davet gönderebilmesi için gerekli.
+        {me.data.email} adresine bir doğrulama bağlantısı gönderdik. Hocaların sana e-postayla davet gönderebilmesi için gerekli. Doğrulayınca bu kutu kendiliğinden kapanır.
       </Txt>
       <Row style={{ gap: 8 }}>
         <Button small variant="secondary" title="Doğruladım" loading={busy === 'check'} onPress={check} />
