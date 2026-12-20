@@ -1,11 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { Participants } from '@/components/participants';
 import { RescheduleSection } from '@/components/reschedule-section';
 import { RescheduleRequestCard } from '@/components/reschedule-request';
-import { counterpartName } from '@/components/session-row';
+import { activeParticipants, counterpartName } from '@/components/session-row';
 import { ActionButton, Avatar, Button, Card, ErrorText, Field, Loading, Row, Screen, StatusBadge, Txt, useColors } from '@/components/ui';
 import { ParqAlert } from '@/components/parq-section';
 import { SetsAlert } from '@/components/set-permission';
@@ -41,19 +42,27 @@ export default function SessionDetailScreen() {
   }
 
   const s = session.data;
+  // Hocanın grup dersinde tek bir karşı taraf yoktur; kişiler katılımcı listesinde.
+  const groupTrainer = !!s.isGroup && s.myRole === 'trainer';
+  // Öğrenci grup dersini iptal etmez, sadece kendisi ayrılır.
+  const leaving = !!s.isGroup && s.myRole === 'student';
   const cancellable = (s.status === 'requested' || s.status === 'scheduled') && new Date(s.startsAt) > new Date();
 
   function confirmCancel(scope: 'this' | 'following') {
     Alert.alert(
-      scope === 'this' ? 'Dersi iptal et' : 'Bu ve sonraki dersleri iptal et',
+      scope === 'this' ? (leaving ? 'Dersten ayrıl' : 'Dersi iptal et') : 'Bu ve sonraki dersleri iptal et',
       (scope === 'this'
-        ? 'Sadece bu ders iptal edilecek.'
+        ? leaving
+          ? 'Bu dersten ayrılacaksın; ders diğerleriyle devam eder.'
+          : groupTrainer
+            ? 'Grup dersi herkes için iptal edilecek.'
+            : 'Sadece bu ders iptal edilecek.'
         : 'Bu ders ve serideki sonraki tüm dersler iptal edilecek, tekrar burada sona erecek.') +
         (s.lateCancelBurnsCredit ? '\n\nGeç iptal: hocanızın kuralı gereği bu dersin hakkı yanacak.' : ''),
       [
         { text: 'Vazgeç', style: 'cancel' },
         {
-          text: 'İptal et',
+          text: leaving ? 'Ayrıl' : 'İptal et',
           style: 'destructive',
           onPress: () =>
             cancel.mutate(
@@ -70,10 +79,11 @@ export default function SessionDetailScreen() {
 
   // Paket bilgisinin yeri öğrenci sayfası; burada sadece hocayı ilgilendiren istisna gösterilir.
   // İstek aşamasında hak henüz ayrılmaz (kabul edilince ayrılır); uyarı sadece onaylanmış ve hak ayrılamamış derste.
-  const noCreditWarning = s.myRole === 'trainer' && s.status === 'scheduled' && s.creditState === 'none';
+  const noCreditWarning = !groupTrainer && s.myRole === 'trainer' && s.status === 'scheduled' && s.creditState === 'none';
   const details = [
     LOCATION_LABELS[s.location.type] + (s.location.text ? ` · ${s.location.text}` : ''),
     s.seriesId ? 'Her hafta' : null,
+    s.isGroup && s.myRole === 'student' ? 'Grup dersi' : null,
   ].filter(Boolean);
 
   return (
@@ -85,7 +95,7 @@ export default function SessionDetailScreen() {
           {counterpartName(s)}
         </Txt>
         <Txt muted size={13}>
-          {s.myRole === 'trainer' ? 'Öğrenciniz' : 'Hocanız'}
+          {groupTrainer ? 'Katılımcılar aşağıda' : s.myRole === 'trainer' ? 'Öğrenciniz' : 'Hocanız'}
         </Txt>
         <Txt bold size={16} style={{ marginTop: 6 }}>
           {formatDayLong(s.startsAt)} · {formatTime(s.startsAt)}-{formatTime(s.endsAt)}
@@ -114,7 +124,7 @@ export default function SessionDetailScreen() {
               />
             </>
           ) : null}
-          {s.canMarkAttendance ? (
+          {s.canMarkAttendance && !groupTrainer ? (
             <>
               <ActionButton
                 icon="check"
@@ -156,7 +166,7 @@ export default function SessionDetailScreen() {
             <ActionButton
               icon="xmark"
               tone="danger"
-              label="İptal et"
+              label={leaving ? 'Ayrıl' : 'İptal et'}
               selected={cancelOpen}
               onPress={() => {
                 setCancelOpen(!cancelOpen);
@@ -170,7 +180,7 @@ export default function SessionDetailScreen() {
             Her hafta tekrarlayan bir seri. Yanıtınız tüm seriye uygulanır.
           </Txt>
         ) : null}
-        {s.canMarkAttendance ? (
+        {s.canMarkAttendance && !groupTrainer ? (
           <Txt muted size={13} style={{ textAlign: 'center' }}>
             {s.status === 'no_show'
               ? 'Gelmedi olarak işaretlendi. Yanlışsa "Geldi"ye dokunun.'
@@ -185,8 +195,16 @@ export default function SessionDetailScreen() {
       <RescheduleRequestCard session={s} />
       {s.canReschedule && rescheduleOpen ? <RescheduleSection session={s} onClose={() => setRescheduleOpen(false)} /> : null}
 
-      <ParqAlert rel={rels.data?.find((r) => r.id === s.relationshipId)} />
-      <SetsAlert rel={rels.data?.find((r) => r.id === s.relationshipId)} sessionId={s.id} />
+      {groupTrainer ? <Participants session={s} /> : null}
+      {(groupTrainer ? activeParticipants(s).map((p) => p.relationshipId) : [s.relationshipId]).map((relationshipId) => {
+        const rel = rels.data?.find((r) => r.id === relationshipId);
+        return rel ? (
+          <Fragment key={rel.id}>
+            <ParqAlert rel={rel} />
+            <SetsAlert rel={rel} sessionId={s.id} />
+          </Fragment>
+        ) : null;
+      })}
       <WorkoutSection session={s} />
 
       {noCreditWarning && s.relationshipId ? (
@@ -215,7 +233,7 @@ export default function SessionDetailScreen() {
 
       {cancellable && cancelOpen ? (
           <Card>
-            <Txt bold>Dersi iptal et</Txt>
+            <Txt bold>{leaving ? 'Dersten ayrıl' : 'Dersi iptal et'}</Txt>
             {s.lateCancelBurnsCredit ? (
               <Txt size={13} color={colors.warning}>
                 Hocanızın iptal süresi geçti. Şimdi iptal ederseniz bu dersin hakkı yanar.
@@ -224,7 +242,7 @@ export default function SessionDetailScreen() {
             <Field label="Neden (isteğe bağlı)" value={reason} onChangeText={setReason} placeholder="Örn. hastayım" />
             <Button
               variant="danger"
-              title={s.seriesId ? 'Sadece bu dersi iptal et' : 'İptal et'}
+              title={s.seriesId ? 'Sadece bu dersi iptal et' : leaving ? 'Ayrıl' : 'İptal et'}
               loading={cancel.isPending}
               onPress={() => confirmCancel('this')}
             />

@@ -28,7 +28,7 @@ export default function NewSessionScreen() {
   const c = useColors();
 
   const active = (rels.data ?? []).filter((r) => r.status === 'active');
-  const [relationshipId, setRelationshipId] = useState<string | undefined>(params.relationshipId);
+  const [picked, setPicked] = useState<string[]>(params.relationshipId ? [params.relationshipId] : []);
   const [day, setDay] = useState(() => startOfDay(new Date()));
   const [slot, setSlot] = useState<number | null>(null); // gün başından itibaren dakika
   const [duration, setDuration] = useState(60);
@@ -37,29 +37,47 @@ export default function NewSessionScreen() {
   const [repeat, setRepeat] = useState(false);
   const [repeatWeeks, setRepeatWeeks] = useState<number | null>(8);
 
-  const selectedRel = active.find((r) => r.id === relationshipId) ?? (active.length === 1 ? active[0] : undefined);
+  const chosen = active.filter((r) => picked.includes(r.id));
+  const selected = chosen.length > 0 ? chosen : active.length === 1 ? active : [];
+  const selectedRel = selected[0];
+  const isGroup = selected.length > 1;
   // Öğrenci sadece hocanın çalışma saatleri içinde ders isteyebilir; hoca her saate koyabilir.
   const isStudent = selectedRel?.myRole === 'student';
   const availability = useRelationshipAvailability(isStudent ? selectedRel?.id : undefined);
   const hours = isStudent ? availability.data : undefined;
   const slotOk = slot !== null && isSlotOpen(day, slot, duration, hours);
 
+  /** Hoca birden fazla öğrenci seçebilir (grup dersi); hoca seçimi her zaman tektir. */
+  function toggle(id: string) {
+    const rel = active.find((r) => r.id === id)!;
+    const current = selected.map((r) => r.id);
+    if (current.includes(id)) return setPicked(current.filter((x) => x !== id));
+    const canJoin = rel.myRole === 'trainer' && selected.every((r) => r.myRole === 'trainer');
+    setPicked(canJoin ? [...current, id] : [id]);
+  }
+
   function submit() {
     if (!selectedRel || slot === null) return;
     const start = slotStart(day, slot);
-    const repeatUntil = repeat && repeatWeeks !== null ? toLocalDateString(addDays(start, (repeatWeeks - 1) * 7)) : undefined;
+    const repeating = repeat && !isGroup;
+    const repeatUntil = repeating && repeatWeeks !== null ? toLocalDateString(addDays(start, (repeatWeeks - 1) * 7)) : undefined;
     create.mutate(
       {
-        relationshipId: selectedRel.id,
+        ...(isGroup ? { relationshipIds: selected.map((r) => r.id) } : { relationshipId: selectedRel.id }),
         startsAt: start.toISOString(),
         durationMinutes: duration,
         location: { type: locationType, text: locationText.trim() || undefined },
-        repeatWeekly: repeat,
+        repeatWeekly: repeating,
         repeatUntil,
       },
       {
         onSuccess: (sessions) => {
           const who = selectedRel.myRole === 'trainer' ? selectedRel.student.displayName : selectedRel.trainer.displayName;
+          if (isGroup) {
+            Alert.alert('Grup dersi eklendi', `${selected.length} öğrenciye haber verildi.`);
+            router.back();
+            return;
+          }
           Alert.alert(
             'İstek gönderildi',
             sessions.length > 1
@@ -94,12 +112,19 @@ export default function NewSessionScreen() {
                   <Chip
                     key={r.id}
                     label={`${person.displayName} (${r.myRole === 'trainer' ? 'öğrenci' : 'hoca'})`}
-                    selected={selectedRel?.id === r.id}
-                    onPress={() => setRelationshipId(r.id)}
+                    selected={selected.some((x) => x.id === r.id)}
+                    onPress={() => toggle(r.id)}
                   />
                 );
               })}
             </Wrap>
+            {active.filter((r) => r.myRole === 'trainer').length > 1 ? (
+              <Txt muted size={13}>
+                {isGroup
+                  ? `Grup dersi: ${selected.length} öğrenci. Onay beklemeden takvime eklenir, her birinin paketinden 1 hak düşer.`
+                  : 'Grup dersi için birden fazla öğrenci seçin.'}
+              </Txt>
+            ) : null}
           </Card>
 
           <SlotPicker
@@ -137,6 +162,7 @@ export default function NewSessionScreen() {
             />
           </Card>
 
+          {isGroup ? null : (
           <Card>
             <Row style={{ justifyContent: 'space-between' }}>
               <Txt bold>Her hafta tekrarla</Txt>
@@ -155,10 +181,11 @@ export default function NewSessionScreen() {
               </>
             ) : null}
           </Card>
+          )}
 
           <ErrorText error={create.error} />
           {!selectedRel ? <Txt color={c.warning}>Kiminle ders yapacağınızı seçin.</Txt> : null}
-          <Button title="İstek gönder" disabled={!selectedRel || !slotOk} loading={create.isPending} onPress={submit} />
+          <Button title={isGroup ? 'Grup dersini ekle' : 'İstek gönder'} disabled={!selectedRel || !slotOk} loading={create.isPending} onPress={submit} />
         </>
       )}
     </Screen>

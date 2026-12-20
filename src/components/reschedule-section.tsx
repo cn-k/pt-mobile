@@ -19,6 +19,8 @@ export function RescheduleSection({ session: s, onClose }: { session: Session; o
   const start = slot === null ? null : slotStart(day, slot);
   const ok = slot !== null && isSlotOpen(day, slot, duration, hours) && start!.getTime() !== current.getTime();
   const pending = s.status === 'requested';
+  // Grup dersinde onay beklenmez, saat hemen değişir.
+  const direct = pending || !!s.isGroup;
 
   function save() {
     if (!start) return;
@@ -27,8 +29,12 @@ export function RescheduleSection({ session: s, onClose }: { session: Session; o
       {
         onSuccess: () => {
           Alert.alert(
-            pending ? 'Saat değiştirildi' : 'İstek gönderildi',
-            pending ? 'Ders isteği yeni saatle onay bekliyor.' : 'Karşı taraf onaylayana kadar ders eski saatinde kalır.',
+            direct ? 'Saat değiştirildi' : 'İstek gönderildi',
+            s.isGroup
+              ? 'Öğrencilere haber verildi.'
+              : pending
+                ? 'Ders isteği yeni saatle onay bekliyor.'
+                : 'Karşı taraf onaylayana kadar ders eski saatinde kalır.',
           );
           onClose();
         },

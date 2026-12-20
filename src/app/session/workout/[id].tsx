@@ -1,11 +1,12 @@
-import { useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, TextInput, View } from 'react-native';
 
 import { ExercisePicker } from '@/components/exercise-picker';
 import { Icon, type IconName } from '@/components/icon';
 import { SaveBar } from '@/components/save-bar';
-import { Button, Card, ErrorText, Field, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
+import { activeParticipants } from '@/components/session-row';
+import { Button, Card, Chip, ErrorText, Field, Loading, Row, Screen, Txt, useColors, Wrap } from '@/components/ui';
 import {
   errorMessage,
   type LoggedSet,
@@ -17,6 +18,7 @@ import {
   useRemoveWorkoutExercise,
   useUpdateWorkoutExercise,
   useReviewWorkout,
+  useSession,
   useWorkout,
   type WorkoutExercise,
 } from '@/lib/api';
@@ -29,15 +31,19 @@ import { kg, parseNumber, setText, takesWeight, targetText } from '@/lib/workout
  * Hoca derse özel egzersiz ekleyip çıkarabilir, hedefleri ve sırayı değiştirebilir; programın kendisi değişmez.
  */
 export default function WorkoutScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const workout = useWorkout(id);
-  const add = useAddWorkoutExercise(id);
+  const params = useLocalSearchParams<{ id: string; studentId?: string }>();
+  const { id } = params;
+  const session = useSession(id);
+  const members = session.data?.isGroup && session.data.myRole === 'trainer' ? activeParticipants(session.data) : [];
+  const studentId = params.studentId ?? members[0]?.userId;
+  const workout = useWorkout(id, studentId);
+  const add = useAddWorkoutExercise(id, studentId);
   const [picking, setPicking] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const review = useReviewWorkout(id);
+  const review = useReviewWorkout(id, studentId);
   const c = useColors();
   const me = useMe();
-  const log = useLogSet(id);
+  const log = useLogSet(id, studentId);
   const navigation = useNavigation();
   const [drafts, setDraft] = useSetDrafts(me.data ? `set-draft:${me.data.id}:${id}` : null);
   const [saving, setSaving] = useState(false);
@@ -100,12 +106,29 @@ export default function WorkoutScreen() {
     }
   }
 
-  if (workout.isLoading) return <Loading />;
+  if (workout.isLoading || session.isLoading) return <Loading />;
   const editable = !!w?.canEditExercises;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Screen withTopInset={false} refreshing={workout.isRefetching} onRefresh={() => workout.refetch()}>
+        {members.length > 1 ? (
+          <Wrap>
+            {members.map((p) => (
+              <Chip
+                key={p.userId}
+                label={p.displayName.split(' ')[0]}
+                selected={p.userId === studentId}
+                disabled={saving}
+                onPress={() => {
+                  setEditingId(null);
+                  setSaveError(null);
+                  router.setParams({ studentId: p.userId });
+                }}
+              />
+            ))}
+          </Wrap>
+        ) : null}
         <ErrorText error={workout.error ?? add.error} />
         {!w && !workout.error ? <Txt muted>Bu derse henüz antrenman eklenmemiş.</Txt> : null}
         {w ? (
@@ -150,6 +173,7 @@ export default function WorkoutScreen() {
               <ExerciseCard
                 key={e.id}
                 sessionId={id}
+                studentId={studentId}
                 exercise={e}
                 canLog={w.canLog}
                 drafts={drafts}
@@ -195,6 +219,7 @@ export default function WorkoutScreen() {
 
 function ExerciseCard({
   sessionId,
+  studentId,
   exercise,
   canLog,
   drafts,
@@ -206,6 +231,7 @@ function ExerciseCard({
   onEdit,
 }: {
   sessionId: string;
+  studentId?: string;
   exercise: WorkoutExercise;
   canLog: boolean;
   drafts: SetDrafts;
@@ -217,8 +243,8 @@ function ExerciseCard({
   onEdit: (on: boolean) => void;
 }) {
   const c = useColors();
-  const move = useMoveWorkoutExercise(sessionId);
-  const remove = useRemoveWorkoutExercise(sessionId);
+  const move = useMoveWorkoutExercise(sessionId, studentId);
+  const remove = useRemoveWorkoutExercise(sessionId, studentId);
   const [extra, setExtra] = useState(0);
   const maxLogged = Math.max(0, ...exercise.loggedSets.map((s) => s.setIndex));
   const rowCount = Math.min(30, Math.max(exercise.sets, maxLogged) + extra);
@@ -285,7 +311,7 @@ function ExerciseCard({
         ) : null}
       </Row>
       {editing ? (
-        <TargetsForm sessionId={sessionId} exercise={exercise} onDone={() => onEdit(false)} />
+        <TargetsForm sessionId={sessionId} studentId={studentId} exercise={exercise} onDone={() => onEdit(false)} />
       ) : (
         <>
           <Txt muted size={13}>
@@ -321,6 +347,7 @@ function ExerciseCard({
           <SetRow
             key={index}
             sessionId={sessionId}
+            studentId={studentId}
             exercise={exercise}
             index={index}
             logged={logged}
@@ -339,8 +366,18 @@ function ExerciseCard({
 }
 
 /** Derse özel hedefler: set sayısı, tekrar/kg veya süre, not. */
-function TargetsForm({ sessionId, exercise, onDone }: { sessionId: string; exercise: WorkoutExercise; onDone: () => void }) {
-  const update = useUpdateWorkoutExercise(sessionId);
+function TargetsForm({
+  sessionId,
+  studentId,
+  exercise,
+  onDone,
+}: {
+  sessionId: string;
+  studentId?: string;
+  exercise: WorkoutExercise;
+  onDone: () => void;
+}) {
+  const update = useUpdateWorkoutExercise(sessionId, studentId);
   const m = exercise.exercise.measureType;
   const [sets, setSets] = useState(String(exercise.sets));
   const [reps, setReps] = useState(exercise.targetReps ? String(exercise.targetReps) : '');
@@ -433,6 +470,7 @@ function IconTap({
 
 function SetRow({
   sessionId,
+  studentId,
   exercise,
   index,
   logged,
@@ -441,6 +479,7 @@ function SetRow({
   onDraft,
 }: {
   sessionId: string;
+  studentId?: string;
   exercise: WorkoutExercise;
   index: number;
   logged?: LoggedSet;
@@ -450,7 +489,7 @@ function SetRow({
 }) {
   const c = useColors();
   const m = exercise.exercise.measureType;
-  const remove = useDeleteSet(sessionId);
+  const remove = useDeleteSet(sessionId, studentId);
   const [error, setError] = useState<string | null>(null);
   const pending = canLog && isPending(draft, logged);
   const { weight, reps, seconds } = { ...loggedText(logged), ...(canLog ? draft : undefined) };

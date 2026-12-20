@@ -132,6 +132,18 @@ export type Session = {
   /** Öğrenci şimdi iptal ederse hakkı yanar mı? */
   lateCancelBurnsCredit: boolean;
   canMarkAttendance: boolean;
+  /** Grup dersi alanları; eski sunucuda yoktur. */
+  isGroup?: boolean;
+  /** Hocaya tüm katılımcılar, öğrenciye sadece kendisi. */
+  participants?: Participant[];
+};
+
+export type Participant = {
+  userId: string;
+  displayName: string;
+  relationshipId: string | null;
+  status: 'invited' | 'confirmed' | 'attended' | 'no_show' | 'cancelled';
+  creditState: CreditState;
 };
 
 export type CreditState = 'none' | 'reserved' | 'consumed' | 'burned';
@@ -298,7 +310,9 @@ export type Workout = {
 export type WorkoutEnvelope = { workout: Workout | null };
 
 export type CreateSessionBody = {
-  relationshipId: string;
+  relationshipId?: string;
+  /** Grup dersi: iki veya daha fazla öğrenci. */
+  relationshipIds?: string[];
   startsAt: string;
   durationMinutes: number;
   location: { type: LocationType; text?: string };
@@ -645,10 +659,10 @@ export function useCancelSession() {
 
 export function useAttendance() {
   return useInvalidating(
-    (vars: { id: string; attended: boolean }) =>
+    (vars: { id: string; attended: boolean; studentId?: string }) =>
       api<Session>(`/api/sessions/${vars.id}/attendance`, {
         method: 'POST',
-        body: { attended: vars.attended },
+        body: { attended: vars.attended, studentId: vars.studentId },
       }),
     [keys.sessions, keys.credits, keys.relationships],
   );
@@ -1081,46 +1095,54 @@ export function useArchiveProgram() {
   return useInvalidating((id: string) => api<null>(`/api/programs/${id}`, { method: 'DELETE' }), [keys.programs]);
 }
 
-export function useWorkout(sessionId: string) {
+/** Grup dersinde hocanın hangi öğrencinin antrenmanıyla çalıştığı. */
+const forStudent = (studentId?: string) => (studentId ? `?studentId=${studentId}` : '');
+const workoutKey = (sessionId: string, studentId?: string) => [...keys.workout, sessionId, studentId ?? ''];
+
+export function useWorkout(sessionId: string, studentId?: string) {
   return useQuery({
-    queryKey: [...keys.workout, sessionId],
-    queryFn: () => api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout`),
+    queryKey: workoutKey(sessionId, studentId),
+    queryFn: () => api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout${forStudent(studentId)}`),
   });
 }
 
 /** Hoca, öğrencinin girdiği setleri gördüğünü işaretler. */
-export function useReviewWorkout(sessionId: string) {
+export function useReviewWorkout(sessionId: string, studentId?: string) {
   return useInvalidating(
-    () => api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/review`, { method: 'POST' }),
+    () => api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/review${forStudent(studentId)}`, { method: 'POST' }),
     [keys.workout, keys.relationships],
   );
 }
 
 /** Antrenman değişikliklerinde sunucunun döndürdüğü güncel antrenmanı önbelleğe yazar. */
-function useWorkoutMutation<TVars>(sessionId: string, fn: (vars: TVars) => Promise<WorkoutEnvelope>) {
+function useWorkoutMutation<TVars>(sessionId: string, studentId: string | undefined, fn: (vars: TVars) => Promise<WorkoutEnvelope>) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: fn,
     onSuccess: (data) => {
-      qc.setQueryData([...keys.workout, sessionId], data);
-      return qc.invalidateQueries({ queryKey: keys.sessions });
+      qc.setQueryData(workoutKey(sessionId, studentId), data);
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: keys.sessions }),
+        // Herkese verilen antrenman diğer öğrencilerinkini de değiştirir.
+        qc.invalidateQueries({ queryKey: keys.workout, predicate: (q) => q.queryKey[2] !== (studentId ?? '') }),
+      ]);
     },
   });
 }
 
-export function useAttachWorkout(sessionId: string) {
-  return useWorkoutMutation(sessionId, (programDayId: string) =>
-    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout`, {
+export function useAttachWorkout(sessionId: string, studentId?: string) {
+  return useWorkoutMutation(sessionId, studentId, ({ programDayId, allStudents }: { programDayId: string; allStudents?: boolean }) =>
+    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout${forStudent(studentId)}`, {
       method: 'PUT',
-      body: { programDayId },
+      body: { programDayId, allStudents },
     }),
   );
 }
 
 /** Programsız, boş antrenman; egzersizler derste tek tek eklenir. */
-export function useStartEmptyWorkout(sessionId: string) {
-  return useWorkoutMutation(sessionId, (name?: string) =>
-    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout`, { method: 'PUT', body: { empty: true, name } }),
+export function useStartEmptyWorkout(sessionId: string, studentId?: string) {
+  return useWorkoutMutation(sessionId, studentId, ({ name, allStudents }: { name?: string; allStudents?: boolean }) =>
+    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout${forStudent(studentId)}`, { method: 'PUT', body: { empty: true, name, allStudents } }),
   );
 }
 
@@ -1133,46 +1155,47 @@ export type WorkoutExerciseTargets = {
 };
 
 /** Derse özel antrenmana egzersiz ekler (programın kendisi değişmez). */
-export function useAddWorkoutExercise(sessionId: string) {
-  return useWorkoutMutation(sessionId, (vars: { exerciseId: string } & WorkoutExerciseTargets) =>
-    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/exercises`, { method: 'POST', body: vars }),
+export function useAddWorkoutExercise(sessionId: string, studentId?: string) {
+  return useWorkoutMutation(sessionId, studentId, (vars: { exerciseId: string } & WorkoutExerciseTargets) =>
+    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/exercises${forStudent(studentId)}`, { method: 'POST', body: vars }),
   );
 }
 
-export function useUpdateWorkoutExercise(sessionId: string) {
-  return useWorkoutMutation(sessionId, ({ id, ...body }: { id: string } & WorkoutExerciseTargets) =>
-    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/exercises/${id}`, { method: 'PUT', body }),
+export function useUpdateWorkoutExercise(sessionId: string, studentId?: string) {
+  return useWorkoutMutation(sessionId, studentId, ({ id, ...body }: { id: string } & WorkoutExerciseTargets) =>
+    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/exercises/${id}${forStudent(studentId)}`, { method: 'PUT', body }),
   );
 }
 
-export function useRemoveWorkoutExercise(sessionId: string) {
-  return useWorkoutMutation(sessionId, (id: string) =>
-    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/exercises/${id}`, { method: 'DELETE' }),
+export function useRemoveWorkoutExercise(sessionId: string, studentId?: string) {
+  return useWorkoutMutation(sessionId, studentId, (id: string) =>
+    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/exercises/${id}${forStudent(studentId)}`, { method: 'DELETE' }),
   );
 }
 
-export function useMoveWorkoutExercise(sessionId: string) {
-  return useWorkoutMutation(sessionId, (vars: { id: string; direction: 'up' | 'down' }) =>
-    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/exercises/${vars.id}/move`, {
+export function useMoveWorkoutExercise(sessionId: string, studentId?: string) {
+  return useWorkoutMutation(sessionId, studentId, (vars: { id: string; direction: 'up' | 'down' }) =>
+    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/exercises/${vars.id}/move${forStudent(studentId)}`, {
       method: 'POST',
       body: { direction: vars.direction },
     }),
   );
 }
 
-export function useDetachWorkout(sessionId: string) {
-  return useWorkoutMutation(sessionId, () =>
-    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout`, {
+export function useDetachWorkout(sessionId: string, studentId?: string) {
+  return useWorkoutMutation(sessionId, studentId, () =>
+    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout${forStudent(studentId)}`, {
       method: 'DELETE',
     }),
   );
 }
 
-export function useLogSet(sessionId: string) {
+export function useLogSet(sessionId: string, studentId?: string) {
   return useWorkoutMutation(
     sessionId,
+    studentId,
     (vars: { exerciseId: string; setIndex: number; weightKg?: number; reps?: number; seconds?: number }) =>
-      api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/exercises/${vars.exerciseId}/sets/${vars.setIndex}`, {
+      api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/exercises/${vars.exerciseId}/sets/${vars.setIndex}${forStudent(studentId)}`, {
         method: 'PUT',
         body: {
           weightKg: vars.weightKg,
@@ -1183,9 +1206,9 @@ export function useLogSet(sessionId: string) {
   );
 }
 
-export function useDeleteSet(sessionId: string) {
-  return useWorkoutMutation(sessionId, (vars: { exerciseId: string; setIndex: number }) =>
-    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/exercises/${vars.exerciseId}/sets/${vars.setIndex}`, {
+export function useDeleteSet(sessionId: string, studentId?: string) {
+  return useWorkoutMutation(sessionId, studentId, (vars: { exerciseId: string; setIndex: number }) =>
+    api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/exercises/${vars.exerciseId}/sets/${vars.setIndex}${forStudent(studentId)}`, {
       method: 'DELETE',
     }),
   );

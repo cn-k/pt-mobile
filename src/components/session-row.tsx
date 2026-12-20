@@ -1,14 +1,20 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import type { Session } from '@/lib/api';
+import type { Participant, Session } from '@/lib/api';
 import { formatTime } from '@/lib/dates';
 
 import { Avatar, StatusBadge, Txt, useColors } from './ui';
 
+/** Grup dersinde ayrılmamış katılımcılar. */
+export function activeParticipants(s: Session): Participant[] {
+  return (s.participants ?? []).filter((p) => p.status !== 'cancelled');
+}
+
 /** Karşı tarafın adı: hocaysam öğrenci(ler), öğrenciysem hoca. */
 export function counterpartName(s: Session): string {
-  return s.myRole === 'trainer' ? s.students.map((st) => st.displayName).join(', ') : s.trainer.displayName;
+  if (s.myRole !== 'trainer') return s.trainer.displayName;
+  return s.isGroup ? `Grup dersi (${activeParticipants(s).length} kişi)` : s.students.map((st) => st.displayName).join(', ');
 }
 
 /** Bir ders satırı: saat, kişinin profil simgesi, adı ve ayrıntılar. Listede ilk satır değilse üstünde ince çizgi olur. */
@@ -17,6 +23,11 @@ export function SessionRow({ session, first = true }: { session: Session; first?
   const cancelled = session.status === 'cancelled' || session.status === 'rejected';
   const name = counterpartName(session);
   const details = [
+    session.isGroup
+      ? session.myRole === 'trainer'
+        ? activeParticipants(session).map((p) => p.displayName.split(' ')[0]).join(', ')
+        : 'Grup dersi'
+      : null,
     session.seriesId ? 'Her hafta' : null,
     session.location.text ?? (session.location.type === 'online' ? 'Online' : null),
     session.workoutName,

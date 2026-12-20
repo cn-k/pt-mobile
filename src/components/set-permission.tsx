@@ -37,7 +37,7 @@ export function SetsAlert({ rel, sessionId }: { rel: Relationship | undefined; s
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={() => router.push({ pathname: '/session/workout/[id]', params: { id: target } })}
+      onPress={() => router.push({ pathname: '/session/workout/[id]', params: { id: target, studentId: rel.student.id } })}
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
       <Card style={{ borderLeftWidth: 4, borderLeftColor: c.warning }}>
         <Txt bold color={c.warning}>

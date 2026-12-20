@@ -15,26 +15,46 @@ import {
 } from '@/lib/api';
 
 import { Icon } from './icon';
-import { Button, Card, ErrorText, IconButton, ListGroup, ListRow, Row, Screen, SectionTitle, Txt, useColors } from './ui';
+import { activeParticipants } from './session-row';
+import { Button, Card, Chip, ErrorText, IconButton, ListGroup, ListRow, Row, Screen, SectionTitle, Txt, useColors, Wrap } from './ui';
 
 const ATTACHABLE: Session['status'][] = ['requested', 'scheduled', 'completed'];
 
 /** Ders detayındaki antrenman kartı: hoca program gününü ekler, iki taraf setleri girer. */
 export function WorkoutSection({ session }: { session: Session }) {
   const c = useColors();
-  const workout = useWorkout(session.id);
-  const attach = useAttachWorkout(session.id);
-  const startEmpty = useStartEmptyWorkout(session.id);
-  const detach = useDetachWorkout(session.id);
+  const isTrainer = session.myRole === 'trainer';
+  // Grup dersinde her öğrencinin antrenmanı ayrıdır; hoca kiminkine baktığını seçer.
+  const members = session.isGroup && isTrainer ? activeParticipants(session) : [];
+  const [chosenStudent, setChosenStudent] = useState<string | null>(null);
+  const member = members.find((p) => p.userId === chosenStudent) ?? members[0];
+  const studentId = member?.userId;
+  const workout = useWorkout(session.id, studentId);
+  const attach = useAttachWorkout(session.id, studentId);
+  const startEmpty = useStartEmptyWorkout(session.id, studentId);
+  const detach = useDetachWorkout(session.id, studentId);
   const [picking, setPicking] = useState(false);
   const rels = useRelationships();
-  const assignedProgramId = rels.data?.find((r) => r.id === session.relationshipId)?.assignedProgram?.id ?? null;
+  const relationshipId = member?.relationshipId ?? session.relationshipId;
+  const assignedProgramId = rels.data?.find((r) => r.id === relationshipId)?.assignedProgram?.id ?? null;
 
   const w = workout.data?.workout ?? null;
-  const isTrainer = session.myRole === 'trainer';
   const canPlan = isTrainer && ATTACHABLE.includes(session.status) && (w === null || w.canEditPlan);
 
-  if (!w && !canPlan) return null;
+  if (!w && !canPlan && members.length === 0) return null;
+
+  const openWorkout = () =>
+    router.push({ pathname: '/session/workout/[id]', params: { id: session.id, ...(studentId ? { studentId } : {}) } });
+
+  /** Grup dersinde antrenman herkese birden ya da sadece seçili öğrenciye verilir. */
+  function forWhom(run: (allStudents: boolean) => void) {
+    if (members.length < 2) return run(false);
+    Alert.alert('Kime verilsin?', 'Seti girilmiş öğrencilerin antrenmanı değişmez.', [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: `Sadece ${member.displayName.split(' ')[0]}`, onPress: () => run(false) },
+      { text: 'Herkese', onPress: () => run(true) },
+    ]);
+  }
 
   const loggedCount = w ? w.exercises.reduce((n, e) => n + e.loggedSets.length, 0) : 0;
   const plannedCount = w ? w.exercises.reduce((n, e) => n + e.sets, 0) : 0;
@@ -63,6 +83,13 @@ export function WorkoutSection({ session }: { session: Session }) {
           </Txt>
         </View>
       </Row>
+      {members.length > 0 ? (
+        <Wrap>
+          {members.map((p) => (
+            <Chip key={p.userId} label={p.displayName.split(' ')[0]} selected={p.userId === studentId} onPress={() => setChosenStudent(p.userId)} />
+          ))}
+        </Wrap>
+      ) : null}
       <ErrorText error={workout.error ?? attach.error ?? startEmpty.error} />
       {w ? (
         <>
@@ -75,7 +102,7 @@ export function WorkoutSection({ session }: { session: Session }) {
             variant="secondary"
             icon={w.exercises.length === 0 && w.canEditExercises ? 'plus' : 'list'}
             title={w.exercises.length === 0 && w.canEditExercises ? 'Egzersiz ekle' : 'Antrenmanı görüntüle'}
-            onPress={() => router.push({ pathname: '/session/workout/[id]', params: { id: session.id } })}
+            onPress={openWorkout}
           />
           {canPlan && w.canEditPlan ? (
             <Row>
@@ -103,14 +130,18 @@ export function WorkoutSection({ session }: { session: Session }) {
         onClose={() => setPicking(false)}
         onPick={(dayId) => {
           setPicking(false);
-          attach.mutate(dayId, { onError: (e) => Alert.alert('Hata', errorMessage(e)) });
+          forWhom((allStudents) =>
+            attach.mutate({ programDayId: dayId, allStudents }, { onError: (e) => Alert.alert('Hata', errorMessage(e)) }),
+          );
         }}
         onEmpty={() => {
           setPicking(false);
-          startEmpty.mutate(undefined, {
-            onSuccess: () => router.push({ pathname: '/session/workout/[id]', params: { id: session.id } }),
-            onError: (e) => Alert.alert('Hata', errorMessage(e)),
-          });
+          forWhom((allStudents) =>
+            startEmpty.mutate(
+              { allStudents },
+              { onSuccess: openWorkout, onError: (e) => Alert.alert('Hata', errorMessage(e)) },
+            ),
+          );
         }}
       />
     </Card>
