@@ -308,14 +308,18 @@ const STATUS_LABELS: Record<Session['status'], string> = {
 export function StatusBadge({
   status,
   requestedByMe,
+  endsAt,
 }: {
   status: Session['status'];
   requestedByMe?: boolean;
+  endsAt?: string;
 }) {
   const c = useColors();
-  const outgoing = status === 'requested' && requestedByMe === true;
-  const incoming = status === 'requested' && requestedByMe === false;
-  const color = outgoing
+  // Yanıtlanmadan biten istek artık yanıtlanamaz.
+  const expired = status === 'requested' && !!endsAt && new Date(endsAt) <= new Date();
+  const outgoing = !expired && status === 'requested' && requestedByMe === true;
+  const incoming = !expired && status === 'requested' && requestedByMe === false;
+  const color = outgoing || expired
     ? c.muted
     : status === 'scheduled'
       ? c.success
@@ -324,7 +328,9 @@ export function StatusBadge({
         : status === 'completed'
           ? c.primary
           : c.muted;
-  const label = outgoing
+  const label = expired
+    ? 'Süresi doldu'
+    : outgoing
     ? 'Karşı tarafın onayı bekleniyor'
     : incoming
       ? 'Yanıtın bekleniyor'

@@ -4,7 +4,7 @@ import { Alert, Switch } from 'react-native';
 
 import { isSlotOpen, SlotPicker, slotStart } from '@/components/slot-picker';
 import { Button, Card, Chip, ErrorText, Field, Loading, Row, Screen, Txt, useColors, Wrap } from '@/components/ui';
-import { type LocationType, useCreateSession, useRelationshipAvailability, useRelationships } from '@/lib/api';
+import { type LocationType, useCreateSession, useRelationshipAvailability, useRelationships, lacksCredit } from '@/lib/api';
 import { addDays, formatDayLong, startOfDay, toLocalDateString } from '@/lib/dates';
 
 const DURATIONS = [30, 60, 90, 120];
@@ -45,6 +45,10 @@ export default function NewSessionScreen() {
   const isStudent = selectedRel?.myRole === 'student';
   const availability = useRelationshipAvailability(isStudent ? selectedRel?.id : undefined);
   const hours = isStudent ? availability.data : undefined;
+  // Hakkı olmayan öğrenci ders isteyemez; hoca kısıtlanmaz. Tarih ve bekleyen istek kontrolü sunucuda.
+  const noCredit = isStudent && !!selectedRel && lacksCredit(selectedRel);
+  // Hoca paketi ya da hakkı olmayan öğrenciye de ders ekleyebilir; sadece uyarılır.
+  const emptyStudents = selected.filter((r) => r.myRole === 'trainer' && lacksCredit(r)).map((r) => r.student.displayName);
   const slotOk = slot !== null && isSlotOpen(day, slot, duration, hours);
 
   /** Hoca birden fazla öğrenci seçebilir (grup dersi); hoca seçimi her zaman tektir. */
@@ -74,7 +78,7 @@ export default function NewSessionScreen() {
         onSuccess: (sessions) => {
           const who = selectedRel.myRole === 'trainer' ? selectedRel.student.displayName : selectedRel.trainer.displayName;
           if (isGroup) {
-            Alert.alert('Grup dersi eklendi', `${selected.length} öğrenciye haber verildi.`);
+            Alert.alert('Davetler gönderildi', `Ders takvimine eklendi. ${selected.length} öğrencinin yanıtı bekleniyor.`);
             router.back();
             return;
           }
@@ -121,7 +125,7 @@ export default function NewSessionScreen() {
             {active.filter((r) => r.myRole === 'trainer').length > 1 ? (
               <Txt muted size={13}>
                 {isGroup
-                  ? `Grup dersi: ${selected.length} öğrenci. Onay beklemeden takvime eklenir, her birinin paketinden 1 hak düşer.`
+                  ? `Grup dersi: ${selected.length} öğrenci. Her biri ayrı onaylar; kabul edenin paketinden 1 hak düşer.`
                   : 'Grup dersi için birden fazla öğrenci seçin.'}
               </Txt>
             ) : null}
@@ -184,8 +188,12 @@ export default function NewSessionScreen() {
           )}
 
           <ErrorText error={create.error} />
+          {emptyStudents.length > 0 ? (
+            <Txt color={c.warning}>Pakette hak yok: {emptyStudents.join(', ')}. Yine de ekleyebilirsin.</Txt>
+          ) : null}
+          {noCredit ? <Txt color={c.warning}>Paketinde ders hakkı kalmadı. Hocanla iletişime geç.</Txt> : null}
           {!selectedRel ? <Txt color={c.warning}>Kiminle ders yapacağınızı seçin.</Txt> : null}
-          <Button title={isGroup ? 'Grup dersini ekle' : 'İstek gönder'} disabled={!selectedRel || !slotOk} loading={create.isPending} onPress={submit} />
+          <Button title={isGroup ? 'Grup dersini ekle' : 'İstek gönder'} disabled={!selectedRel || !slotOk || noCredit} loading={create.isPending} onPress={submit} />
         </>
       )}
     </Screen>

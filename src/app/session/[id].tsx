@@ -11,7 +11,7 @@ import { ActionButton, Avatar, Button, Card, ErrorText, Field, Loading, Row, Scr
 import { ParqAlert } from '@/components/parq-section';
 import { SetsAlert } from '@/components/set-permission';
 import { WorkoutSection } from '@/components/workout-section';
-import { errorMessage, useAttendance, useCancelSession, useRespondSession, useSession, useRelationships } from '@/lib/api';
+import { errorMessage, useAttendance, useCancelSession, useRespondSession, useSession, useRelationships, lacksCredit } from '@/lib/api';
 import { formatDayLong, formatTime } from '@/lib/dates';
 
 const LOCATION_LABELS = {
@@ -103,7 +103,7 @@ export default function SessionDetailScreen() {
         <Txt muted size={13}>
           {details.join(' · ')}
         </Txt>
-        {s.status !== 'scheduled' ? <StatusBadge status={s.status} requestedByMe={s.requestedByMe} /> : null}
+        {s.status !== 'scheduled' ? <StatusBadge status={s.status} requestedByMe={s.requestedByMe} endsAt={s.endsAt} /> : null}
 
         <Row style={{ marginTop: 10, alignSelf: 'stretch' }}>
           {s.canRespond ? (
@@ -124,7 +124,21 @@ export default function SessionDetailScreen() {
               />
             </>
           ) : null}
-          {s.canMarkAttendance && !groupTrainer ? (
+          {s.canMarkAttendance && s.status === 'requested' ? (
+            <ActionButton
+              icon="check"
+              tone="success"
+              label="Ders yapıldı"
+              disabled={attendance.isPending}
+              onPress={() =>
+                Alert.alert('Ders yapıldı mı?', 'Ders geçmişe işlenir, paketten 1 hak düşer ve öğrenciye haber verilir.', [
+                  { text: 'Vazgeç', style: 'cancel' },
+                  { text: 'Yapıldı', onPress: () => attendance.mutate({ id: s.id, attended: true }) },
+                ])
+              }
+            />
+          ) : null}
+          {s.canMarkAttendance && !groupTrainer && s.status !== 'requested' ? (
             <>
               <ActionButton
                 icon="check"
@@ -175,12 +189,24 @@ export default function SessionDetailScreen() {
             />
           ) : null}
         </Row>
+        {s.canRespond && s.isGroup ? (
+          <Txt muted size={13} style={{ textAlign: 'center' }}>
+            {rels.data?.some((r) => r.id === s.relationshipId && lacksCredit(r))
+              ? 'Grup dersi daveti. Paketinde hak kalmadı; ücreti hocanla konuş.'
+              : 'Grup dersi daveti. Kabul edersen paketinden 1 hak ayrılır.'}
+          </Txt>
+        ) : null}
         {s.canRespond && s.isSeriesRequest ? (
           <Txt muted size={13} style={{ textAlign: 'center' }}>
             Her hafta tekrarlayan bir seri. Yanıtınız tüm seriye uygulanır.
           </Txt>
         ) : null}
-        {s.canMarkAttendance && !groupTrainer ? (
+        {s.canMarkAttendance && s.status === 'requested' ? (
+          <Txt muted size={13} style={{ textAlign: 'center' }}>
+            İstek yanıtlanmadan süresi doldu. Ders yine de yapıldıysa işaretle; yapılmadıysa bir şey yapman gerekmez.
+          </Txt>
+        ) : null}
+        {s.canMarkAttendance && !groupTrainer && s.status !== 'requested' ? (
           <Txt muted size={13} style={{ textAlign: 'center' }}>
             {s.status === 'no_show'
               ? 'Gelmedi olarak işaretlendi. Yanlışsa "Geldi"ye dokunun.'

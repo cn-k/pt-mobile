@@ -185,6 +185,11 @@ function PendingRequests({ sessions }: { sessions: Session[] }) {
                 Her hafta tekrarlayan ders ({group.length} ders görünüyor). Yanıtınız tüm seriye uygulanır.
               </Txt>
             ) : null}
+            {first.isGroup ? (
+              <Txt muted size={13}>
+                Grup dersi daveti
+              </Txt>
+            ) : null}
             {first.location.text ? (
               <Txt muted size={13}>
                 {first.location.text}

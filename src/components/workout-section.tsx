@@ -126,8 +126,10 @@ export function WorkoutSection({ session }: { session: Session }) {
       )}
       <ProgramDayPicker
         assignedProgramId={assignedProgramId}
+        studentName={(member ?? session.students[0])?.displayName.split(' ')[0] ?? 'Öğrenci'}
         visible={picking}
         onClose={() => setPicking(false)}
+        key={studentId}
         onPick={(dayId) => {
           setPicking(false);
           forWhom((allStudents) =>
@@ -154,12 +156,14 @@ export function WorkoutSection({ session }: { session: Session }) {
  */
 function ProgramDayPicker({
   assignedProgramId,
+  studentName,
   visible,
   onClose,
   onPick,
   onEmpty,
 }: {
   assignedProgramId: string | null;
+  studentName: string;
   visible: boolean;
   onClose: () => void;
   onPick: (programDayId: string) => void;
@@ -174,6 +178,8 @@ function ProgramDayPicker({
   const selectedId = chosenId ?? (all.some((p) => p.id === assignedProgramId) ? assignedProgramId : (all[0]?.id ?? null));
   const selected = all.find((p) => p.id === selectedId) ?? null;
   const detail = useProgram(selectedId);
+  // Atanmış programı olmayan öğrencide ilk program yine açılır; atanmış sanılmasın.
+  const noAssigned = !all.some((p) => p.id === assignedProgramId);
 
   function close() {
     setChosenId(null);
@@ -216,7 +222,12 @@ function ProgramDayPicker({
 
         {selected ? (
           <>
-            <SectionTitle>Program</SectionTitle>
+            <SectionTitle>{noAssigned ? 'Programların' : 'Program'}</SectionTitle>
+            {noAssigned ? (
+              <Txt muted size={13}>
+                {studentName} için atanmış program yok. Bir gün seçersen yalnızca bu derse eklenir.
+              </Txt>
+            ) : null}
             <ListGroup>
               <ListRow
                 first

@@ -37,7 +37,11 @@ export default function WorkoutScreen() {
   const members = session.data?.isGroup && session.data.myRole === 'trainer' ? activeParticipants(session.data) : [];
   const studentId = params.studentId ?? members[0]?.userId;
   const workout = useWorkout(id, studentId);
-  const add = useAddWorkoutExercise(id, studentId);
+  // Grup dersinde hareket ve hedef değişiklikleri varsayılan olarak herkese uygulanır; setler her zaman kişiye özeldir.
+  const [onlyThis, setOnlyThis] = useState(false);
+  const allStudents = members.length > 1 && !onlyThis;
+  const selectedName = members.find((p) => p.userId === studentId)?.displayName.split(' ')[0];
+  const add = useAddWorkoutExercise(id, studentId, allStudents);
   const [picking, setPicking] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const review = useReviewWorkout(id, studentId);
@@ -129,6 +133,18 @@ export default function WorkoutScreen() {
             ))}
           </Wrap>
         ) : null}
+        {members.length > 1 && w?.canEditExercises ? (
+          <Card style={{ gap: 8 }}>
+            <Txt bold>Hareket ve hedef değişiklikleri</Txt>
+            <Wrap>
+              <Chip label="Herkese" selected={!onlyThis} onPress={() => setOnlyThis(false)} />
+              <Chip label={`Yalnızca ${selectedName}`} selected={onlyThis} onPress={() => setOnlyThis(true)} />
+            </Wrap>
+            <Txt muted size={13}>
+              Setler her zaman yalnızca seçili öğrenciye yazılır.
+            </Txt>
+          </Card>
+        ) : null}
         <ErrorText error={workout.error ?? add.error} />
         {!w && !workout.error ? <Txt muted>Bu derse henüz antrenman eklenmemiş.</Txt> : null}
         {w ? (
@@ -174,6 +190,7 @@ export default function WorkoutScreen() {
                 key={e.id}
                 sessionId={id}
                 studentId={studentId}
+                allStudents={allStudents}
                 exercise={e}
                 canLog={w.canLog}
                 drafts={drafts}
@@ -189,7 +206,7 @@ export default function WorkoutScreen() {
               <>
                 <Button variant="secondary" icon="plus" title="Egzersiz ekle" loading={add.isPending} onPress={() => setPicking(true)} />
                 <Txt muted size={12} style={{ textAlign: 'center' }}>
-                  Değişiklikler sadece bu dersi etkiler, programınız değişmez.
+                  Değişiklikler sadece bu dersi{allStudents ? ' (tüm katılımcıları)' : ''} etkiler, programınız değişmez.
                 </Txt>
               </>
             ) : null}
@@ -220,6 +237,7 @@ export default function WorkoutScreen() {
 function ExerciseCard({
   sessionId,
   studentId,
+  allStudents,
   exercise,
   canLog,
   drafts,
@@ -232,6 +250,7 @@ function ExerciseCard({
 }: {
   sessionId: string;
   studentId?: string;
+  allStudents: boolean;
   exercise: WorkoutExercise;
   canLog: boolean;
   drafts: SetDrafts;
@@ -243,8 +262,8 @@ function ExerciseCard({
   onEdit: (on: boolean) => void;
 }) {
   const c = useColors();
-  const move = useMoveWorkoutExercise(sessionId, studentId);
-  const remove = useRemoveWorkoutExercise(sessionId, studentId);
+  const move = useMoveWorkoutExercise(sessionId, studentId, allStudents);
+  const remove = useRemoveWorkoutExercise(sessionId, studentId, allStudents);
   const [extra, setExtra] = useState(0);
   const maxLogged = Math.max(0, ...exercise.loggedSets.map((s) => s.setIndex));
   const rowCount = Math.min(30, Math.max(exercise.sets, maxLogged) + extra);
@@ -277,7 +296,7 @@ function ExerciseCard({
       Alert.alert('Çıkarılamaz', 'Bu egzersize set girilmiş. Çıkarmak için önce setleri silin.');
       return;
     }
-    Alert.alert('Egzersizi çıkar', `${exercise.exercise.name} bu dersten çıkarılacak. Programınız değişmez.`, [
+    Alert.alert('Egzersizi çıkar', `${exercise.exercise.name} bu dersten${allStudents ? ' herkes için' : ''} çıkarılacak. Programınız değişmez.`, [
       { text: 'Vazgeç', style: 'cancel' },
       { text: 'Çıkar', style: 'destructive', onPress: () => remove.mutate(exercise.id, { onError }) },
     ]);
@@ -311,7 +330,7 @@ function ExerciseCard({
         ) : null}
       </Row>
       {editing ? (
-        <TargetsForm sessionId={sessionId} studentId={studentId} exercise={exercise} onDone={() => onEdit(false)} />
+        <TargetsForm sessionId={sessionId} studentId={studentId} allStudents={allStudents} exercise={exercise} onDone={() => onEdit(false)} />
       ) : (
         <>
           <Txt muted size={13}>
@@ -369,15 +388,17 @@ function ExerciseCard({
 function TargetsForm({
   sessionId,
   studentId,
+  allStudents,
   exercise,
   onDone,
 }: {
   sessionId: string;
   studentId?: string;
+  allStudents: boolean;
   exercise: WorkoutExercise;
   onDone: () => void;
 }) {
-  const update = useUpdateWorkoutExercise(sessionId, studentId);
+  const update = useUpdateWorkoutExercise(sessionId, studentId, allStudents);
   const m = exercise.exercise.measureType;
   const [sets, setSets] = useState(String(exercise.sets));
   const [reps, setReps] = useState(exercise.targetReps ? String(exercise.targetReps) : '');
