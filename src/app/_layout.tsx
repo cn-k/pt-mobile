@@ -10,8 +10,10 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { takePendingInvite } from '@/lib/pending-invite';
 import { registerForPush } from '@/lib/push';
 import { useAppRefresh } from '@/lib/refresh';
+import { initSentry, Sentry } from '@/lib/sentry';
 import { loadThemePreference } from '@/lib/theme';
 
+initSentry();
 SplashScreen.preventAutoHideAsync();
 
 /**
@@ -25,7 +27,7 @@ const modalOptions = (title: string) => ({
     Platform.OS === 'ios' ? () => <IconButton icon="xmark" accessibilityLabel="Kapat" onPress={() => router.back()} /> : undefined,
 });
 
-export default function RootLayout() {
+function RootLayout() {
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } }));
   // Saklı görünüm tercihini (Açık/Koyu) uygula. Modül düzeyinde çağırmayın: paketlemede bu dosya Node'da da
   // çalıştırılır ve AsyncStorage orada `window` bulamayıp derlemeyi düşürür.
@@ -99,3 +101,5 @@ function RootNavigator() {
     </ThemeProvider>
   );
 }
+
+export default Sentry.wrap(RootLayout);

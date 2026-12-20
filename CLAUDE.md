@@ -57,8 +57,8 @@ Onaylanan, henüz yazılmayan: kurum ve yönetici rolü (ayrı web paneli).
 Park edilen iş: `park/native-tab-headers` dalı (sekmelerde yerel büyük başlık ve + butonu), Android'de denenecek.
 
 Sıradaki işler:
-- Uygulama simgesi (hâlâ Expo varsayılanı).
-- Davet linki: `ptapp://` mesajlarda tıklanmıyor, `https` sayfası gerekiyor.
-- Sentry (development build'e geçerken).
+- Gerçek logo (şimdilik geçici beyaz "F" simgesi, `assets/images`; simge yeni derleme ister, `eas update` ile gitmez).
+- Davet linki: sunucuda `/invite/KOD` sayfası hazır; canlıda `INVITE_LINK_BASE=https://<sunucu adresi>/invite` ayarlanmalı, mağaza adresleri (`PLAY_STORE_URL`, `APP_STORE_URL`) yayından sonra eklenir.
+- Sentry kodda bağlı (`lib/sentry.ts`, org `azultrader`, proje `fitle`; geliştirmede kapalı, kişisel veri gönderilmez). Yerel kod içerir: yeni Android derlemesi gerekir. Kaynak haritası yüklemesi (config plugin + `SENTRY_AUTH_TOKEN`) mağaza derlemesinde eklenecek.
 - Mağaza hazırlığı: herkese açık gizlilik ve hesap silme sayfaları, KVKK metni (hukukçu), Apple inceleme demo hesabı,
   Google kapalı test şartı, Apple Developer üyeliği (iPhone derlemesi için).
