@@ -29,6 +29,7 @@ export function SlotPicker({
   slot,
   duration,
   hours,
+  current,
   dayCount = 28,
   onDayChange,
   onSlotChange,
@@ -39,6 +40,8 @@ export function SlotPicker({
   duration: number;
   /** Hocanın çalışma saatleri; verilmezse her saat açık. */
   hours?: Availability;
+  /** Saati değiştirilen dersin şimdiki başlangıcı; ızgarada işaretli ve seçilemez görünür. */
+  current?: Date;
   dayCount?: number;
   onDayChange: (day: Date) => void;
   onSlotChange: (minutes: number) => void;
@@ -84,15 +87,18 @@ export function SlotPicker({
           </Txt>
         ) : null}
         <Wrap>
-          {slots.map((m) => (
-            <Chip
-              key={m}
-              label={label(m)}
-              selected={slot === m}
-              disabled={!isSlotOpen(day, m, duration, hours)}
-              onPress={() => onSlotChange(m)}
-            />
-          ))}
+          {slots.map((m) => {
+            const isCurrent = current !== undefined && slotStart(day, m).getTime() === current.getTime();
+            return (
+              <Chip
+                key={m}
+                label={isCurrent ? `${label(m)} · şimdiki` : label(m)}
+                selected={slot === m}
+                disabled={isCurrent || !isSlotOpen(day, m, duration, hours)}
+                onPress={() => onSlotChange(m)}
+              />
+            );
+          })}
         </Wrap>
       </Card>
     </>

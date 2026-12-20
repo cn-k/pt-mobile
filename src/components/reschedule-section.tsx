@@ -44,6 +44,7 @@ export function RescheduleSection({ session: s, onClose }: { session: Session; o
         slot={slot}
         duration={duration}
         hours={hours}
+        current={current}
         dayCount={Math.max(28, daysBetween(startOfDay(new Date()), startOfDay(current)) + 14)}
         onDayChange={(d) => {
           setDay(d);

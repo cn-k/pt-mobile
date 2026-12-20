@@ -3,7 +3,7 @@
  * TASLAK: hukukçu onayı bekliyor. Köşeli parantezli yerler (veri sorumlusu bilgileri, sunucu konumu)
  * yayından önce doldurulmalı. Metin değişince PRIVACY_VERSION'ı artırın; kullanıcılardan yeniden onay istenir.
  */
-export const PRIVACY_VERSION = '2026-12-18-taslak';
+export const PRIVACY_VERSION = '2026-12-20-taslak';
 
 export const PRIVACY_DRAFT_NOTE = 'Bu metin taslaktır ve hukuki inceleme bekliyor.';
 
@@ -41,6 +41,8 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
     body:
       '• Birlikte çalıştığınız hoca veya öğrenciler: siz ve karşı taraf, birlikte çalıştığınız sürece ders, paket, antrenman ' +
       've ölçüm bilgilerini görür; iletişim ve profil bilgileri yalnızca çalışma sürerken görünür.\n' +
+      '• Birden fazla hocayla çalışıyorsanız: vücut ölçümleriniz ve sağlık formunuz (PAR-Q+) size aittir; çalışması süren her ' +
+      'hocanız, başka bir hocanın girdiği ölçümler dahil, bunların tümünü görür. Paketler ve dersler hocaya göre ayrıdır.\n' +
       '• Hizmet sağlayıcılar: sunucu barındırma ([SUNUCU SAĞLAYICISI, ÜLKE]) ve kimlik doğrulama (Google Firebase). ' +
       'Bu sağlayıcıların sunucuları yurt dışında olabilir; yurt dışına aktarım KVKK m. 9 kapsamındaki şartlara göre yapılır. [HUKUKÇU TEYİDİ]\n' +
       '• Verileriniz reklam amacıyla kullanılmaz ve satılmaz.',
