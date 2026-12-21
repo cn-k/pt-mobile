@@ -79,7 +79,7 @@ src/app/            ekranlar (Expo Router: her dosya bir ekran)
   (tabs)/           Takvim, Bağlantılar, Profil
   session/new.tsx   ders isteği formu
   session/[id].tsx  ders detayı
-  invite/[code].tsx davet linki (ptapp://invite/KOD)
+  invite/[code].tsx davet linki (fitle://invite/KOD)
   sign-in.tsx
 src/lib/            API istemcisi ve sorgular, kimlik, tarih yardımcıları
 src/components/     ortak arayüz bileşenleri

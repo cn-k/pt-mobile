@@ -6,7 +6,7 @@ import { useAuth } from '@/lib/auth';
 import { savePendingInvite } from '@/lib/pending-invite';
 
 /**
- * Davet linki (ptapp://invite/KOD) açıldığında gelinen ekran. Oturum açık değilse kod saklanır ve kişi
+ * Davet linki (fitle://invite/KOD; eski ptapp:// de çalışır) açıldığında gelinen ekran. Oturum açık değilse kod saklanır ve kişi
  * girişe/kayda gönderilir; girişten sonra bu ekran aynı kodla yeniden açılır.
  */
 export default function InviteScreen() {

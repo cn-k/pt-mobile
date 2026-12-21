@@ -30,6 +30,12 @@ yerel kod içeren paket eklemek development build gerektirir, eklemeden önce ku
   `Screen`: sekme ekranlarında varsayılan; yığın ekranlarında `withTopInset={false}` verin (iOS'ta başlık ve klavye boşluğunu sistem ayarlar,
   ayrıca `KeyboardAvoidingView` eklemeyin).
 
+## Sürüm ve güncelleme kuralları
+
+- `runtimeVersion` politikası `fingerprint`: `eas update` yalnızca yerel kodu aynı olan derlemelere gider. Yerel kod değişince (paket, izin, simge, şema) yeni derleme alınır; eski derlemeler o güncellemeyi almaz.
+- Uygulama her istekte `X-App-Version` (app.json `version`) gönderir. Sunucudaki `MIN_APP_VERSION` ortam değişkeni bundan eski sürümlere 426 `upgrade_required` döndürür ve uygulama "Güncelleme gerekli" ekranına geçer (`lib/upgrade.ts`, `components/upgrade-required.tsx`). Başlık göndermeyen eski derlemeler engellenmez. Mağazada eski sürümleri kapatmak için sunucuda bu değişkeni yükseltin.
+- Uygulama şeması `fitle://` (eski `ptapp://` de kayıtlı). Değiştirmek yeni derleme ister.
+
 ## Komutlar
 
 ```bash

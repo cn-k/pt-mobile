@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { Platform, useColorScheme } from 'react-native';
 
+import { UpgradeRequired } from '@/components/upgrade-required';
 import { IconButton } from '@/components/ui';
 
 import { AuthProvider, useAuth } from '@/lib/auth';
@@ -12,6 +13,7 @@ import { registerForPush } from '@/lib/push';
 import { useAppRefresh } from '@/lib/refresh';
 import { initSentry, Sentry } from '@/lib/sentry';
 import { loadThemePreference } from '@/lib/theme';
+import { useUpgradeRequired } from '@/lib/upgrade';
 
 initSentry();
 SplashScreen.preventAutoHideAsync();
@@ -46,6 +48,7 @@ function RootLayout() {
 function RootNavigator() {
   const { user, loading } = useAuth();
   const scheme = useColorScheme();
+  const upgradeRequired = useUpgradeRequired();
   useAppRefresh();
 
   useEffect(() => {
@@ -66,6 +69,7 @@ function RootNavigator() {
   }, [user]);
 
   if (loading) return null;
+  if (upgradeRequired) return <UpgradeRequired />;
 
   return (
     <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>

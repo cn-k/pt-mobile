@@ -5,7 +5,10 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "ptapp",
+    "scheme": [
+      "fitle",
+      "ptapp"
+    ],
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/images/icon.png",
@@ -59,7 +62,7 @@
     },
     "owner": "cn-k",
     "runtimeVersion": {
-      "policy": "appVersion"
+      "policy": "fingerprint"
     },
     "updates": {
       "url": "https://u.expo.dev/43a81ff9-593f-494e-8573-4bb0ef48ab44"

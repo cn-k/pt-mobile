@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { config } from './config';
+import { APP_VERSION, markUpgradeRequired } from './upgrade';
 import type { Gender } from './profile';
 
 // ---- Backend'in döndürdüğü tipler ----
@@ -360,6 +361,7 @@ export async function api<T>(path: string, options: { method?: string; body?: un
       method: options.method ?? 'GET',
       headers: {
         'Content-Type': 'application/json',
+        'X-App-Version': APP_VERSION,
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
@@ -367,6 +369,7 @@ export async function api<T>(path: string, options: { method?: string; body?: un
   } catch {
     throw new ApiError(`Sunucuya ulaşılamadı (${config.apiUrl}). Backend çalışıyor mu, telefon ve bilgisayar aynı ağda mı?`, 0, 'network');
   }
+  if (response.status === 426) markUpgradeRequired();
   const text = await response.text();
   let data: any = null;
   try {

@@ -10,15 +10,20 @@ const DSN =
 
 export function initSentry() {
   if (__DEV__ || !DSN) return;
-  Sentry.init({
-    dsn: DSN,
-    sendDefaultPii: false,
-    // Sağlık verisi tuttuğumuz için oturum kaydı ve ekran görüntüsü kapalı; performans izleme de gerekmiyor.
-    tracesSampleRate: 0,
-    attachScreenshot: false,
-    attachViewHierarchy: false,
-    beforeBreadcrumb: (breadcrumb) => (breadcrumb.category === 'console' ? null : breadcrumb),
-  });
+  // Yerel Sentry kodu olmayan eski bir derlemeye (kod güncellemesiyle) gelindiğinde uygulama açılışta çökmesin.
+  try {
+    Sentry.init({
+      dsn: DSN,
+      sendDefaultPii: false,
+      // Sağlık verisi tuttuğumuz için oturum kaydı ve ekran görüntüsü kapalı; performans izleme de gerekmiyor.
+      tracesSampleRate: 0,
+      attachScreenshot: false,
+      attachViewHierarchy: false,
+      beforeBreadcrumb: (breadcrumb) => (breadcrumb.category === 'console' ? null : breadcrumb),
+    });
+  } catch {
+    // Sentry kapalı kalır; uygulama normal çalışır.
+  }
 }
 
 export { Sentry };
