@@ -309,10 +309,12 @@ export function StatusBadge({
   status,
   requestedByMe,
   endsAt,
+  leftBy,
 }: {
   status: Session['status'];
   requestedByMe?: boolean;
   endsAt?: string;
+  leftBy?: 'trainer' | 'self' | null;
 }) {
   const c = useColors();
   // Yanıtlanmadan biten istek artık yanıtlanamaz.
@@ -328,7 +330,11 @@ export function StatusBadge({
         : status === 'completed'
           ? c.primary
           : c.muted;
-  const label = expired
+  const label = leftBy
+    ? leftBy === 'trainer'
+      ? 'Hocan seni dersten çıkardı'
+      : 'Bu derse katılmıyorsun'
+    : expired
     ? 'Süresi doldu'
     : outgoing
     ? 'Karşı tarafın onayı bekleniyor'

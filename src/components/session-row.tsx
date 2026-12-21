@@ -73,7 +73,7 @@ export function SessionRow({ session, first = true }: { session: Session; first?
         ) : null}
         {session.status !== 'scheduled' ? (
           <View style={{ marginTop: 2 }}>
-            <StatusBadge status={session.status} requestedByMe={session.requestedByMe} endsAt={session.endsAt} />
+            <StatusBadge status={session.status} requestedByMe={session.requestedByMe} endsAt={session.endsAt} leftBy={session.leftBy} />
           </View>
         ) : null}
       </View>

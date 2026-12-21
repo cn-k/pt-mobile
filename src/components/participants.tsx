@@ -41,7 +41,7 @@ export function Participants({ session: s }: { session: Session }) {
         const invited = p.status === 'invited';
         const ended = new Date(s.endsAt) <= new Date();
         const note = left
-          ? `Katılmıyor${p.creditState === 'burned' ? ' · hakkı yandı' : ''}`
+          ? `${p.leftBy === 'trainer' ? 'Çıkarıldı' : 'Katılmıyor'}${p.creditState === 'burned' ? ' · hakkı yandı' : ''}`
           : invited
             ? ended
               ? 'Yanıtlamadı'

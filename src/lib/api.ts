@@ -142,6 +142,8 @@ export type Session = {
   isGroup?: boolean;
   /** Hocaya tüm katılımcılar, öğrenciye sadece kendisi. */
   participants?: Participant[];
+  /** Öğrenci için: gruptan ayrıldıysa kimin çıkardığı. */
+  leftBy?: 'trainer' | 'self' | null;
 };
 
 export type Participant = {
@@ -150,6 +152,8 @@ export type Participant = {
   relationshipId: string | null;
   status: 'invited' | 'confirmed' | 'attended' | 'no_show' | 'cancelled';
   creditState: CreditState;
+  /** Gruptan ayrılan için kimin çıkardığı; eski sunucuda yoktur. */
+  leftBy?: 'trainer' | 'self' | null;
 };
 
 export type CreditState = 'none' | 'reserved' | 'consumed' | 'burned';

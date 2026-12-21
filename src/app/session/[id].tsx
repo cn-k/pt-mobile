@@ -103,7 +103,7 @@ export default function SessionDetailScreen() {
         <Txt muted size={13}>
           {details.join(' · ')}
         </Txt>
-        {s.status !== 'scheduled' ? <StatusBadge status={s.status} requestedByMe={s.requestedByMe} endsAt={s.endsAt} /> : null}
+        {s.status !== 'scheduled' ? <StatusBadge status={s.status} requestedByMe={s.requestedByMe} endsAt={s.endsAt} leftBy={s.leftBy} /> : null}
 
         <Row style={{ marginTop: 10, alignSelf: 'stretch' }}>
           {s.canRespond ? (
