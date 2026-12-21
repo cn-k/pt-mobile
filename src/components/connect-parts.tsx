@@ -7,7 +7,7 @@ import { type Relationship, useAcceptInvite, useRespondRelationship } from '@/li
 /* Bağlantı kurma parçaları: davet kodunu girme ve bekleyen istekler. */
 
 /** Hocanın verdiği davet kodunu girme kartı. `collapsed`: önce sadece "Başka bir hocaya bağlan" bağlantısı görünür. */
-export function JoinWithCode({ collapsed }: { collapsed?: boolean }) {
+export function JoinWithCode({ collapsed, label = 'Başka bir hocaya bağlan' }: { collapsed?: boolean; label?: string }) {
   const accept = useAcceptInvite();
   const c = useColors();
   const [code, setCode] = useState('');
@@ -16,7 +16,7 @@ export function JoinWithCode({ collapsed }: { collapsed?: boolean }) {
     return (
       <Pressable hitSlop={8} onPress={() => setOpen(true)} style={{ alignSelf: 'center', paddingVertical: 8 }}>
         <Txt size={14} color={c.primary}>
-          Başka bir hocaya bağlan
+          {label}
         </Txt>
       </Pressable>
     );

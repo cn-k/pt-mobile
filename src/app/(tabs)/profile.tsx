@@ -19,6 +19,7 @@ import {
   useColors,
   Wrap,
 } from '@/components/ui';
+import { JoinWithCode } from '@/components/connect-parts';
 import { VerifyEmailBanner } from '@/components/verify-email-banner';
 import {
   type CreditPolicy,
@@ -96,6 +97,12 @@ export default function ProfileScreen() {
         </>
       ) : null}
       {isTrainer ? <PolicySection /> : null}
+
+      <SectionTitle>Hocam</SectionTitle>
+      <Txt muted size={13}>
+        Bir hocanın öğrencisiysen, hocanın verdiği davet kodunu buradan girebilirsin. Birden fazla hocaya bağlanabilirsin; Özetim sekmesinde hocalar arasında geçiş yaparsın.
+      </Txt>
+      <JoinWithCode collapsed label="Davet kodu gir" />
 
       <SectionTitle>Görünüm</SectionTitle>
       <AppearanceCard />

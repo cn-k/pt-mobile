@@ -2,8 +2,9 @@ import { useState } from 'react';
 
 import { JoinWithCode, PendingItem } from '@/components/connect-parts';
 import { RelationshipOverview } from '@/components/relationship-overview';
-import { Card, ErrorText, Loading, Screen, SectionTitle, Segmented, Txt } from '@/components/ui';
-import { type Relationship, useRelationships } from '@/lib/api';
+import { TrainerPicker } from '@/components/trainer-picker';
+import { Card, ErrorText, Loading, Screen, SectionTitle, Txt } from '@/components/ui';
+import { useRelationships } from '@/lib/api';
 import { useRefreshOnFocus } from '@/lib/refresh';
 
 const TITLE = 'Özetim';
@@ -22,7 +23,8 @@ export default function MeScreen() {
   const ended = mine
     .filter((r) => r.status === 'ended')
     .sort((a, b) => (b.endedAt ?? '').localeCompare(a.endedAt ?? ''));
-  const choices = active.length > 0 ? active : ended;
+  // Aktif hocalar önce; bağlantısı biten hocaların verileri de seçiciden açılabilir.
+  const choices = [...active, ...ended];
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const current = choices.find((r) => r.id === selectedId) ?? choices[0] ?? null;
 
@@ -67,15 +69,11 @@ export default function MeScreen() {
         <>
           {pendingList}
           {choices.length > 1 ? (
-            <Segmented<string> options={choices.map((r) => ({ key: r.id, label: firstName(r) }))} value={current.id} onChange={setSelectedId} />
+            <TrainerPicker relationships={choices} currentId={current.id} onChange={setSelectedId} />
           ) : null}
         </>
       }
       bottom={<JoinWithCode collapsed />}
     />
   );
-}
-
-function firstName(r: Relationship): string {
-  return r.trainer.displayName.split(' ')[0] || r.trainer.displayName;
 }

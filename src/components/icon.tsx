@@ -24,6 +24,7 @@ const ICONS = {
   checklist: { ios: 'checklist', android: 'checklist' },
   list: { ios: 'list.bullet.rectangle', android: 'list_alt' },
   chevron: { ios: 'chevron.right', android: 'chevron_right' },
+  chevronDown: { ios: 'chevron.down', android: 'keyboard_arrow_down' },
   chevronLeft: { ios: 'chevron.left', android: 'chevron_left' },
   check: { ios: 'checkmark', android: 'check' },
   xmark: { ios: 'xmark', android: 'close' },
