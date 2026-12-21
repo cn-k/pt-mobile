@@ -4,7 +4,7 @@ import { Alert, Switch } from 'react-native';
 
 import { isSlotOpen, SlotPicker, slotStart } from '@/components/slot-picker';
 import { Button, Card, Chip, ErrorText, Field, Loading, Row, Screen, Txt, useColors, Wrap } from '@/components/ui';
-import { type LocationType, useCreateSession, useRelationshipAvailability, useRelationships, lacksCredit } from '@/lib/api';
+import { type LocationType, useCreateSession, useRelationshipAvailability, useRelationships, useTrainerBusy, lacksCredit } from '@/lib/api';
 import { addDays, formatDayLong, startOfDay, toLocalDateString } from '@/lib/dates';
 
 const DURATIONS = [30, 60, 90, 120];
@@ -45,11 +45,13 @@ export default function NewSessionScreen() {
   const isStudent = selectedRel?.myRole === 'student';
   const availability = useRelationshipAvailability(isStudent ? selectedRel?.id : undefined);
   const hours = isStudent ? availability.data : undefined;
+  // Hocanın başka dersleri olan saatler seçilemez (öğrenci için hoca takvimi paylaştıysa).
+  const busy = useTrainerBusy(selectedRel, 60).data;
   // Hakkı olmayan öğrenci ders isteyemez; hoca kısıtlanmaz. Tarih ve bekleyen istek kontrolü sunucuda.
   const noCredit = isStudent && !!selectedRel && lacksCredit(selectedRel);
   // Hoca paketi ya da hakkı olmayan öğrenciye de ders ekleyebilir; sadece uyarılır.
   const emptyStudents = selected.filter((r) => r.myRole === 'trainer' && lacksCredit(r)).map((r) => r.student.displayName);
-  const slotOk = slot !== null && isSlotOpen(day, slot, duration, hours);
+  const slotOk = slot !== null && isSlotOpen(day, slot, duration, hours, busy);
 
   /** Hoca birden fazla öğrenci seçebilir (grup dersi); hoca seçimi her zaman tektir. */
   function toggle(id: string) {
@@ -136,6 +138,7 @@ export default function NewSessionScreen() {
             slot={slot}
             duration={duration}
             hours={hours}
+            busy={busy}
             onDayChange={(d) => {
               setDay(d);
               setSlot(null);

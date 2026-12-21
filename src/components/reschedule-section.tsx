@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
-import { errorMessage, type Session, useRelationshipAvailability, useReschedule } from '@/lib/api';
+import { errorMessage, type Session, useRelationshipAvailability, useReschedule, useRelationships, useTrainerBusy } from '@/lib/api';
 import { daysBetween, formatDayLong, formatTime, startOfDay } from '@/lib/dates';
 
 import { isSlotOpen, SlotPicker, slotStart } from './slot-picker';
@@ -16,8 +16,11 @@ export function RescheduleSection({ session: s, onClose }: { session: Session; o
   const [slot, setSlot] = useState<number | null>(null);
   const availability = useRelationshipAvailability(s.myRole === 'student' ? (s.relationshipId ?? undefined) : undefined);
   const hours = s.myRole === 'student' ? availability.data : undefined;
+  const rel = useRelationships().data?.find((r) => r.id === s.relationshipId);
+  // Bu dersin kendisi dolu sayılmaz; hocanın diğer dersleri seçilemez.
+  const busy = useTrainerBusy(rel, 60, s.id).data;
   const start = slot === null ? null : slotStart(day, slot);
-  const ok = slot !== null && isSlotOpen(day, slot, duration, hours) && start!.getTime() !== current.getTime();
+  const ok = slot !== null && isSlotOpen(day, slot, duration, hours, busy) && start!.getTime() !== current.getTime();
   const pending = s.status === 'requested';
   // Grup dersinde saat hemen değişir; öğrenciler yeni saat için yeniden onay verir.
   const direct = pending || !!s.isGroup;
@@ -50,6 +53,7 @@ export function RescheduleSection({ session: s, onClose }: { session: Session; o
         slot={slot}
         duration={duration}
         hours={hours}
+        busy={busy}
         current={current}
         dayCount={Math.max(28, daysBetween(startOfDay(new Date()), startOfDay(current)) + 14)}
         onDayChange={(d) => {

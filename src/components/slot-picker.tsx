@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { ScrollView } from 'react-native';
 
-import type { Availability } from '@/lib/api';
+import type { Availability, BusyRange } from '@/lib/api';
 import { dayRanges, fitsAvailability, slotsOn, weekdayOf, WEEKDAYS } from '@/lib/availability';
 import { addDays, formatDayLong, formatDayShort, isSameDay, startOfDay } from '@/lib/dates';
 
@@ -12,9 +12,23 @@ const LAST_SLOT_HOUR = 22.5;
 
 const label = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${minutes % 60 === 0 ? '00' : '30'}`;
 
-/** Seçili gün ve dakika gelecekte ve (varsa) hocanın çalışma saatleri içinde mi? */
-export function isSlotOpen(day: Date, minutes: number, duration: number, hours: Availability | undefined): boolean {
-  return slotStart(day, minutes) > new Date() && fitsAvailability(hours, day, minutes, duration);
+/** Seçili gün ve dakika gelecekte, (varsa) hocanın çalışma saatleri içinde ve hocanın başka dersiyle çakışmıyor mu? */
+export function isSlotOpen(
+  day: Date,
+  minutes: number,
+  duration: number,
+  hours: Availability | undefined,
+  busy?: BusyRange[],
+): boolean {
+  return slotStart(day, minutes) > new Date() && fitsAvailability(hours, day, minutes, duration) && !isBusy(day, minutes, duration, busy);
+}
+
+/** Bu saat aralığı hocanın dolu saatlerinden biriyle çakışıyor mu? */
+export function isBusy(day: Date, minutes: number, duration: number, busy: BusyRange[] | undefined): boolean {
+  if (!busy || busy.length === 0) return false;
+  const start = slotStart(day, minutes).getTime();
+  const end = start + duration * 60000;
+  return busy.some((b) => new Date(b.startsAt).getTime() < end && new Date(b.endsAt).getTime() > start);
 }
 
 export function slotStart(day: Date, minutes: number): Date {
@@ -29,6 +43,7 @@ export function SlotPicker({
   slot,
   duration,
   hours,
+  busy,
   current,
   dayCount = 28,
   onDayChange,
@@ -40,6 +55,8 @@ export function SlotPicker({
   duration: number;
   /** Hocanın çalışma saatleri; verilmezse her saat açık. */
   hours?: Availability;
+  /** Hocanın dolu saatleri; bu saatler seçilemez ve "dolu" yazar. */
+  busy?: BusyRange[];
   /** Saati değiştirilen dersin şimdiki başlangıcı; ızgarada işaretli ve seçilemez görünür. */
   current?: Date;
   dayCount?: number;
@@ -89,12 +106,13 @@ export function SlotPicker({
         <Wrap>
           {slots.map((m) => {
             const isCurrent = current !== undefined && slotStart(day, m).getTime() === current.getTime();
+            const taken = !isCurrent && isBusy(day, m, duration, busy);
             return (
               <Chip
                 key={m}
-                label={isCurrent ? `${label(m)} · şimdiki` : label(m)}
+                label={isCurrent ? `${label(m)} · şimdiki` : taken ? `${label(m)} · dolu` : label(m)}
                 selected={slot === m}
-                disabled={isCurrent || !isSlotOpen(day, m, duration, hours)}
+                disabled={isCurrent || !isSlotOpen(day, m, duration, hours, busy)}
                 onPress={() => onSlotChange(m)}
               />
             );

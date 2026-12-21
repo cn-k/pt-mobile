@@ -4,7 +4,7 @@ import { Alert, Switch, View } from 'react-native';
 import { usePageRelationship } from '@/components/relationship-parts';
 import { SetPermissionCard } from '@/components/set-permission';
 import { Card, Loading, Row, Screen, Txt } from '@/components/ui';
-import { errorMessage, type Relationship, useSetProgramSharing } from '@/lib/api';
+import { errorMessage, type Relationship, useSetCalendarSharing, useSetProgramSharing } from '@/lib/api';
 
 /** Hocanın bu öğrenciye özel izinleri. Yeni bir izin buraya kart olarak eklenir. */
 export default function PermissionsScreen() {
@@ -23,6 +23,7 @@ export default function PermissionsScreen() {
     <Screen withTopInset={false}>
       <SetPermissionCard rel={rel} />
       <ProgramSharingCard rel={rel} />
+      <CalendarSharingCard rel={rel} />
     </Screen>
   );
 }
@@ -42,6 +43,30 @@ function ProgramSharingCard({ rel }: { rel: Relationship }) {
         </View>
         <Switch
           value={rel.programShared}
+          disabled={sharing.isPending}
+          onValueChange={(v) => sharing.mutate(v, { onError: (e) => Alert.alert('Hata', errorMessage(e)) })}
+        />
+      </Row>
+    </Card>
+  );
+}
+
+function CalendarSharingCard({ rel }: { rel: Relationship }) {
+  const sharing = useSetCalendarSharing(rel.id);
+  const on = rel.calendarShared === true;
+  return (
+    <Card>
+      <Row style={{ gap: 12 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt>Dolu saatlerimi öğrenci görebilsin</Txt>
+          <Txt muted size={13}>
+            {on
+              ? 'Öğrenci ders isterken senin dolu saatlerini görür, o saatleri seçemez. Başka öğrencilerin kim olduğu görünmez.'
+              : 'Öğrenci dolu saatlerini görmez; dolu bir saate istek gönderirse sen reddedersin.'}
+          </Txt>
+        </View>
+        <Switch
+          value={on}
           disabled={sharing.isPending}
           onValueChange={(v) => sharing.mutate(v, { onError: (e) => Alert.alert('Hata', errorMessage(e)) })}
         />

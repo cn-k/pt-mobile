@@ -93,6 +93,8 @@ export type Relationship = {
   assignedProgram: { id: string; name: string; dayNames: string[] } | null;
   /** Hoca programın ayrıntılarını öğrenciye gösteriyor mu. */
   programShared: boolean;
+  /** Hoca, öğrencinin kendi dolu/boş saatlerini görmesine izin veriyor mu; eski sunucuda yoktur. */
+  calendarShared?: boolean;
   /** Ölçüm ekleme izni sunucudan gelir; eski sunucuda bu alan yoktur. */
   canAddMeasurement?: boolean;
   /** Hocaya: öğrencinin henüz görmediği bir sağlık formu var. */
@@ -587,6 +589,41 @@ export function useSetProgramSharing(relationshipId: string) {
       }),
     [keys.relationships, keys.programs],
   );
+}
+
+export function useSetCalendarSharing(relationshipId: string) {
+  return useInvalidating(
+    (shared: boolean) =>
+      api<Relationship>(`/api/relationships/${relationshipId}/calendar-sharing`, {
+        method: 'PUT',
+        body: { shared },
+      }),
+    [keys.relationships],
+  );
+}
+
+/** Hocanın dolu bir saat aralığı; ders ayrıntısı yoktur. */
+export type BusyRange = { startsAt: string; endsAt: string };
+
+/**
+ * Hocanın bugünden itibaren dolu saatleri (en çok 60 gün). Hoca her zaman görür; öğrenci sadece hoca
+ * takvimini paylaştıysa, aksi hâlde sorgu hiç yapılmaz. `ignore`: saati değiştirilen ders kendini dolu saymasın.
+ */
+export function useTrainerBusy(rel: Relationship | undefined, days: number, ignore?: string) {
+  const allowed = !!rel && rel.status === 'active' && (rel.myRole === 'trainer' || rel.calendarShared === true);
+  const from = new Date();
+  from.setHours(0, 0, 0, 0);
+  const to = new Date(from.getTime() + Math.min(days, 60) * 24 * 3600 * 1000);
+  return useQuery({
+    queryKey: [...keys.sessions, 'busy', rel?.id, from.toISOString(), to.toISOString(), ignore ?? null],
+    queryFn: () =>
+      api<BusyRange[]>(
+        `/api/relationships/${rel!.id}/busy?from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}` +
+          (ignore ? `&ignore=${ignore}` : ''),
+      ),
+    enabled: allowed,
+    staleTime: 30_000,
+  });
 }
 
 /**
