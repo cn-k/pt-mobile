@@ -1,12 +1,22 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import { RescheduleRequestCard } from '@/components/reschedule-request';
 import { counterpartName, SessionRow } from '@/components/session-row';
 import { Avatar, Button, Card, ErrorText, IconButton, Loading, Row, Screen, SectionTitle, Txt, useColors } from '@/components/ui';
 import { VerifyEmailBanner } from '@/components/verify-email-banner';
-import { errorMessage, type Session, usePendingSessions, useRespondSession, useSessions } from '@/lib/api';
+import {
+  errorMessage,
+  type Session,
+  useAttendance,
+  useDismissUnanswered,
+  useIsTrainer,
+  usePendingSessions,
+  useRespondSession,
+  useSessions,
+  useUnansweredSessions,
+} from '@/lib/api';
 import { addDays, dayShortName, formatDayLong, formatTime, formatWeekRange, isSameDay, startOfDay, startOfWeek } from '@/lib/dates';
 import { useRefreshOnFocus } from '@/lib/refresh';
 
@@ -17,6 +27,8 @@ export default function CalendarScreen() {
   const weekEnd = addDays(weekStart, 7);
   const week = useSessions(weekStart, weekEnd);
   const pending = usePendingSessions();
+  const isTrainer = useIsTrainer();
+  const unanswered = useUnansweredSessions(isTrainer);
   const c = useColors();
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
@@ -35,6 +47,7 @@ export default function CalendarScreen() {
       }}>
       <VerifyEmailBanner />
       <PendingRequests sessions={pending.data ?? []} />
+      <UnansweredRequests sessions={unanswered.data ?? []} />
 
       <Row style={{ justifyContent: 'space-between' }}>
         <IconButton icon="chevronLeft" accessibilityLabel="Önceki hafta" onPress={() => setSelectedDay(addDays(selectedDay, -7))} />
@@ -141,6 +154,63 @@ function DayStrip({
         );
       })}
     </Row>
+  );
+}
+
+/**
+ * Hocanın yanıtlamadığı ve saati geçen istekler (son 30 gün). Ders yapıldıysa işaretlenir; yapılmadıysa listeden kaldırılır
+ * (ders takvimde "Süresi doldu" olarak durur).
+ */
+function UnansweredRequests({ sessions }: { sessions: Session[] }) {
+  const attendance = useAttendance();
+  const dismiss = useDismissUnanswered();
+  const c = useColors();
+  if (sessions.length === 0) return null;
+  const busy = attendance.isPending || dismiss.isPending;
+  return (
+    <View style={{ gap: 10 }}>
+      <SectionTitle>Yanıtsız kalanlar</SectionTitle>
+      <Txt muted size={13}>
+        Bu isteklere zamanında yanıt vermedin. Ders yapıldıysa işaretle; yapılmadıysa kaldır.
+      </Txt>
+      {sessions.map((s) => (
+        <Card key={s.id} style={{ borderLeftWidth: 4, borderLeftColor: c.muted }}>
+          <Row style={{ gap: 12 }}>
+            <Avatar name={counterpartName(s)} size={40} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt bold>{counterpartName(s)}</Txt>
+              <Txt muted size={13}>
+                {formatDayLong(s.startsAt)}, {formatTime(s.startsAt)}-{formatTime(s.endsAt)}
+              </Txt>
+            </View>
+          </Row>
+          <Row>
+            <View style={{ flex: 1 }}>
+              <Button
+                small
+                variant="success"
+                icon="check"
+                title="Ders yapıldı"
+                disabled={busy}
+                onPress={() =>
+                  attendance.mutate({ id: s.id, attended: true }, { onError: (e) => Alert.alert('Hata', errorMessage(e)) })
+                }
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button
+                small
+                variant="secondary"
+                icon="xmark"
+                title="Kaldır"
+                disabled={busy}
+                onPress={() => dismiss.mutate(s.id, { onError: (e) => Alert.alert('Hata', errorMessage(e)) })}
+              />
+            </View>
+          </Row>
+        </Card>
+      ))}
+    </View>
   );
 }
 

@@ -62,7 +62,7 @@ function CalendarSharingCard({ rel }: { rel: Relationship }) {
           <Txt muted size={13}>
             {on
               ? 'Öğrenci ders isterken senin dolu saatlerini görür, o saatleri seçemez. Başka öğrencilerin kim olduğu görünmez.'
-              : 'Öğrenci dolu saatlerini görmez; dolu bir saate istek gönderirse sen reddedersin.'}
+              : 'Öğrenci dolu saatlerini önceden görmez; dolu bir saati seçerse gönderirken "hocanın o saatte başka dersi var" uyarısı alır.'}
           </Txt>
         </View>
         <Switch

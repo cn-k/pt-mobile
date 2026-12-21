@@ -2,7 +2,6 @@ import { useState } from 'react';
 
 import { JoinWithCode, PendingItem } from '@/components/connect-parts';
 import { RelationshipOverview } from '@/components/relationship-overview';
-import { TrainerPicker } from '@/components/trainer-picker';
 import { Card, ErrorText, Loading, Screen, SectionTitle, Txt } from '@/components/ui';
 import { useRelationships } from '@/lib/api';
 import { useRefreshOnFocus } from '@/lib/refresh';
@@ -68,11 +67,9 @@ export default function MeScreen() {
       top={
         <>
           {pendingList}
-          {choices.length > 1 ? (
-            <TrainerPicker relationships={choices} currentId={current.id} onChange={setSelectedId} />
-          ) : null}
         </>
       }
+      trainers={choices.length > 1 ? { relationships: choices, onChange: setSelectedId } : undefined}
       bottom={<JoinWithCode collapsed />}
     />
   );

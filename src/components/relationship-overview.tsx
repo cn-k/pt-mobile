@@ -1,11 +1,13 @@
 import { type Href, router } from 'expo-router';
-import type { ReactNode } from 'react';
-import { Linking, View } from 'react-native';
+import { type ReactNode, useState } from 'react';
+import { Linking, Pressable, View } from 'react-native';
 
 import { AssignedProgramCard, canSeeBodyData, EndRelationshipLink, usePageRelationship } from '@/components/relationship-parts';
 import { ActionButton, Avatar, Card, ErrorText, ListGroup, ListRow, Loading, Row, Screen, StatTile, Txt, useColors } from '@/components/ui';
+import { Icon } from '@/components/icon';
 import { ParqAlert } from '@/components/parq-section';
 import { SetsAlert } from '@/components/set-permission';
+import { TrainerSheet } from '@/components/trainer-picker';
 import {
   type Relationship,
   useCounterpartProfile,
@@ -39,6 +41,7 @@ export function RelationshipOverview({
   withTopInset = false,
   top,
   bottom,
+  trainers,
 }: {
   id: string;
   /** Sekme ekranında büyük başlık; yığın ekranında boş bırakılır. */
@@ -48,8 +51,11 @@ export function RelationshipOverview({
   top?: ReactNode;
   /** En alta konacak içerik (başka hocaya bağlan). */
   bottom?: ReactNode;
+  /** Öğrencinin birden fazla hocası varsa: hoca kartının köşesindeki okla geçilecek hocalar. */
+  trainers?: { relationships: Relationship[]; onChange: (id: string) => void };
 }) {
   const { rels, rel, person } = usePageRelationship(id);
+  const [switching, setSwitching] = useState(false);
   const credits = useCredits(id);
   const metrics = useRelationshipMetrics(id);
   const bodyVisible = rel ? canSeeBodyData(rel) : false;
@@ -220,6 +226,47 @@ export function RelationshipOverview({
   if (!isTrainer) {
     return shell(
       <>
+        <Card>
+          <Pressable
+            disabled={!trainers}
+            onPress={() => setSwitching(true)}
+            accessibilityRole={trainers ? 'button' : undefined}
+            accessibilityLabel={trainers ? 'Hoca değiştir' : undefined}>
+          <Row style={{ gap: 12 }}>
+            <Avatar name={person.displayName} size={44} />
+            <View style={{ flex: 1, gap: 1 }}>
+              <Txt muted size={12}>
+                {active ? 'Hocan' : 'Eski hocan'}
+              </Txt>
+              <Txt bold size={17}>
+                {person.displayName}
+              </Txt>
+              {email ? (
+                <Txt muted size={13} numberOfLines={1}>
+                  {email}
+                </Txt>
+              ) : null}
+            </View>
+            {trainers ? <Icon name="chevronDown" size={14} color={colors.muted} /> : null}
+          </Row>
+          </Pressable>
+          {active ? (
+            <Row style={{ marginTop: 4 }}>
+              <ActionButton icon="calendarAdd" label="Ders iste" onPress={requestLesson} />
+              <ActionButton icon="phone" label="Ara" disabled={!phone} onPress={call} />
+              <ActionButton icon="mail" label="E-posta" disabled={!email} onPress={mail} />
+            </Row>
+          ) : null}
+        </Card>
+        {trainers ? (
+          <TrainerSheet
+            visible={switching}
+            onClose={() => setSwitching(false)}
+            relationships={trainers.relationships}
+            currentId={rel.id}
+            onChange={trainers.onChange}
+          />
+        ) : null}
         {endedNotice}
         {rel.assignedProgram ? (
           <ListGroup>
@@ -241,31 +288,6 @@ export function RelationshipOverview({
         ) : null}
         {stats}
         {details}
-        <Card>
-          <Row style={{ gap: 12 }}>
-            <Avatar name={person.displayName} size={44} />
-            <View style={{ flex: 1, gap: 1 }}>
-              <Txt muted size={12}>
-                {active ? 'Hocan' : 'Eski hocan'}
-              </Txt>
-              <Txt bold size={17}>
-                {person.displayName}
-              </Txt>
-              {email ? (
-                <Txt muted size={13} numberOfLines={1}>
-                  {email}
-                </Txt>
-              ) : null}
-            </View>
-          </Row>
-          {active ? (
-            <Row style={{ marginTop: 4 }}>
-              <ActionButton icon="calendarAdd" label="Ders iste" onPress={requestLesson} />
-              <ActionButton icon="phone" label="Ara" disabled={!phone} onPress={call} />
-              <ActionButton icon="mail" label="E-posta" disabled={!email} onPress={mail} />
-            </Row>
-          ) : null}
-        </Card>
         {active ? <EndRelationshipLink rel={rel} /> : null}
       </>,
     );

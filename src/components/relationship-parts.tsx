@@ -11,7 +11,9 @@ import {
   type Relationship,
   useAdjustPackage,
   useAssignProgram,
+  useChargeUncovered,
   useClosePackage,
+  useDismissUncovered,
   usePackagePayment,
   useCreatePackage,
   useEndRelationship,
@@ -284,6 +286,7 @@ export function SummaryCard({ c }: { c: CreditSummary }) {
           {c.uncoveredPast} ders paket olmadan yapıldı.
         </Txt>
       ) : null}
+      {c.myRole === 'trainer' && (c.uncoveredPastLessons?.length ?? 0) > 0 ? <UncoveredLessons c={c} /> : null}
       <View style={{ gap: 2, marginTop: 4 }}>
         <Txt bold size={13}>
           Hocanın kuralları
@@ -295,6 +298,57 @@ export function SummaryCard({ c }: { c: CreditSummary }) {
         ))}
       </View>
     </Card>
+  );
+}
+
+/**
+ * Hocaya hatırlatma: paketsiz (ya da hak bitmişken) yapılmış son dersler. "Haktan düş" bu paketten 1 hak düşer,
+ * "Kapat" bir daha göstermez (deneme dersi gibi bilerek düşülmeyenler için). 30 günden eski dersler çıkmaz.
+ */
+function UncoveredLessons({ c }: { c: CreditSummary }) {
+  const charge = useChargeUncovered(c.relationshipId);
+  const dismiss = useDismissUncovered(c.relationshipId);
+  const colors = useColors();
+  const lessons = c.uncoveredPastLessons ?? [];
+  const busy = charge.isPending || dismiss.isPending;
+
+  function askCharge(sessionId: string, when: string) {
+    Alert.alert('Haktan düşülsün mü?', `${when} dersi için paketten 1 hak düşülecek.`, [
+      { text: 'Vazgeç', style: 'cancel' },
+      {
+        text: 'Haktan düş',
+        onPress: () => charge.mutate(sessionId, { onError: (e) => Alert.alert('Hata', errorMessage(e)) }),
+      },
+    ]);
+  }
+
+  return (
+    <View style={{ gap: 8, marginTop: 6, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
+      <Txt bold size={13}>
+        Hakka işlenmemiş dersler
+      </Txt>
+      <Txt muted size={13}>
+        Bu dersler paketten önce ya da hak yokken yapıldı. İstersen şimdi paketten düşebilirsin; düşülmeyecekse (deneme dersi gibi) kapat.
+      </Txt>
+      {lessons.map((l) => {
+        const when = `${formatDayLong(l.startsAt)}, ${formatTime(l.startsAt)}`;
+        return (
+          <Row key={l.sessionId} style={{ alignItems: 'center', gap: 8 }}>
+            <Txt style={{ flex: 1 }} size={14}>
+              {when}
+            </Txt>
+            <Button small title="Haktan düş" disabled={busy} onPress={() => askCharge(l.sessionId, when)} />
+            <Button
+              small
+              variant="secondary"
+              title="Kapat"
+              disabled={busy}
+              onPress={() => dismiss.mutate(l.sessionId, { onError: (e) => Alert.alert('Hata', errorMessage(e)) })}
+            />
+          </Row>
+        );
+      })}
+    </View>
   );
 }
 

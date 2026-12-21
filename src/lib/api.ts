@@ -208,6 +208,8 @@ export type CreditSummary = {
   uncoveredPast: number;
   packages: Package[];
   history: LedgerEntry[];
+  /** Sadece hocaya: hakka işlenmemiş, son 30 günde yapılmış dersler (kullanılabilir hak varsa). */
+  uncoveredPastLessons?: { sessionId: string; startsAt: string }[];
 };
 
 export type MeasureType = 'weight_reps' | 'reps' | 'time';
@@ -448,6 +450,25 @@ export function useSessions(from: Date, to: Date) {
 }
 
 /** Önümüzdeki 60 gün içinde benim yanıtlamam gereken ders istekleri. */
+/** Hocanın yanıtlamadığı, saati geçmiş birebir istekler (son 30 gün, kapatılmayanlar). */
+export function useUnansweredSessions(enabled: boolean) {
+  return useQuery({
+    queryKey: [...keys.sessions, 'unanswered'],
+    queryFn: () => api<Session[]>('/api/sessions/unanswered'),
+    enabled,
+    refetchInterval: LIVE_REFETCH_MS,
+  });
+}
+
+/** Yanıtsız kalan isteği listeden kaldırır; ders takvimde durur. */
+export function useDismissUnanswered() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<Session[]>(`/api/sessions/${id}/dismiss-unanswered`, { method: 'POST', body: {} }),
+    onSuccess: (data) => qc.setQueryData([...keys.sessions, 'unanswered'], data),
+  });
+}
+
 export function usePendingSessions() {
   return useQuery({
     refetchInterval: LIVE_REFETCH_MS,
@@ -948,6 +969,20 @@ function useCreditMutation<TVars>(relationshipId: string, fn: (vars: TVars) => P
         qc.invalidateQueries({ queryKey: [...keys.credits, relationshipId, 'history'] }),qc.invalidateQueries({ queryKey: keys.sessions }), qc.invalidateQueries({ queryKey: keys.relationships })]);
     },
   });
+}
+
+/** Paketten önce (ya da hak yokken) yapılmış dersi şu an paketten düşer. */
+export function useChargeUncovered(relationshipId: string) {
+  return useCreditMutation(relationshipId, (sessionId: string) =>
+    api<CreditSummary>(`/api/relationships/${relationshipId}/uncovered/${sessionId}/charge`, { method: 'POST', body: {} }),
+  );
+}
+
+/** Hakka işlenmemiş ders hatırlatmasını kapatır. */
+export function useDismissUncovered(relationshipId: string) {
+  return useCreditMutation(relationshipId, (sessionId: string) =>
+    api<CreditSummary>(`/api/relationships/${relationshipId}/uncovered/${sessionId}/dismiss`, { method: 'POST', body: {} }),
+  );
 }
 
 /** Bir paketin tüm hak hareketleri, eskiden yeniye. */
