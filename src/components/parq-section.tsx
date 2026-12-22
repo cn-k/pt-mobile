@@ -125,7 +125,7 @@ export function ParqAlert({ rel }: { rel: Relationship | undefined }) {
 function ParqResult({ parq, isStudent }: { parq: Parq; isStudent: boolean }) {
   const c = useColors();
   const questions = [...PARQ_GENERAL, ...PARQ_FOLLOW_UPS, ...PARQ_FOLLOW_UPS.flatMap((g) => g.questions)];
-  const yes = questions.filter((q) => parq.answers[q.key]);
+  const answered = questions.filter((q) => parq.answers[q.key] !== undefined);
   const color = parq.expired || !parq.cleared ? c.warning : c.success;
   const notes = [
     ...PARQ_GENERAL.filter((q) => parq.details[q.key]).map((q) => parq.details[q.key]),
@@ -150,12 +150,15 @@ function ParqResult({ parq, isStudent }: { parq: Parq; isStudent: boolean }) {
           </Txt>
         ) : null}
       </Card>
-      {yes.length > 0 || notes.length > 0 ? (
+      {answered.length > 0 || notes.length > 0 ? (
         <Card>
-          <Txt bold>Evet yanıtları</Txt>
-          {yes.map((q) => (
+          <Txt bold>Yanıtlar</Txt>
+          {answered.map((q) => (
             <Txt key={q.key} size={13}>
-              • {q.text}
+              • {q.text}{' '}
+              <Txt bold size={13} color={parq.answers[q.key] ? c.warning : c.success}>
+                {parq.answers[q.key] ? 'Evet' : 'Hayır'}
+              </Txt>
             </Txt>
           ))}
           {notes.map((n, i) => (
