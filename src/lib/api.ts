@@ -868,8 +868,8 @@ export type ProgressHistory = {
   exercises: ExerciseSeries[];
 };
 
-/** Son `weeks` haftanın antrenmanları ve egzersiz bazında seyri. */
-export function useProgressHistory(relationshipId: string, weeks: number, enabled = true) {
+/** Son `weeks` haftanın (ya da `'all'`: ilk antrenmandan bugüne) antrenmanları ve egzersiz bazında seyri. */
+export function useProgressHistory(relationshipId: string, weeks: number | 'all', enabled = true) {
   return useQuery({
     queryKey: [...keys.sessions, 'progress-history', relationshipId, weeks],
     queryFn: () => api<ProgressHistory>(`/api/relationships/${relationshipId}/progress/history?weeks=${weeks}`),

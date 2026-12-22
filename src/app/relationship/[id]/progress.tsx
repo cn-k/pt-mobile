@@ -5,15 +5,14 @@ import { Pressable, View } from 'react-native';
 
 import { BarChart } from '@/components/bar-chart';
 import { canSeeBodyData, usePageRelationship } from '@/components/relationship-parts';
-import { Card, Chip, ErrorText, Loading, Row, Screen, Segmented, Txt, useColors, Wrap } from '@/components/ui';
+import { Card, Chip, ErrorText, Loading, Row, Screen, Txt, useColors, Wrap } from '@/components/ui';
 import { type ExerciseSeries, type ProgressHistory, useProgressHistory } from '@/lib/api';
-import { formatDayLong } from '@/lib/dates';
+import { formatDayLong, formatWeekRange } from '@/lib/dates';
 import {
   formatNumber,
   type Metric,
   METRICS,
   percentChange,
-  PERIODS,
   setsText,
   weekly,
   weekOf,
@@ -23,10 +22,13 @@ import {
 /** En iyi değer ölçülerinde aynı anda çizilen en fazla hareket. */
 const MAX_SERIES = 3;
 
-/** `ids` null: bütün hareketler. */
-type Selection = { weeks: string; metric: string; ids: string[] | null };
+/** Grafikte aynı anda görünen hafta sayısı; daha eskisi yana kaydırarak görülür. */
+const VISIBLE_WEEKS = 12;
 
-const DEFAULT: Selection = { weeks: '12', metric: 'volume', ids: null };
+/** `ids` null: bütün hareketler. */
+type Selection = { metric: string; ids: string[] | null };
+
+const DEFAULT: Selection = { metric: 'volume', ids: null };
 
 /** Seçim telefonda, öğrenci başına hatırlanır. */
 function useSelection(relationshipId: string) {
@@ -53,7 +55,7 @@ export default function ProgressScreen() {
   const { rel } = usePageRelationship(id);
   const [selection, change] = useSelection(id);
   const visible = rel ? canSeeBodyData(rel) : false;
-  const history = useProgressHistory(id, Number(selection.weeks), visible);
+  const history = useProgressHistory(id, 'all', visible);
   const h = history.data;
 
   if (rel && !visible) {
@@ -66,11 +68,10 @@ export default function ProgressScreen() {
 
   return (
     <Screen withTopInset={false} refreshing={history.isRefetching} onRefresh={() => history.refetch()}>
-      <Segmented<string> options={PERIODS} value={selection.weeks} onChange={(weeks) => change({ weeks })} />
       {history.isLoading ? <Loading /> : null}
       <ErrorText error={history.error} />
       {h && h.workouts.length === 0 ? (
-        <Txt muted>Bu dönemde setleri girilmiş bir ders yok. Derslerde set girildikçe gelişim burada görünür.</Txt>
+        <Txt muted>Henüz setleri girilmiş bir ders yok. Derslerde set girildikçe gelişim burada görünür.</Txt>
       ) : null}
       {h && h.workouts.length > 0 ? <Chart h={h} selection={selection} change={change} /> : null}
     </Screen>
@@ -81,6 +82,7 @@ function Chart({ h, selection, change }: { h: ProgressHistory; selection: Select
   const c = useColors();
   const [pickedWeek, setPickedWeek] = useState<number | null>(null);
   const [showSets, setShowSets] = useState(false);
+  const [range, setRange] = useState<[number, number]>([0, h.weeks]);
 
   // Ölçü yalnızca kullanıcı değiştirince değişir; hareket listesi ona uyar.
   const metrics = METRICS.filter((m) => m.key === selection.metric || h.exercises.some(m.applies));
@@ -125,15 +127,17 @@ function Chart({ h, selection, change }: { h: ProgressHistory; selection: Select
       ) : (
         <>
           <Card>
-            <Headline h={h} metric={metric} drawn={drawn} series={series} />
+            <Headline h={h} metric={metric} drawn={drawn} series={series} range={range} />
             <BarChart
               series={series}
-              labels={Array.from({ length: h.weeks }, (_, i) => `${formatDayLong(weekStart(h, i).toISOString())} haftası`)}
+              labels={Array.from({ length: h.weeks }, (_, i) => `${formatWeekRange(weekStart(h, i))} haftası`)}
               selected={week}
               onSelect={setPickedWeek}
+              visible={VISIBLE_WEEKS}
+              onRange={(start, end) => setRange([start, Math.min(end, h.weeks)])}
             />
             <Txt muted size={12}>
-              Her sütun bir hafta{metric.additive ? ' (toplam)' : ' (o haftanın en iyisi)'}. Ayrıntı için sütuna dokun.
+              Her sütun bir hafta{metric.additive ? ' (toplam)' : ' (o haftanın en iyisi)'}. Geçmişi görmek için sola kaydır, ayrıntı için sütuna dokun.
               {usable.length > drawn.length ? ` Bu ölçüde en fazla ${MAX_SERIES} hareket çizilir; en sık yapılanlar gösteriliyor.` : ''}
             </Txt>
           </Card>
@@ -178,18 +182,25 @@ function Headline({
   metric,
   drawn,
   series,
+  range,
 }: {
   h: ProgressHistory;
   metric: Metric;
   drawn: ExerciseSeries[];
   series: { key: string; color: string; values: number[] }[];
+  /** Grafikte görünen haftalar: [ilk, son + 1). */
+  range: [number, number];
 }) {
   const c = useColors();
   const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+  const [from, to] = [Math.min(range[0], h.weeks - 1), Math.min(range[1], h.weeks)];
+  const last = weekStart(h, to - 1);
+  last.setDate(last.getDate() + 6);
+  const period = `${formatDayLong(weekStart(h, from))} – ${formatDayLong(last)}`;
 
   if (metric.additive) {
-    const values = series[0].values;
-    const half = Math.floor(h.weeks / 2);
+    const values = series[0].values.slice(from, to);
+    const half = Math.floor(values.length / 2);
     const pct = percentChange(sum(values.slice(0, half)), sum(values.slice(half)));
     return (
       <View>
@@ -205,17 +216,23 @@ function Headline({
         </Row>
         {pct !== null ? (
           <Txt muted size={12}>
-            Yüzde, dönemin ikinci yarısını ilk yarısıyla karşılaştırır.
+            Yüzde, görünen aralığın ikinci yarısını ilk yarısıyla karşılaştırır.
           </Txt>
         ) : null}
+        <Txt muted size={12}>
+          {period}
+        </Txt>
       </View>
     );
   }
 
   return (
     <View style={{ gap: 4 }}>
+      <Txt muted size={12}>
+        {period}
+      </Txt>
       {series.map((s, i) => {
-        const filled = s.values.filter((v) => v > 0);
+        const filled = s.values.slice(from, to).filter((v) => v > 0);
         const first = filled[0] ?? 0;
         const last = filled[filled.length - 1] ?? 0;
         return (
@@ -256,7 +273,7 @@ function WeekDetail({
 
   return (
     <Card>
-      <Txt bold>{formatDayLong(weekStart(h, week).toISOString())} haftası</Txt>
+      <Txt bold>{formatWeekRange(weekStart(h, week))}</Txt>
       {rows.length === 0 ? (
         <Txt muted size={13}>
           Bu hafta seçili hareketler yapılmadı.

@@ -25,12 +25,6 @@ export function percentChange(previous: number | null, current: number): number 
   return ((current - previous) / previous) * 100;
 }
 
-export const PERIODS = [
-  { key: '4', label: '4 hafta' },
-  { key: '8', label: '8 hafta' },
-  { key: '12', label: '12 hafta' },
-];
-
 export type Metric = {
   key: string;
   label: string;
