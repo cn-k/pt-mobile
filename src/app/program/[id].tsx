@@ -5,7 +5,17 @@ import { ActivityIndicator, Alert, Pressable, TextInput, View } from 'react-nati
 import { ExercisePicker } from '@/components/exercise-picker';
 import { Icon, type IconName } from '@/components/icon';
 import { Button, Card, ErrorText, IconButton, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
-import { type Exercise, type Program, type ProgramInput, useArchiveProgram, useProgram, useSaveProgram } from '@/lib/api';
+import {
+  type Exercise,
+  errorMessage,
+  fetchUpcomingFromProgram,
+  type Program,
+  type ProgramInput,
+  useArchiveProgram,
+  useProgram,
+  useRefreshUpcomingWorkouts,
+  useSaveProgram,
+} from '@/lib/api';
 import { kg, parseNumber, takesWeight } from '@/lib/workout-format';
 
 type DraftExercise = {
@@ -65,6 +75,7 @@ export default function ProgramScreen() {
 function ProgramEditor({ programId, initial }: { programId: string | null; initial: Program | null }) {
   const c = useColors();
   const save = useSaveProgram();
+  const refresh = useRefreshUpcomingWorkouts();
   const archive = useArchiveProgram();
   const [draft, setDraft] = useState(() => toDraft(initial));
   const [pickerDay, setPickerDay] = useState<string | null>(null);
@@ -113,11 +124,33 @@ function ProgramEditor({ programId, initial }: { programId: string | null; initi
     return { name: draft.name.trim(), notes: draft.notes.trim() || undefined, days };
   }
 
+  /** Kayıttan sonra: bu programdan eklenmiş gelecek dersler varsa güncellensin mi diye sorar. Otomatik değildir. */
+  async function offerRefresh() {
+    if (!programId) return router.back();
+    const upcoming = await fetchUpcomingFromProgram(programId).catch(() => null);
+    if (!upcoming || upcoming.workouts === 0) return router.back();
+    Alert.alert(
+      'Gelecek derslerin antrenmanı',
+      `Bu programdan eklenmiş ${upcoming.workouts} gelecek dersin antrenmanı var (${upcoming.students} öğrenci). Programın güncel haline getirilsin mi? Derse özel değişiklikler de yenilenir. Başlamış dersler değişmez.`,
+      [
+        { text: 'Şimdilik değil', style: 'cancel', onPress: () => router.back() },
+        {
+          text: 'Güncelle',
+          onPress: () =>
+            refresh.mutate(programId, {
+              onSuccess: () => router.back(),
+              onError: (e) => Alert.alert('Hata', errorMessage(e), [{ text: 'Tamam', onPress: () => router.back() }]),
+            }),
+        },
+      ],
+    );
+  }
+
   function submit() {
     const input = buildInput();
     if (typeof input === 'string') return setValidation(input);
     setValidation(null);
-    save.mutate({ id: programId, body: input }, { onSuccess: () => router.back() });
+    save.mutate({ id: programId, body: input }, { onSuccess: () => offerRefresh() });
   }
 
   return (

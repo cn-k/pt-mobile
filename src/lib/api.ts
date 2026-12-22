@@ -98,6 +98,8 @@ export type Relationship = {
   calendarShared?: boolean;
   /** Hoca, ölçümlerdeki hesaplanan değerleri ve renkli aralıkları öğrencinin de görmesine izin veriyor mu; eski sunucuda yoktur. */
   measurementEvalShared?: boolean;
+  /** Hoca, atanmış programdan sıradaki antrenmanın dersten ~24 saat önce kendiliğinden eklenmesini açtı mı; eski sunucuda yoktur. */
+  autoWorkout?: boolean;
   /** Ölçüm ekleme izni sunucudan gelir; eski sunucuda bu alan yoktur. */
   canAddMeasurement?: boolean;
   /** Hocaya: öğrencinin henüz görmediği bir sağlık formu var. */
@@ -322,9 +324,11 @@ export type Workout = {
   canEditExercises: boolean;
   canLog: boolean;
   /** canLog false ise neden; eski sunucuda yoktur. */
-  logLock?: 'status' | 'denied' | 'expired' | null;
+  logLock?: 'status' | 'not_started' | 'denied' | 'expired' | null;
   /** Sadece hocaya: öğrencinin değiştirdiği, görülmemiş setler var. */
   studentChanged?: boolean;
+  /** Antrenman programdan otomatik eklendi; hoca değiştirince kalkar. */
+  autoAssigned?: boolean;
   exercises: WorkoutExercise[];
 };
 
@@ -642,6 +646,18 @@ export function useSetMeasurementEvaluation(relationshipId: string) {
       api<Relationship>(`/api/relationships/${relationshipId}/measurement-evaluation`, {
         method: 'PUT',
         body: { shared },
+      }),
+    [keys.relationships],
+  );
+}
+
+/** Hoca, atanmış programdan sıradaki antrenmanın derslere otomatik eklenmesini açar veya kapatır. */
+export function useSetAutoWorkout(relationshipId: string) {
+  return useInvalidating(
+    (enabled: boolean) =>
+      api<Relationship>(`/api/relationships/${relationshipId}/auto-workout`, {
+        method: 'PUT',
+        body: { enabled },
       }),
     [keys.relationships],
   );
@@ -1212,6 +1228,19 @@ export function useSaveProgram() {
           })
         : api<Program>('/api/programs', { method: 'POST', body: vars.body }),
     [keys.programs],
+  );
+}
+
+/** Bu programdan eklenmiş, henüz başlamamış derslerdeki antrenman ve öğrenci sayısı. */
+export function fetchUpcomingFromProgram(programId: string) {
+  return api<{ workouts: number; students: number }>(`/api/programs/${programId}/upcoming`);
+}
+
+/** Gelecek derslerin antrenmanlarını programın güncel gününden yeniler (derse özel değişiklikler dahil). */
+export function useRefreshUpcomingWorkouts() {
+  return useInvalidating(
+    (programId: string) => api<{ updated: number }>(`/api/programs/${programId}/refresh-upcoming`, { method: 'POST', body: {} }),
+    [keys.sessions, keys.workout],
   );
 }
 

@@ -152,6 +152,11 @@ export default function WorkoutScreen() {
             <Txt bold size={24}>
               {w.name}
             </Txt>
+            {w.autoAssigned ? (
+              <Txt muted size={13}>
+                Programdan otomatik eklendi. İstersen değiştirebilir ya da kaldırabilirsin.
+              </Txt>
+            ) : null}
             {w.studentChanged ? (
               <Card style={{ borderLeftWidth: 4, borderLeftColor: c.warning }}>
                 <Txt bold color={c.warning}>
@@ -170,7 +175,9 @@ export default function WorkoutScreen() {
                   ? 'Bu derste setleri hocan giriyor.'
                   : w.logLock === 'expired'
                     ? 'Süre doldu: setleri artık yalnızca hocan değiştirebilir.'
-                    : 'Setler ders onaylandıktan sonra girilebilir.'}
+                    : w.logLock === 'not_started'
+                      ? 'Setler ders başlayınca girilebilir.'
+                      : 'Setler ders onaylandıktan sonra girilebilir.'}
               </Txt>
             ) : w.exercises.length > 0 ? (
               <Txt muted size={13}>

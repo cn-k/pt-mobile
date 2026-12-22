@@ -4,7 +4,14 @@ import { Alert, Switch, View } from 'react-native';
 import { usePageRelationship } from '@/components/relationship-parts';
 import { SetPermissionCard } from '@/components/set-permission';
 import { Card, Loading, Row, Screen, Txt } from '@/components/ui';
-import { errorMessage, type Relationship, useSetCalendarSharing, useSetMeasurementEvaluation, useSetProgramSharing } from '@/lib/api';
+import {
+  errorMessage,
+  type Relationship,
+  useSetAutoWorkout,
+  useSetCalendarSharing,
+  useSetMeasurementEvaluation,
+  useSetProgramSharing,
+} from '@/lib/api';
 
 /** Hocanın bu öğrenciye özel izinleri. Yeni bir izin buraya kart olarak eklenir. */
 export default function PermissionsScreen() {
@@ -22,10 +29,35 @@ export default function PermissionsScreen() {
   return (
     <Screen withTopInset={false}>
       <SetPermissionCard rel={rel} />
+      <AutoWorkoutCard rel={rel} />
       <ProgramSharingCard rel={rel} />
       <CalendarSharingCard rel={rel} />
       <MeasurementEvaluationCard rel={rel} />
     </Screen>
+  );
+}
+
+function AutoWorkoutCard({ rel }: { rel: Relationship }) {
+  const auto = useSetAutoWorkout(rel.id);
+  const on = rel.autoWorkout === true;
+  return (
+    <Card>
+      <Row style={{ gap: 12 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt>Sıradaki antrenmanı otomatik ekle</Txt>
+          <Txt muted size={13}>
+            {on
+              ? 'Dersten yaklaşık 24 saat önce, atanmış programın sıradaki günü derse eklenir. Ders yapılmazsa sıra ilerlemez; istediğin zaman değiştirebilir ya da kaldırabilirsin.'
+              : 'Antrenmanı derse kendin eklersin. Açarsan program atanmış öğrencinin derslerine sıradaki gün dersten bir gün önce kendiliğinden eklenir.'}
+          </Txt>
+        </View>
+        <Switch
+          value={on}
+          disabled={auto.isPending}
+          onValueChange={(v) => auto.mutate(v, { onError: (e) => Alert.alert('Hata', errorMessage(e)) })}
+        />
+      </Row>
+    </Card>
   );
 }
 
