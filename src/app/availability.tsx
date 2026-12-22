@@ -56,23 +56,6 @@ export default function AvailabilityScreen() {
   const special = query.data?.override === true;
   const specialWeeks = new Set(query.data?.weeks?.map((w) => w.weekStart));
 
-  // Aralık seçimi: "Aralık seç" ile açılır; ilk dokunulan kutu başlangıç, ikincisi bitiş (o kutu dahil) olur.
-  const [pick, setPick] = useState<{ from: number | null; to: number | null } | null>(null);
-  const picked = pick && pick.from !== null && pick.to !== null ? range(Math.min(pick.from, pick.to), Math.max(pick.from, pick.to)) : [];
-  function tapCell(m: number, open: boolean) {
-    if (pick) {
-      if (pick.from === null) setPick({ from: m, to: null });
-      else setPick({ from: pick.from, to: m });
-      return;
-    }
-    setOpen(open ? days[day].filter((x) => x !== m) : [...days[day], m].sort((a, b) => a - b));
-  }
-  function applyPicked(open: boolean) {
-    const rest = open ? days[day] : days[day].filter((m) => !picked.includes(m));
-    setOpen(open ? [...new Set([...days[day], ...picked])].sort((a, b) => a - b) : rest);
-    setPick(null);
-  }
-
   function selectWeek(index: number) {
     const go = () => {
       setDraft(null);
@@ -189,28 +172,6 @@ export default function AvailabilityScreen() {
                 {days[day].length === 0 ? 'Kapalı' : `${(days[day].length / 2).toLocaleString('tr-TR')} saat açık`}
               </Txt>
             </Row>
-            {pick ? (
-              <Card>
-                <Txt bold size={13}>
-                  {pick.from === null
-                    ? 'Başlangıç saatine dokun'
-                    : pick.to === null
-                      ? `Başlangıç ${fromMinutes(pick.from)}. Şimdi bitiş saatine dokun (o kutu dahil).`
-                      : `${fromMinutes(Math.min(pick.from, pick.to))}–${fromMinutes(Math.max(pick.from, pick.to) + STEP)} seçildi`}
-                </Txt>
-                {pick.to !== null ? (
-                  <Row>
-                    <View style={{ flex: 1 }}>
-                      <Button small variant="secondary" title="Seçileni aç" onPress={() => applyPicked(true)} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Button small variant="secondary" title="Seçileni kapat" onPress={() => applyPicked(false)} />
-                    </View>
-                  </Row>
-                ) : null}
-                <Button small variant="secondary" title="Vazgeç" onPress={() => setPick(null)} />
-              </Card>
-            ) : null}
             {PERIODS.map((period) => {
               const openCount = period.cells.filter((m) => days[day].includes(m)).length;
               const allOpen = openCount === period.cells.length;
@@ -220,32 +181,29 @@ export default function AvailabilityScreen() {
                     <Txt bold size={13} style={{ flex: 1 }}>
                       {period.name} <Txt muted size={13}>{`${fromMinutes(period.from)}–${fromMinutes(period.to)}`}</Txt>
                     </Txt>
-                    {!pick ? (
-                      <Txt
-                        size={13}
-                        color={c.primary}
-                        onPress={() =>
-                          setOpen(
-                            allOpen
-                              ? days[day].filter((m) => !period.cells.includes(m))
-                              : [...new Set([...days[day], ...period.cells])].sort((a, b) => a - b),
-                          )
-                        }
-                      >
-                        {allOpen ? 'Hepsini kapat' : 'Hepsini aç'}
-                      </Txt>
-                    ) : null}
+                    <Txt
+                      size={13}
+                      color={c.primary}
+                      onPress={() =>
+                        setOpen(
+                          allOpen
+                            ? days[day].filter((m) => !period.cells.includes(m))
+                            : [...new Set([...days[day], ...period.cells])].sort((a, b) => a - b),
+                        )
+                      }
+                    >
+                      {allOpen ? 'Hepsini kapat' : 'Hepsini aç'}
+                    </Txt>
                   </Row>
                   <Wrap>
                     {period.cells.map((m) => {
                       const open = days[day].includes(m);
-                      const start = pick?.from === m;
                       return (
                         <Chip
                           key={m}
-                          label={start ? `${fromMinutes(m)} ▸` : fromMinutes(m)}
-                          selected={pick ? picked.includes(m) || start : open}
-                          onPress={() => tapCell(m, open)}
+                          label={fromMinutes(m)}
+                          selected={open}
+                          onPress={() => setOpen(open ? days[day].filter((x) => x !== m) : [...days[day], m].sort((a, b) => a - b))}
                         />
                       );
                     })}
@@ -253,7 +211,6 @@ export default function AvailabilityScreen() {
                 </View>
               );
             })}
-            {!pick ? <Button small variant="secondary" title="Aralık seç" onPress={() => setPick({ from: null, to: null })} /> : null}
             <Button small variant="secondary" title="Bu gün çalışmıyorum" onPress={() => setOpen([])} />
             <Button
               small
