@@ -96,6 +96,8 @@ export type Relationship = {
   programShared: boolean;
   /** Hoca, öğrencinin kendi dolu/boş saatlerini görmesine izin veriyor mu; eski sunucuda yoktur. */
   calendarShared?: boolean;
+  /** Hoca, ölçümlerdeki hesaplanan değerleri ve renkli aralıkları öğrencinin de görmesine izin veriyor mu; eski sunucuda yoktur. */
+  measurementEvalShared?: boolean;
   /** Ölçüm ekleme izni sunucudan gelir; eski sunucuda bu alan yoktur. */
   canAddMeasurement?: boolean;
   /** Hocaya: öğrencinin henüz görmediği bir sağlık formu var. */
@@ -628,6 +630,18 @@ export function useSetCalendarSharing(relationshipId: string) {
   );
 }
 
+/** Hoca, ölçümlerdeki hesaplanan değerleri ve renkli aralıkları öğrencinin görmesini açar veya kapatır. */
+export function useSetMeasurementEvaluation(relationshipId: string) {
+  return useInvalidating(
+    (shared: boolean) =>
+      api<Relationship>(`/api/relationships/${relationshipId}/measurement-evaluation`, {
+        method: 'PUT',
+        body: { shared },
+      }),
+    [keys.relationships],
+  );
+}
+
 /** Hocanın dolu bir saat aralığı; ders ayrıntısı yoktur. */
 export type BusyRange = { startsAt: string; endsAt: string };
 
@@ -869,6 +883,8 @@ export type Measurement = {
   measuredOn: string;
   weightKg: number | null;
   bodyFatPct: number | null;
+  /** Yağ oranının kaynağı: elle girilen (device) ya da deri kıvrımından hesaplanan (skinfold); eski sunucuda yoktur. */
+  bodyFatSource?: 'device' | 'skinfold' | null;
   musclePct: number | null;
   waistCm: number | null;
   hipCm: number | null;
@@ -888,7 +904,7 @@ export type Measurement = {
   createdAt: string;
 };
 
-export type MeasurementInput = Partial<Omit<Measurement, 'id' | 'recordedByMe' | 'createdAt' | 'note'>> & { note?: string };
+export type MeasurementInput = Partial<Omit<Measurement, 'id' | 'recordedByMe' | 'createdAt' | 'note' | 'bodyFatSource'>> & { note?: string };
 
 /** Bağlantının öğrencisine ait ölçümler, en yeniden eskiye. */
 export function useMeasurements(relationshipId: string, enabled = true) {

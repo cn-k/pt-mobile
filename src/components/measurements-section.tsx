@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
+import { MeasurementOverview } from '@/components/measurement-overview';
 import { Button, Card, ErrorText, Field, Loading, Row, SectionTitle, Segmented, Txt, useColors } from '@/components/ui';
 import {
   errorMessage,
@@ -42,6 +43,7 @@ const GROUPS: { kind: Kind; title: string; hint?: string; fields: FieldDef[] }[]
   {
     kind: 'general',
     title: 'Genel',
+    hint: 'Tartı ya da cihazdan okunan değerler. Boy ve kilo, hesaplanan oranlarda (BMI, bel/boy) kullanılır.',
     fields: [
       { key: 'weightKg', label: 'Kilo', unit: 'kg' },
       { key: 'heightCm', label: 'Boy', unit: 'cm' },
@@ -52,6 +54,7 @@ const GROUPS: { kind: Kind; title: string; hint?: string; fields: FieldDef[] }[]
   {
     kind: 'circumference',
     title: 'Çevre ölçüleri',
+    hint: 'Mezura ile ölçülen değerler.',
     fields: [
       { key: 'waistCm', label: 'Bel', unit: 'cm' },
       { key: 'hipCm', label: 'Kalça', unit: 'cm' },
@@ -65,7 +68,7 @@ const GROUPS: { kind: Kind; title: string; hint?: string; fields: FieldDef[] }[]
   {
     kind: 'skinfold',
     title: 'Deri kıvrımı (NASM 4 bölge)',
-    hint: 'Dört bölge de girilince yağ oranı hesaplanır.',
+    hint: 'Kumpasla ölçülen değerler. Dört bölge de girilince yağ oranı hesaplanır.',
     fields: [
       { key: 'bicepsMm', label: 'Biceps', unit: 'mm' },
       { key: 'tricepsMm', label: 'Triceps', unit: 'mm' },
@@ -94,8 +97,6 @@ function hasKind(m: Measurement, kind: Kind): boolean {
   return GROUPS.find((g) => g.kind === kind)!.fields.some((f) => m[f.key] != null);
 }
 
-const CHART_POINTS = 12;
-
 function fmt(n: number, digits = 1): string {
   return n.toLocaleString('tr-TR', { maximumFractionDigits: digits });
 }
@@ -115,6 +116,8 @@ export function MeasurementsSection({ rel, initiallyAdding = false }: { rel: Rel
   const [adding, setAdding] = useState(initiallyAdding);
   const [kind, setKind] = useState<Kind>('general');
   const canAdd = rel.canAddMeasurement ?? rel.myRole === 'trainer';
+  // BMI, bel/kalça gibi hesaplanan değerler "değerlendirme" sayılır: hocaya hep, öğrenciye hoca izin verirse görünür.
+  const showEval = rel.myRole === 'trainer' || rel.measurementEvalShared === true;
 
   if (!visible) {
     return (
@@ -130,9 +133,15 @@ export function MeasurementsSection({ rel, initiallyAdding = false }: { rel: Rel
   return (
     <>
       <ErrorText error={list.error} />
+      {items.length > 0 ? <MeasurementOverview items={items} rel={rel} /> : null}
       <Segmented<Kind> options={KIND_OPTIONS} value={kind} onChange={setKind} />
       {!canAdd ? null : adding ? (
-        <NewMeasurementCard rel={rel} kind={kind} onDone={() => setAdding(false)} />
+        <NewMeasurementCard
+          rel={rel}
+          kind={kind}
+          knownHeight={items.find((m) => m.heightCm != null)?.heightCm ?? null}
+          onDone={() => setAdding(false)}
+        />
       ) : (
         <Button variant="secondary" icon="ruler" title="Ölçüm ekle" onPress={() => setAdding(true)} />
       )}
@@ -145,7 +154,6 @@ export function MeasurementsSection({ rel, initiallyAdding = false }: { rel: Rel
         <Txt muted>Bu tipte henüz ölçüm yok.</Txt>
       ) : (
         <>
-          {kind === 'general' ? <ProgressCard items={shown} /> : null}
           <SectionTitle>Geçmiş</SectionTitle>
           {shown.map((m, i) => (
             <MeasurementRow
@@ -157,95 +165,13 @@ export function MeasurementsSection({ rel, initiallyAdding = false }: { rel: Rel
               latest={i === 0}
               // Boy her ölçümde girilmeyebilir: o tarihte bilinen son boy kullanılır.
               heightCm={items.slice(items.indexOf(m)).find((x) => x.heightCm != null)?.heightCm}
+              showEval={showEval}
               canDelete={m.recordedByMe || rel.myRole === 'student'}
             />
           ))}
         </>
       )}
     </>
-  );
-}
-
-/** Son kilo, ilk ölçümden bu yana değişim ve son ölçümlerin küçük grafiği. */
-function ProgressCard({ items }: { items: Measurement[] }) {
-  const c = useColors();
-  const weights = items.filter((m) => m.weightKg !== null).map((m) => ({ on: m.measuredOn, v: m.weightKg as number }));
-  const latest = items[0];
-  const otherKeys = fieldsOf('general').filter((f) => f.key !== 'weightKg');
-
-  if (weights.length === 0) {
-    return (
-      <Card>
-        <Txt muted size={13}>
-          Son ölçüm · {formatBirthDate(latest.measuredOn)}
-        </Txt>
-        <Txt>{summaryLine(latest, 'general')}</Txt>
-      </Card>
-    );
-  }
-
-  const newest = weights[0];
-  const oldest = weights[weights.length - 1];
-  const diff = newest.v - oldest.v;
-  const chart = weights.slice(0, CHART_POINTS).reverse();
-  const min = Math.min(...chart.map((p) => p.v));
-  const max = Math.max(...chart.map((p) => p.v));
-  const span = max - min || 1;
-
-  return (
-    <Card>
-      <Row style={{ alignItems: 'flex-end' }}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Txt muted size={13}>
-            Kilo
-          </Txt>
-          <Txt bold size={26}>
-            {valueText('weightKg', newest.v)}
-          </Txt>
-        </View>
-        {weights.length > 1 ? (
-          <View style={{ alignItems: 'flex-end', gap: 2 }}>
-            <Txt bold color={diff === 0 ? c.muted : undefined}>
-              {diff > 0 ? '+' : diff < 0 ? '−' : ''}
-              {fmt(Math.abs(diff))} kg
-            </Txt>
-            <Txt muted size={12}>
-              {formatBirthDate(oldest.on)} tarihinden bu yana
-            </Txt>
-          </View>
-        ) : null}
-      </Row>
-      {chart.length > 1 ? (
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'flex-end',
-            gap: 4,
-            height: 64,
-          }}>
-          {chart.map((p, i) => (
-            <View
-              key={`${p.on}-${i}`}
-              style={{
-                flex: 1,
-                height: 12 + ((p.v - min) / span) * 52,
-                borderRadius: 4,
-                backgroundColor: i === chart.length - 1 ? c.primary : c.border,
-              }}
-            />
-          ))}
-        </View>
-      ) : null}
-      {otherKeys.some((f) => latest[f.key] != null) ? (
-        <Txt muted size={13}>
-          Son ölçüm ({formatBirthDate(latest.measuredOn)}):{' '}
-          {otherKeys
-            .filter((f) => latest[f.key] != null)
-            .map((f) => `${f.label} ${valueText(f.key, latest[f.key] as number)}`)
-            .join(' · ')}
-        </Txt>
-      ) : null}
-    </Card>
   );
 }
 
@@ -284,6 +210,7 @@ function MeasurementRow({
   older,
   latest,
   heightCm,
+  showEval,
   canDelete,
 }: {
   m: Measurement;
@@ -292,12 +219,13 @@ function MeasurementRow({
   older: Measurement[];
   latest: boolean;
   heightCm?: number | null;
+  showEval: boolean;
   canDelete: boolean;
 }) {
   const c = useColors();
   const del = useDeleteMeasurement();
   const mixed = KIND_OPTIONS.some((o) => o.key !== kind && hasKind(m, o.key));
-  const derived = derivedLine(m, kind, heightCm);
+  const derived = showEval ? derivedLine(m, kind, heightCm) : '';
   // Genel kısa olduğu için hep açık; diğerlerinde en son ölçüm açık gelir.
   const collapsible = kind !== 'general';
   const [open, setOpen] = useState(!collapsible || latest);
@@ -381,7 +309,18 @@ function todayText(): string {
   return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
 }
 
-function NewMeasurementCard({ rel, kind, onDone }: { rel: Relationship; kind: Kind; onDone: () => void }) {
+function NewMeasurementCard({
+  rel,
+  kind,
+  knownHeight,
+  onDone,
+}: {
+  rel: Relationship;
+  kind: Kind;
+  /** Daha önce girilmiş son boy; boy her ölçümde sorulmaz. */
+  knownHeight: number | null;
+  onDone: () => void;
+}) {
   const c = useColors();
   const create = useCreateMeasurement(rel.id);
   const [date, setDate] = useState(todayText());
@@ -389,6 +328,16 @@ function NewMeasurementCard({ rel, kind, onDone }: { rel: Relationship; kind: Ki
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const group = GROUPS.find((g) => g.kind === kind)!;
+  // Boy bir kez girilir ve sonraki ölçümlerde kullanılır; çevre formunda sadece hiç boy yokken sorulur.
+  const fields = kind === 'circumference' && knownHeight == null ? [...group.fields, FIELDS.find((f) => f.key === 'heightCm')!] : group.fields;
+  const heightNote =
+    knownHeight == null
+      ? null
+      : kind === 'general'
+        ? `Son boy ${fmt(knownHeight)} cm. Değişmediyse boş bırakabilirsin.`
+        : kind === 'circumference'
+          ? `Hesaplarda kullanılan boy: ${fmt(knownHeight)} cm (Genel bölümünden değiştirilir).`
+          : null;
   // Başka tipte yazılanlar kaybolmasın: hepsi aynı kayda gider.
   const elsewhere = GROUPS.filter((g) => g.kind !== kind && g.fields.some((f) => values[f.key]?.trim()));
 
@@ -425,11 +374,16 @@ function NewMeasurementCard({ rel, kind, onDone }: { rel: Relationship; kind: Ki
             {group.hint}
           </Txt>
         ) : null}
-        {group.fields
+        {heightNote ? (
+          <Txt muted size={12}>
+            {heightNote}
+          </Txt>
+        ) : null}
+        {fields
           .filter((_, i) => i % 2 === 0)
           .map((first) => {
-            const i = group.fields.indexOf(first);
-            const pair = group.fields.slice(i, i + 2);
+            const i = fields.indexOf(first);
+            const pair = fields.slice(i, i + 2);
             return (
               <Row key={first.key} style={{ alignItems: 'flex-start' }}>
                 {pair.map((f) => (
