@@ -12,12 +12,18 @@ import {
   useUpdateAvailability,
 } from '@/lib/api';
 import { fitsAvailability, fromMinutes, toMinutes, WEEKDAYS } from '@/lib/availability';
-import { addDays, formatDayShort, startOfDay, startOfWeek, toLocalDateString } from '@/lib/dates';
+import { addDays, formatDayShort, formatWeekShort, startOfDay, startOfWeek, toLocalDateString } from '@/lib/dates';
 
 const STEP = 30;
-/** Ekranda gösterilen yarım saatlik kutuların ilki ve sonuncusu (başlangıç dakikası). */
-const FIRST = 6 * 60;
-const LAST = 22 * 60 + 30;
+const DAY_END = 24 * 60;
+const range = (from: number, to: number) => Array.from({ length: Math.max(0, Math.floor((to - from) / STEP) + 1) }, (_, i) => from + i * STEP);
+/** Günün tamamı dört bölümde: yarım saatlik kutular (başlangıç dakikası), son kutu 24:00'te biter. */
+const PERIODS = [
+  { name: 'Gece', from: 0, to: 6 * 60 },
+  { name: 'Sabah', from: 6 * 60, to: 12 * 60 },
+  { name: 'Öğleden sonra', from: 12 * 60, to: 18 * 60 },
+  { name: 'Akşam', from: 18 * 60, to: DAY_END },
+].map((p) => ({ ...p, cells: range(p.from, p.to - STEP) }));
 const WEEK_COUNT = 9;
 /** "Her zaman" kaydederken kapalı saate denk gelen dersler bu süre için aranır. */
 const CHECK_DAYS = 56;
@@ -50,11 +56,22 @@ export default function AvailabilityScreen() {
   const special = query.data?.override === true;
   const specialWeeks = new Set(query.data?.weeks?.map((w) => w.weekStart));
 
-  const cells = useMemo(() => {
-    const all = new Set(days[day]);
-    for (let m = FIRST; m <= LAST; m += STEP) all.add(m);
-    return [...all].sort((a, b) => a - b);
-  }, [days, day]);
+  // Aralık seçimi: "Aralık seç" ile açılır; ilk dokunulan kutu başlangıç, ikincisi bitiş (o kutu dahil) olur.
+  const [pick, setPick] = useState<{ from: number | null; to: number | null } | null>(null);
+  const picked = pick && pick.from !== null && pick.to !== null ? range(Math.min(pick.from, pick.to), Math.max(pick.from, pick.to)) : [];
+  function tapCell(m: number, open: boolean) {
+    if (pick) {
+      if (pick.from === null) setPick({ from: m, to: null });
+      else setPick({ from: pick.from, to: m });
+      return;
+    }
+    setOpen(open ? days[day].filter((x) => x !== m) : [...days[day], m].sort((a, b) => a - b));
+  }
+  function applyPicked(open: boolean) {
+    const rest = open ? days[day] : days[day].filter((m) => !picked.includes(m));
+    setOpen(open ? [...new Set([...days[day], ...picked])].sort((a, b) => a - b) : rest);
+    setPick(null);
+  }
 
   function selectWeek(index: number) {
     const go = () => {
@@ -127,7 +144,7 @@ export default function AvailabilityScreen() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {weeks.map((w, i) => {
           const mark = specialWeeks.has(toLocalDateString(w)) ? ' •' : '';
-          const label = i === 0 ? 'Bu hafta' : `${w.getDate()}.${w.getMonth() + 1} haftası`;
+          const label = i === 0 ? 'Bu hafta' : `${formatWeekShort(w)} haftası`;
           return <Chip key={label} label={label + mark} selected={i === weekIndex} onPress={() => selectWeek(i)} />;
         })}
       </ScrollView>
@@ -172,27 +189,72 @@ export default function AvailabilityScreen() {
                 {days[day].length === 0 ? 'Kapalı' : `${(days[day].length / 2).toLocaleString('tr-TR')} saat açık`}
               </Txt>
             </Row>
-            <Wrap>
-              {cells.map((m) => {
-                const open = days[day].includes(m);
-                return (
-                  <Chip
-                    key={m}
-                    label={fromMinutes(m)}
-                    selected={open}
-                    onPress={() => setOpen(open ? days[day].filter((x) => x !== m) : [...days[day], m].sort((a, b) => a - b))}
-                  />
-                );
-              })}
-            </Wrap>
-            <Row>
-              <View style={{ flex: 1 }}>
-                <Button small variant="secondary" title="Tümünü aç" onPress={() => setOpen(cells)} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Button small variant="secondary" title="Tümünü kapat" onPress={() => setOpen([])} />
-              </View>
-            </Row>
+            {pick ? (
+              <Card>
+                <Txt bold size={13}>
+                  {pick.from === null
+                    ? 'Başlangıç saatine dokun'
+                    : pick.to === null
+                      ? `Başlangıç ${fromMinutes(pick.from)}. Şimdi bitiş saatine dokun (o kutu dahil).`
+                      : `${fromMinutes(Math.min(pick.from, pick.to))}–${fromMinutes(Math.max(pick.from, pick.to) + STEP)} seçildi`}
+                </Txt>
+                {pick.to !== null ? (
+                  <Row>
+                    <View style={{ flex: 1 }}>
+                      <Button small variant="secondary" title="Seçileni aç" onPress={() => applyPicked(true)} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Button small variant="secondary" title="Seçileni kapat" onPress={() => applyPicked(false)} />
+                    </View>
+                  </Row>
+                ) : null}
+                <Button small variant="secondary" title="Vazgeç" onPress={() => setPick(null)} />
+              </Card>
+            ) : null}
+            {PERIODS.map((period) => {
+              const openCount = period.cells.filter((m) => days[day].includes(m)).length;
+              const allOpen = openCount === period.cells.length;
+              return (
+                <View key={period.name} style={{ gap: 8 }}>
+                  <Row>
+                    <Txt bold size={13} style={{ flex: 1 }}>
+                      {period.name} <Txt muted size={13}>{`${fromMinutes(period.from)}–${fromMinutes(period.to)}`}</Txt>
+                    </Txt>
+                    {!pick ? (
+                      <Txt
+                        size={13}
+                        color={c.primary}
+                        onPress={() =>
+                          setOpen(
+                            allOpen
+                              ? days[day].filter((m) => !period.cells.includes(m))
+                              : [...new Set([...days[day], ...period.cells])].sort((a, b) => a - b),
+                          )
+                        }
+                      >
+                        {allOpen ? 'Hepsini kapat' : 'Hepsini aç'}
+                      </Txt>
+                    ) : null}
+                  </Row>
+                  <Wrap>
+                    {period.cells.map((m) => {
+                      const open = days[day].includes(m);
+                      const start = pick?.from === m;
+                      return (
+                        <Chip
+                          key={m}
+                          label={start ? `${fromMinutes(m)} ▸` : fromMinutes(m)}
+                          selected={pick ? picked.includes(m) || start : open}
+                          onPress={() => tapCell(m, open)}
+                        />
+                      );
+                    })}
+                  </Wrap>
+                </View>
+              );
+            })}
+            {!pick ? <Button small variant="secondary" title="Aralık seç" onPress={() => setPick({ from: null, to: null })} /> : null}
+            <Button small variant="secondary" title="Bu gün çalışmıyorum" onPress={() => setOpen([])} />
             <Button
               small
               variant="secondary"
@@ -226,12 +288,12 @@ export default function AvailabilityScreen() {
   );
 }
 
-/** Sunucudaki aralıkları yarım saatlik kutulara çevirir; sınır yoksa gösterilen tüm saatler açıktır. */
+/** Sunucudaki aralıkları yarım saatlik kutulara çevirir; sınır yoksa varsayılan olarak 06:00-23:00 açık gösterilir. */
 function toWeek(data: Availability | undefined): Week {
   const unrestricted = !data || !(data.restricted ?? data.slots.length > 0);
   return WEEKDAYS.map((_, i) => {
     const ranges = unrestricted
-      ? [[FIRST, LAST + STEP]]
+      ? [[6 * 60, 23 * 60]]
       : data.slots.filter((s) => s.weekday === i + 1).map((s) => [toMinutes(s.start), toMinutes(s.end)]);
     const minutes: number[] = [];
     for (const [start, end] of ranges) {

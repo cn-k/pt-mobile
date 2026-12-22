@@ -1,14 +1,20 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView } from 'react-native';
 
 import type { Availability, BusyRange } from '@/lib/api';
 import { dayRanges, fitsAvailability, slotsOn, weekdayOf, WEEKDAYS } from '@/lib/availability';
 import { addDays, formatDayLong, formatDayShort, isSameDay, startOfDay } from '@/lib/dates';
 
-import { Card, Chip, Txt, Wrap } from './ui';
+import { Button, Card, Chip, Txt, Wrap } from './ui';
 
-const FIRST_HOUR = 6;
-const LAST_SLOT_HOUR = 22.5;
+/** Varsayılan görünen saat aralığı (başlangıç dakikası); gece ve erken saatler "göster" ile ya da o saatte açık varsa kendiliğinden açılır. */
+const DAY_FIRST = 6 * 60;
+const DAY_LAST = 22 * 60 + 30;
+const ALL_LAST = 23 * 60 + 30;
+const range = (from: number, to: number) => Array.from({ length: (to - from) / 30 + 1 }, (_, i) => from + i * 30);
+const DAY_SLOTS = range(DAY_FIRST, DAY_LAST);
+const ALL_SLOTS = range(0, ALL_LAST);
+const NIGHT_SLOTS = ALL_SLOTS.filter((m) => m < DAY_FIRST || m > DAY_LAST);
 
 const label = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${minutes % 60 === 0 ? '00' : '30'}`;
 
@@ -64,15 +70,18 @@ export function SlotPicker({
   onSlotChange: (minutes: number) => void;
 }) {
   const days = useMemo(() => Array.from({ length: dayCount }, (_, i) => addDays(startOfDay(new Date()), i)), [dayCount]);
-  const slots = useMemo(() => {
-    const result: number[] = [];
-    for (let m = FIRST_HOUR * 60; m <= LAST_SLOT_HOUR * 60; m += 30) result.push(m);
-    return result;
-  }, []);
+  const [showNight, setShowNight] = useState(false);
   const now = new Date();
   const dayClosed = (d: Date) => slotsOn(hours, d)?.some((h) => h.weekday === weekdayOf(d)) === false;
   const open = slotsOn(hours, day);
   const ranges = open ? dayRanges(open, weekdayOf(day)) : '';
+  // Gece/erken saatler: hocanın o gün bu saatlerde açık saati varsa ya da seçili/şimdiki saat oradaysa kendiliğinden açılır.
+  const isNight = (m: number) => m < DAY_FIRST || m > DAY_LAST;
+  const nightForced =
+    (slot !== null && isNight(slot)) ||
+    (current !== undefined && isNight(current.getHours() * 60 + current.getMinutes()) && isSameDay(current, day)) ||
+    (open !== null && NIGHT_SLOTS.some((m) => fitsAvailability(hours, day, m, 30)));
+  const slots = showNight || nightForced ? ALL_SLOTS : DAY_SLOTS;
 
   return (
     <>
@@ -118,6 +127,14 @@ export function SlotPicker({
             );
           })}
         </Wrap>
+        {!nightForced ? (
+          <Button
+            small
+            variant="secondary"
+            title={showNight ? 'Gece ve erken saatleri gizle' : 'Gece ve erken saatleri göster (00:00–06:00, 23:00–24:00)'}
+            onPress={() => setShowNight((v) => !v)}
+          />
+        ) : null}
       </Card>
     </>
   );
