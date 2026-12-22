@@ -39,6 +39,7 @@ export function WorkoutSection({ session }: { session: Session }) {
   const assignedProgramId = rels.data?.find((r) => r.id === relationshipId)?.assignedProgram?.id ?? null;
 
   const w = workout.data?.workout ?? null;
+  const suggestion = workout.data?.suggestion ?? null;
   const canPlan = isTrainer && ATTACHABLE.includes(session.status) && (w === null || w.canEditPlan);
 
   if (!w && !canPlan && members.length === 0) return null;
@@ -115,6 +116,23 @@ export function WorkoutSection({ session }: { session: Session }) {
             </Row>
           ) : null}
         </>
+      ) : suggestion && canPlan ? (
+        <View style={{ gap: 8 }}>
+          <Txt muted size={13}>
+            Sıradaki antrenman · {suggestion.programName}
+          </Txt>
+          <Button
+            icon="plus"
+            title={`${suggestion.name} ekle`}
+            loading={attach.isPending}
+            onPress={() =>
+              forWhom((allStudents) =>
+                attach.mutate({ programDayId: suggestion.programDayId, allStudents }, { onError: (e) => Alert.alert('Hata', errorMessage(e)) }),
+              )
+            }
+          />
+          <Button small variant="secondary" title="Başka antrenman seç" onPress={() => setPicking(true)} />
+        </View>
       ) : (
         <Button
           variant="secondary"

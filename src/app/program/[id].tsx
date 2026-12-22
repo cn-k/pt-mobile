@@ -18,7 +18,8 @@ type DraftExercise = {
   notes: string;
 };
 
-type DraftDay = { key: string; name: string; exercises: DraftExercise[] };
+/** `id`: sunucudaki mevcut günün kimliği (yeni günde yok); gönderilince gün yerinde güncellenir, antrenman geçmişi bağlı kalır. */
+type DraftDay = { key: string; id?: string; name: string; exercises: DraftExercise[] };
 
 let keyCounter = 0;
 const newKey = () => `k${++keyCounter}`;
@@ -30,6 +31,7 @@ function toDraft(program: Program | null): { name: string; notes: string; days: 
     notes: program.notes ?? '',
     days: program.days.map((d) => ({
       key: newKey(),
+      id: d.id,
       name: d.name,
       exercises: d.exercises.map((e) => ({
         key: newKey(),
@@ -106,7 +108,7 @@ function ProgramEditor({ programId, initial }: { programId: string | null; initi
           notes: e.notes.trim() || undefined,
         });
       }
-      days.push({ name: d.name.trim(), exercises });
+      days.push({ id: d.id, name: d.name.trim(), exercises });
     }
     return { name: draft.name.trim(), notes: draft.notes.trim() || undefined, days };
   }

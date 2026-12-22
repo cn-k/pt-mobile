@@ -282,6 +282,8 @@ export type ProgramInput = {
   name: string;
   notes?: string;
   days: {
+    /** Düzenlenen programda mevcut günün kimliği; yeni günde yok. */
+    id?: string;
     name: string;
     exercises: {
       exerciseId: string;
@@ -326,7 +328,10 @@ export type Workout = {
   exercises: WorkoutExercise[];
 };
 
-export type WorkoutEnvelope = { workout: Workout | null };
+/** Atanmış programda sıradaki gün; sadece hocaya ve antrenmanı olmayan derste gelir. */
+export type SuggestedDay = { programDayId: string; name: string; programName: string };
+
+export type WorkoutEnvelope = { workout: Workout | null; suggestion?: SuggestedDay | null };
 
 export type CreateSessionBody = {
   relationshipId?: string;
@@ -1243,8 +1248,11 @@ function useWorkoutMutation<TVars>(sessionId: string, studentId: string | undefi
       qc.setQueryData(workoutKey(sessionId, studentId), data);
       return Promise.all([
         qc.invalidateQueries({ queryKey: keys.sessions }),
-        // Herkese verilen antrenman diğer öğrencilerinkini de değiştirir.
-        qc.invalidateQueries({ queryKey: keys.workout, predicate: (q) => q.queryKey[2] !== (studentId ?? '') }),
+        // Herkese verilen antrenman diğer öğrencilerinkini de değiştirir; sıradaki gün önerisi diğer derslerde de değişir.
+        qc.invalidateQueries({
+          queryKey: keys.workout,
+          predicate: (q) => q.queryKey[1] !== sessionId || q.queryKey[2] !== (studentId ?? ''),
+        }),
       ]);
     },
   });
