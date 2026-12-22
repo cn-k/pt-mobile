@@ -6,6 +6,7 @@ import { RescheduleRequestCard } from '@/components/reschedule-request';
 import { counterpartName, SessionRow } from '@/components/session-row';
 import { Avatar, Button, Card, ErrorText, IconButton, Loading, Row, Screen, SectionTitle, Txt, useColors } from '@/components/ui';
 import { VerifyEmailBanner } from '@/components/verify-email-banner';
+import { WeekStrip } from '@/components/week-strip';
 import {
   errorMessage,
   type Session,
@@ -17,7 +18,7 @@ import {
   useSessions,
   useUnansweredSessions,
 } from '@/lib/api';
-import { addDays, dayShortName, formatDayLong, formatTime, formatWeekRange, isSameDay, startOfDay, startOfWeek } from '@/lib/dates';
+import { addDays, formatDayLong, formatTime, isSameDay, startOfDay, startOfWeek } from '@/lib/dates';
 import { useRefreshOnFocus } from '@/lib/refresh';
 
 export default function CalendarScreen() {
@@ -31,7 +32,6 @@ export default function CalendarScreen() {
   const unanswered = useUnansweredSessions(isTrainer);
   const c = useColors();
 
-  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const today = startOfDay(new Date());
   const isToday = isSameDay(selectedDay, today);
   const dayItems = (week.data ?? []).filter((s) => isSameDay(new Date(s.startsAt), selectedDay));
@@ -49,13 +49,18 @@ export default function CalendarScreen() {
       <PendingRequests sessions={pending.data ?? []} />
       <UnansweredRequests sessions={unanswered.data ?? []} />
 
-      <Row style={{ justifyContent: 'space-between' }}>
-        <IconButton icon="chevronLeft" accessibilityLabel="Önceki hafta" onPress={() => setSelectedDay(addDays(selectedDay, -7))} />
-        <Txt bold>{formatWeekRange(weekStart)}</Txt>
-        <IconButton icon="chevron" accessibilityLabel="Sonraki hafta" onPress={() => setSelectedDay(addDays(selectedDay, 7))} />
-      </Row>
-
-      <DayStrip days={days} selected={selectedDay} sessions={week.data ?? []} onSelect={setSelectedDay} />
+      <WeekStrip
+        weekStart={weekStart}
+        selected={selectedDay}
+        onSelect={setSelectedDay}
+        onPrevWeek={() => setSelectedDay(addDays(selectedDay, -7))}
+        onNextWeek={() => setSelectedDay(addDays(selectedDay, 7))}
+        marks={(day) => <SessionDots day={day} sessions={week.data ?? []} />}
+        describe={(day) => {
+          const count = daySessions(week.data ?? [], day).length;
+          return `${formatDayLong(day)}, ${count === 0 ? 'ders yok' : `${count} ders`}`;
+        }}
+      />
 
       {week.isLoading ? <Loading /> : null}
       {week.error ? <ErrorText error={week.error} /> : null}
@@ -92,68 +97,23 @@ export default function CalendarScreen() {
   );
 }
 
-/** Haftanın günleri yan yana; her günün altında o günün ders sayısı kadar nokta (en çok 3). */
-function DayStrip({
-  days,
-  selected,
-  sessions,
-  onSelect,
-}: {
-  days: Date[];
-  selected: Date;
-  sessions: Session[];
-  onSelect: (day: Date) => void;
-}) {
+const daySessions = (sessions: Session[], day: Date) =>
+  sessions.filter((s) => isSameDay(new Date(s.startsAt), day) && s.status !== 'cancelled' && s.status !== 'rejected');
+
+/** Günün altında o günün ders sayısı kadar nokta (en çok 3); yanıt bekleyen varsa ilk nokta uyarı renginde. */
+function SessionDots({ day, sessions }: { day: Date; sessions: Session[] }) {
   const c = useColors();
-  const today = new Date();
+  const items = daySessions(sessions, day);
+  const needsAnswer = items.some((s) => s.canRespond || s.canRespondReschedule);
   return (
-    <Row style={{ gap: 4 }}>
-      {days.map((day) => {
-        const items = sessions.filter((s) => isSameDay(new Date(s.startsAt), day) && s.status !== 'cancelled' && s.status !== 'rejected');
-        const needsAnswer = items.some((s) => s.canRespond || s.canRespondReschedule);
-        const isSelected = isSameDay(day, selected);
-        const isToday = isSameDay(day, today);
-        const fg = isSelected || isToday ? c.primary : c.text;
-        return (
-          <Pressable
-            key={day.toISOString()}
-            onPress={() => onSelect(day)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: isSelected }}
-            accessibilityLabel={`${formatDayLong(day)}, ${items.length === 0 ? 'ders yok' : `${items.length} ders`}`}
-            style={{
-              flex: 1,
-              alignItems: 'center',
-              paddingVertical: 8,
-              borderRadius: 14,
-              gap: 2,
-              backgroundColor: isSelected ? c.primaryTint : c.card,
-              borderWidth: 1.5,
-              borderColor: isSelected ? c.primary : 'transparent',
-            }}>
-            <Txt size={12} color={isSelected ? c.primary : c.muted}>
-              {dayShortName(day)}
-            </Txt>
-            <Txt bold size={17} color={fg}>
-              {day.getDate()}
-            </Txt>
-            <View style={{ flexDirection: 'row', gap: 3, height: 6 }}>
-              {items.slice(0, 3).map((s, i) => (
-                <View
-                  key={s.id}
-                  style={{
-                    width: 5,
-                    height: 5,
-                    borderRadius: 3,
-                    backgroundColor: needsAnswer && i === 0 ? c.warning : c.primary,
-                  }}
-                />
-              ))}
-            </View>
-          </Pressable>
-        );
-      })}
-    </Row>
+    <View style={{ flexDirection: 'row', gap: 3, height: 6 }}>
+      {items.slice(0, 3).map((s, i) => (
+        <View
+          key={s.id}
+          style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: needsAnswer && i === 0 ? c.warning : c.primary }}
+        />
+      ))}
+    </View>
   );
 }
 

@@ -58,11 +58,6 @@ export function dayName(d: Date | string): string {
   return DAYS[date.getDay()];
 }
 
-/** Haftanın pazartesisi, kısa ay adıyla: "28 Ara" (çip etiketi için "28 Ara haftası"). */
-export function formatWeekShort(weekStart: Date): string {
-  return `${weekStart.getDate()} ${MONTHS[weekStart.getMonth()].slice(0, 3)}`;
-}
-
 /** "5 - 11 Ocak" veya "29 Aralık - 4 Ocak" */
 export function formatWeekRange(weekStart: Date): string {
   const end = addDays(weekStart, 6);

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { Button, Card, Chip, ErrorText, Loading, Row, Screen, Txt, useColors, Wrap } from '@/components/ui';
+import { WeekStrip } from '@/components/week-strip';
 import {
   type Availability,
   type AvailabilitySlot,
@@ -12,7 +13,7 @@ import {
   useUpdateAvailability,
 } from '@/lib/api';
 import { fitsAvailability, fromMinutes, toMinutes, WEEKDAYS } from '@/lib/availability';
-import { addDays, formatDayShort, formatWeekShort, startOfDay, startOfWeek, toLocalDateString } from '@/lib/dates';
+import { addDays, formatDayLong, formatWeekRange, startOfDay, startOfWeek, toLocalDateString } from '@/lib/dates';
 
 const STEP = 30;
 const DAY_END = 24 * 60;
@@ -124,13 +125,27 @@ export default function AvailabilityScreen() {
         Öğrencileriniz sadece açık (mavi) saatlerde ders isteyebilir. Siz kendiniz her saate ders koyabilirsiniz.
       </Txt>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        {weeks.map((w, i) => {
-          const mark = specialWeeks.has(toLocalDateString(w)) ? ' •' : '';
-          const label = i === 0 ? 'Bu hafta' : `${formatWeekShort(w)} haftası`;
-          return <Chip key={label} label={label + mark} selected={i === weekIndex} onPress={() => selectWeek(i)} />;
-        })}
-      </ScrollView>
+      <WeekStrip
+        weekStart={weeks[weekIndex]}
+        selected={addDays(weeks[weekIndex], day)}
+        onSelect={(d) => setDay((d.getDay() + 6) % 7)}
+        onPrevWeek={weekIndex > 0 ? () => selectWeek(weekIndex - 1) : undefined}
+        onNextWeek={weekIndex < WEEK_COUNT - 1 ? () => selectWeek(weekIndex + 1) : undefined}
+        title={`${weekIndex === 0 ? 'Bu hafta · ' : ''}${formatWeekRange(weeks[weekIndex])}${specialWeeks.has(weekStart) ? ' •' : ''}`}
+        marks={(d) => {
+          if (!query.data) return <View style={{ height: 12 }} />;
+          const count = days[(d.getDay() + 6) % 7].length;
+          return (
+            <Txt size={10} color={count === 0 ? c.warning : c.muted}>
+              {count === 0 ? 'Kapalı' : `${(count / 2).toLocaleString('tr-TR')} sa`}
+            </Txt>
+          );
+        }}
+        describe={(d) => {
+          const count = query.data ? days[(d.getDay() + 6) % 7].length : null;
+          return `${formatDayLong(d)}${count === null ? '' : count === 0 ? ', kapalı' : `, ${(count / 2).toLocaleString('tr-TR')} saat açık`}`;
+        }}
+      />
 
       {query.isLoading ? <Loading /> : null}
       <ErrorText error={query.error} />
@@ -151,17 +166,6 @@ export default function AvailabilityScreen() {
               />
             </Card>
           ) : null}
-
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {WEEKDAYS.map((name, i) => (
-              <Chip
-                key={name}
-                label={formatDayShort(addDays(weeks[weekIndex], i))}
-                selected={i === day}
-                onPress={() => setDay(i)}
-              />
-            ))}
-          </ScrollView>
 
           <Card>
             <Row>
