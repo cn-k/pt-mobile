@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Card, Chip, Row, SectionTitle, Segmented, Txt, Wrap, useColors } from '@/components/ui';
+import { Card, Chip, Row, SectionTitle, Txt, Wrap, useColors } from '@/components/ui';
 import { type Measurement } from '@/lib/api';
 import { bmi, bodyMasses, waistHeight } from '@/lib/body-metrics';
 import { formatBirthDate } from '@/lib/profile';
@@ -53,31 +53,33 @@ function valueAt(items: Measurement[], key: NumKey, on: string): number | null {
   return items.find((m) => m.measuredOn <= on && m[key] != null)?.[key] ?? null;
 }
 
-type Tab = 'trend' | 'composition' | 'compare';
-
 /**
- * Ölçüm geçmişinin grafikleri: seçilen ölçünün gelişimi, yağ ve yağsız kütle, iki tarihin karşılaştırması.
- * Sütunlara dokununca o ölçümün değeri görünür. items: en yeniden en eskiye.
+ * Ölçüm geçmişinin grafikleri tek ekranda: seçilen ölçünün gelişimi (yağ ve yağsız kütle de bir seçenek),
+ * altında açılıp kapanan iki tarih karşılaştırması. Sütunlara dokununca o ölçümün değeri görünür. items: en yeniden en eskiye.
  */
 export function MeasurementCharts({ items, showEval }: { items: Measurement[]; showEval: boolean }) {
-  const hasComposition = items.filter((m) => m.weightKg != null && m.bodyFatPct != null).length >= 2;
-  const [tab, setTab] = useState<Tab>('trend');
-  const options: { key: Tab; label: string }[] = [
-    { key: 'trend', label: 'Gelişim' },
-    ...(hasComposition ? [{ key: 'composition' as Tab, label: 'Kompozisyon' }] : []),
-    { key: 'compare', label: 'Karşılaştır' },
-  ];
-  const active = options.some((o) => o.key === tab) ? tab : 'trend';
+  const [compare, setCompare] = useState(false);
   const dates = [...new Set(items.map((m) => m.measuredOn))];
   if (dates.length < 2) return null;
 
   return (
     <>
-      <SectionTitle>Grafikler</SectionTitle>
-      <Segmented<Tab> options={options} value={active} onChange={setTab} />
-      {active === 'trend' ? <TrendCard items={items} /> : null}
-      {active === 'composition' ? <CompositionCard items={items} /> : null}
-      {active === 'compare' ? <CompareCard items={items} dates={dates} showEval={showEval} /> : null}
+      <SectionTitle>Gelişim</SectionTitle>
+      <TrendCard items={items} />
+      <Pressable
+        onPress={() => setCompare(!compare)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: compare }}>
+        <Card>
+          <Row>
+            <Txt bold style={{ flex: 1 }}>
+              İki tarihi karşılaştır
+            </Txt>
+            <Txt muted>{compare ? '▴' : '▾'}</Txt>
+          </Row>
+        </Card>
+      </Pressable>
+      {compare ? <CompareCard items={items} dates={dates} showEval={showEval} /> : null}
     </>
   );
 }
@@ -121,20 +123,40 @@ function Columns({
   );
 }
 
+type TrendKey = NumKey | 'composition';
+
 function TrendCard({ items }: { items: Measurement[] }) {
-  const c = useColors();
   const available = METRICS.filter((m) => items.filter((x) => x[m.key] != null).length >= 2);
-  const [key, setKey] = useState<NumKey>(available[0]?.key ?? 'weightKg');
-  const metric = available.find((m) => m.key === key) ?? available[0];
-  const [pick, setPick] = useState<number | null>(null);
-  if (!metric) {
+  // Kilo ve yağ oranı aynı kayıtta en az iki kez girilmişse yağ / yağsız kütle de seçilebilir.
+  const hasComposition = items.filter((m) => m.weightKg != null && m.bodyFatPct != null).length >= 2;
+  const [key, setKey] = useState<TrendKey>(available[0]?.key ?? 'weightKg');
+  const metric = available.find((m) => m.key === key);
+  const composition = key === 'composition' && hasComposition;
+  if (!composition && !metric && !available[0]) {
     return (
       <Card>
         <Txt muted>Grafik için aynı ölçümden en az iki kayıt gerekir.</Txt>
       </Card>
     );
   }
+  const shown = metric ?? available[0];
 
+  return (
+    <Card style={{ gap: 12 }}>
+      <Wrap>
+        {available.map((m) => (
+          <Chip key={m.key} label={m.label} selected={!composition && m.key === shown.key} onPress={() => setKey(m.key)} />
+        ))}
+        {hasComposition ? <Chip label="Yağ / yağsız kütle" selected={composition} onPress={() => setKey('composition')} /> : null}
+      </Wrap>
+      {composition ? <CompositionBody items={items} /> : <TrendBody key={shown.key} items={items} metric={shown} />}
+    </Card>
+  );
+}
+
+function TrendBody({ items, metric }: { items: Measurement[]; metric: (typeof METRICS)[number] }) {
+  const c = useColors();
+  const [pick, setPick] = useState<number | null>(null);
   const points = items.filter((m) => m[metric.key] != null).slice(0, MAX_POINTS).reverse();
   const values = points.map((m) => m[metric.key] as number);
   const selected = Math.min(pick ?? values.length - 1, values.length - 1);
@@ -147,20 +169,7 @@ function TrendCard({ items }: { items: Measurement[] }) {
   const last = values[values.length - 1];
 
   return (
-    <Card style={{ gap: 12 }}>
-      <Wrap>
-        {available.map((m) => (
-          <Chip
-            key={m.key}
-            label={m.label}
-            selected={m.key === metric.key}
-            onPress={() => {
-              setKey(m.key);
-              setPick(null);
-            }}
-          />
-        ))}
-      </Wrap>
+    <>
       <Row style={{ alignItems: 'flex-end' }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Txt bold size={24}>
@@ -193,12 +202,12 @@ function TrendCard({ items }: { items: Measurement[] }) {
           Mor: deri kıvrımı · Mavi: cihaz. Yöntem değişince değerler birebir karşılaştırılamaz.
         </Txt>
       ) : null}
-    </Card>
+    </>
   );
 }
 
 /** Her ölçümde kilo, yağsız kütle (alt) ve yağ kütlesi (üst) olarak ikiye bölünür. */
-function CompositionCard({ items }: { items: Measurement[] }) {
+function CompositionBody({ items }: { items: Measurement[] }) {
   const c = useColors();
   const points = items
     .filter((m) => m.weightKg != null && m.bodyFatPct != null)
@@ -215,7 +224,7 @@ function CompositionCard({ items }: { items: Measurement[] }) {
   const lastP = points[points.length - 1];
 
   return (
-    <Card style={{ gap: 12 }}>
+    <>
       <Row style={{ alignItems: 'flex-end' }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Txt bold size={20}>
@@ -263,7 +272,7 @@ function CompositionCard({ items }: { items: Measurement[] }) {
       <Txt muted size={12}>
         Kilo ve yağ oranı aynı ölçümde girildiğinde hesaplanır; yağ oranındaki yöntem farkı kütleleri de etkiler.
       </Txt>
-    </Card>
+    </>
   );
 }
 
