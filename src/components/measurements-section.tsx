@@ -16,6 +16,7 @@ import {
 } from '@/lib/api';
 import { ageOn, skinfoldBodyFat } from '@/lib/bodyfat';
 import { formatBirthDate, parseBirthDate } from '@/lib/profile';
+import { useSubjectProfile } from '@/lib/use-subject-profile';
 import { parseNumber } from '@/lib/workout-format';
 
 type ValueKey =
@@ -118,6 +119,7 @@ export function MeasurementsSection({ rel, initiallyAdding = false }: { rel: Rel
   const canAdd = rel.canAddMeasurement ?? rel.myRole === 'trainer';
   // BMI, bel/kalça gibi hesaplanan değerler "değerlendirme" sayılır: hocaya hep, öğrenciye hoca izin verirse görünür.
   const showEval = rel.myRole === 'trainer' || rel.measurementEvalShared === true;
+  const profile = useSubjectProfile(rel);
 
   if (!visible) {
     return (
@@ -163,8 +165,8 @@ export function MeasurementsSection({ rel, initiallyAdding = false }: { rel: Rel
               kind={kind}
               older={shown.slice(i + 1)}
               latest={i === 0}
-              // Boy her ölçümde girilmeyebilir: o tarihte bilinen son boy kullanılır.
-              heightCm={items.slice(items.indexOf(m)).find((x) => x.heightCm != null)?.heightCm}
+              // Boy her ölçümde girilmeyebilir: o tarihte bilinen son boy; yoksa yetişkinde sonradan girilen en yakın boy.
+              height={heightFor(items, m, profile?.birthDate ? ageOn(profile.birthDate, m.measuredOn) >= 18 : false)}
               showEval={showEval}
               canDelete={m.recordedByMe || rel.myRole === 'student'}
             />
@@ -175,9 +177,23 @@ export function MeasurementsSection({ rel, initiallyAdding = false }: { rel: Rel
   );
 }
 
+type HeightUse = { cm: number; /** Boy bu ölçümden sonra girilmiş; yalnızca yetişkinde kullanılır. */ later: boolean };
+
+/** Ölçümün boyu: kendi boyu ya da önceki en yakın boy; yoksa yetişkinde sonraki en yakın boy (işaretlenir). */
+function heightFor(items: Measurement[], m: Measurement, adult: boolean): HeightUse | null {
+  const i = items.indexOf(m);
+  const earlier = items.slice(i).find((x) => x.heightCm != null);
+  if (earlier?.heightCm != null) return { cm: earlier.heightCm, later: false };
+  if (!adult) return null;
+  const later = items.slice(0, i).reverse().find((x) => x.heightCm != null);
+  return later?.heightCm != null ? { cm: later.heightCm, later: true } : null;
+}
+
 /** BMI ve bel/kalça oranı saklanmaz, girilen değerlerden hesaplanır. */
-function derivedLine(m: Measurement, kind: Kind, heightCm: number | null | undefined): string {
-  if (kind === 'general' && m.weightKg != null && heightCm) return `BMI ${fmt(m.weightKg / (heightCm / 100) ** 2)}`;
+function derivedLine(m: Measurement, kind: Kind, height: HeightUse | null): string {
+  if (kind === 'general' && m.weightKg != null && height) {
+    return `BMI ${fmt(m.weightKg / (height.cm / 100) ** 2)}${height.later ? ' · boy sonradan girilen değerle' : ''}`;
+  }
   if (kind === 'circumference' && m.waistCm != null && m.hipCm != null) return `Bel/kalça ${fmt(m.waistCm / m.hipCm, 2)}`;
   return '';
 }
@@ -209,7 +225,7 @@ function MeasurementRow({
   kind,
   older,
   latest,
-  heightCm,
+  height,
   showEval,
   canDelete,
 }: {
@@ -218,14 +234,14 @@ function MeasurementRow({
   /** Bu tipteki daha eski ölçümler, yeniden eskiye. */
   older: Measurement[];
   latest: boolean;
-  heightCm?: number | null;
+  height: HeightUse | null;
   showEval: boolean;
   canDelete: boolean;
 }) {
   const c = useColors();
   const del = useDeleteMeasurement();
   const mixed = KIND_OPTIONS.some((o) => o.key !== kind && hasKind(m, o.key));
-  const derived = showEval ? derivedLine(m, kind, heightCm) : '';
+  const derived = showEval ? derivedLine(m, kind, height) : '';
   // Genel kısa olduğu için hep açık; diğerlerinde en son ölçüm açık gelir.
   const collapsible = kind !== 'general';
   const [open, setOpen] = useState(!collapsible || latest);
@@ -332,7 +348,9 @@ function NewMeasurementCard({
   const fields = kind === 'circumference' && knownHeight == null ? [...group.fields, FIELDS.find((f) => f.key === 'heightCm')!] : group.fields;
   const heightNote =
     knownHeight == null
-      ? null
+      ? kind === 'skinfold'
+        ? null
+        : 'Boy hiç girilmedi. Boy girilirse BMI ve bel/boy oranı hesaplanır.'
       : kind === 'general'
         ? `Son boy ${fmt(knownHeight)} cm. Değişmediyse boş bırakabilirsin.`
         : kind === 'circumference'

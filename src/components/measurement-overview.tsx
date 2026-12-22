@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { Card, Row, SectionTitle, Txt, useColors, type Colors } from '@/components/ui';
-import { type Measurement, type Relationship, useCounterpartProfile, useMe } from '@/lib/api';
+import { type Measurement, type Relationship } from '@/lib/api';
 import { ageOn } from '@/lib/bodyfat';
 import {
   BMI_SCALE,
@@ -19,6 +19,7 @@ import {
   type Tone,
 } from '@/lib/body-metrics';
 import { formatBirthDate } from '@/lib/profile';
+import { useSubjectProfile } from '@/lib/use-subject-profile';
 
 type NumKey = 'weightKg' | 'bodyFatPct' | 'musclePct' | 'waistCm' | 'hipCm' | 'neckCm' | 'heightCm';
 
@@ -168,9 +169,7 @@ const SOURCE_LABEL = { device: 'Cihaz', skinfold: 'Deri kıvrımı' } as const;
  */
 export function MeasurementOverview({ items, rel }: { items: Measurement[]; rel: Relationship }) {
   const isTrainer = rel.myRole === 'trainer';
-  const counterpart = useCounterpartProfile(rel.id, isTrainer);
-  const me = useMe();
-  const profile = isTrainer ? counterpart.data : me.data;
+  const profile = useSubjectProfile(rel);
   const showEval = isTrainer || rel.measurementEvalShared === true;
   const sex = toSex(profile?.gender);
   const today = new Date().toISOString().slice(0, 10);
