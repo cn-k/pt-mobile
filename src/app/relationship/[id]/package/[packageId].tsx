@@ -32,13 +32,16 @@ export default function PackageScreen() {
           <PackageCard relationshipId={id} p={p} canEdit={credits.data?.myRole === 'trainer'} />
           <SectionTitle>Geçmiş</SectionTitle>
           <Card>
-            {/* Paketi yalnızca hoca oluşturup kapatabilir. */}
-            <Event title="Paket oluşturuldu" amount={p.totalCredits} detail={`${formatDayLong(p.createdAt)} · ${rel.trainer.displayName}`} />
-            {history.isLoading ? <Loading /> : null}
-            {history.data?.map((e) => <Entry key={e.id} e={e} trainerName={rel.trainer.displayName} />)}
+            {/* En yeniden en eskiye: kapanış üstte, oluşturma altta. Paketi yalnızca hoca oluşturup kapatabilir. */}
             {p.status === 'closed' && p.closedAt ? (
               <Event title="Paket kapatıldı" detail={`${formatDayLong(p.closedAt)} · ${rel.trainer.displayName}`} />
             ) : null}
+            {history.isLoading ? <Loading /> : null}
+            {history.data
+              ?.slice()
+              .reverse()
+              .map((e) => <Entry key={e.id} e={e} trainerName={rel.trainer.displayName} />)}
+            <Event title="Paket oluşturuldu" amount={p.totalCredits} detail={`${formatDayLong(p.createdAt)} · ${rel.trainer.displayName}`} />
           </Card>
         </>
       ) : (
