@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
+import { MeasurementCharts } from '@/components/measurement-charts';
 import { MeasurementOverview } from '@/components/measurement-overview';
 import { Button, Card, ErrorText, Field, Loading, Row, SectionTitle, Segmented, Txt, useColors } from '@/components/ui';
 import {
@@ -136,6 +137,7 @@ export function MeasurementsSection({ rel, initiallyAdding = false }: { rel: Rel
     <>
       <ErrorText error={list.error} />
       {items.length > 0 ? <MeasurementOverview items={items} rel={rel} /> : null}
+      {items.length > 1 ? <MeasurementCharts items={items} showEval={showEval} /> : null}
       <Segmented<Kind> options={KIND_OPTIONS} value={kind} onChange={setKind} />
       {!canAdd ? null : adding ? (
         <NewMeasurementCard
