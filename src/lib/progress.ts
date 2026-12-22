@@ -34,6 +34,10 @@ export type Metric = {
   /** Bu ölçü bu harekette hesaplanabilir mi. */
   applies: (e: ExerciseSeries) => boolean;
   value: (p: ExerciseSessionPoint) => number;
+  /** Seçilince altında gösterilen, ölçüyü sade anlatan cümle. */
+  hint: string;
+  /** Gelişmiş ölçüler "Daha fazla ölçü" altında durur. */
+  advanced?: boolean;
 };
 
 const weighted = (e: ExerciseSeries) => e.measureType === 'weight_reps';
@@ -47,14 +51,110 @@ const loaded = (e: ExerciseSeries) => weighted(e) || e.sessions.some((p) => p.ma
  * Hacim ve 1RM yalnız ağırlık × tekrar hareketlerinde: diğerlerinde asıl yük vücut ağırlığı, ek ağırlıkla hesap yanıltır.
  */
 export const METRICS: Metric[] = [
-  { key: 'volume', label: 'Hacim', unit: 'kg', additive: true, applies: weighted, value: (p) => p.volumeKg },
-  { key: 'sets', label: 'Set sayısı', unit: 'set', additive: true, applies: () => true, value: (p) => p.sets.length },
-  { key: 'reps', label: 'Toplam tekrar', unit: 'tekrar', additive: true, applies: counted, value: (p) => p.totalReps },
-  { key: 'maxWeight', label: 'En ağır set', unit: 'kg', additive: false, applies: loaded, value: (p) => p.maxWeightKg },
-  { key: 'est1rm', label: 'Tahmini 1RM', unit: 'kg', additive: false, applies: weighted, value: (p) => p.est1RmKg },
-  { key: 'maxReps', label: 'En çok tekrar', unit: 'tekrar', additive: false, applies: counted, value: (p) => p.maxReps },
-  { key: 'maxSeconds', label: 'En uzun süre', unit: 'sn', additive: false, applies: timed, value: (p) => p.maxSeconds },
+  {
+    key: 'volume',
+    label: 'Toplam yük',
+    unit: 'kg',
+    additive: true,
+    applies: weighted,
+    value: (p) => p.volumeKg,
+    hint: 'Haftada kaldırılan toplam ağırlık: her setin ağırlık × tekrarı toplanır. Yükseliyorsa çalışma artıyor demektir.',
+  },
+  {
+    key: 'maxWeight',
+    label: 'En ağır set',
+    unit: 'kg',
+    additive: false,
+    applies: loaded,
+    value: (p) => p.maxWeightKg,
+    hint: 'O haftada her hareketin en ağır seti.',
+  },
+  {
+    key: 'sets',
+    label: 'Set sayısı',
+    unit: 'set',
+    additive: true,
+    applies: () => true,
+    value: (p) => p.sets.length,
+    hint: 'Haftada yapılan toplam set.',
+    advanced: true,
+  },
+  {
+    key: 'reps',
+    label: 'Toplam tekrar',
+    unit: 'tekrar',
+    additive: true,
+    applies: counted,
+    value: (p) => p.totalReps,
+    hint: 'Haftada yapılan toplam tekrar.',
+    advanced: true,
+  },
+  {
+    key: 'est1rm',
+    label: 'Tahmini 1RM',
+    unit: 'kg',
+    additive: false,
+    applies: weighted,
+    value: (p) => p.est1RmKg,
+    hint: 'Tek tekrarda kaldırabileceğin tahmini en yüksek ağırlık, setlerden hesaplanır.',
+    advanced: true,
+  },
+  {
+    key: 'maxReps',
+    label: 'En çok tekrar',
+    unit: 'tekrar',
+    additive: false,
+    applies: counted,
+    value: (p) => p.maxReps,
+    hint: 'O haftada bir sette yapılan en çok tekrar.',
+    advanced: true,
+  },
+  {
+    key: 'maxSeconds',
+    label: 'En uzun süre',
+    unit: 'sn',
+    additive: false,
+    applies: timed,
+    value: (p) => p.maxSeconds,
+    hint: 'O haftada bir sette tutulan en uzun süre.',
+    advanced: true,
+  },
 ];
+
+export type RecordEntry = {
+  exerciseId: string;
+  name: string;
+  sessionId: string;
+  startsAt: string;
+  value: number;
+  previous: number;
+  unit: string;
+};
+
+/**
+ * Her hareketin kendi başına rekorları: süreli harekette en uzun süre, ağırlık girilen harekette en ağır set, diğerinde en çok
+ * tekrar. Yalnızca önceki en iyiyi aşan antrenmanlar sayılır; ilk antrenman başlangıç noktasıdır. Eskiden yeniye.
+ */
+export function records(h: ProgressHistory): RecordEntry[] {
+  const out: RecordEntry[] = [];
+  for (const e of h.exercises) {
+    const pick =
+      e.measureType === 'time'
+        ? { value: (p: ExerciseSessionPoint) => p.maxSeconds, unit: 'sn' }
+        : loaded(e)
+          ? { value: (p: ExerciseSessionPoint) => p.maxWeightKg, unit: 'kg' }
+          : { value: (p: ExerciseSessionPoint) => p.maxReps, unit: 'tekrar' };
+    let best = 0;
+    for (const p of e.sessions) {
+      const v = pick.value(p);
+      if (best > 0 && v > best) {
+        out.push({ exerciseId: e.exerciseId, name: e.name, sessionId: p.sessionId, startsAt: p.startsAt, value: v, previous: best, unit: pick.unit });
+      }
+      best = Math.max(best, v);
+    }
+  }
+  return out.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+}
 
 /** Dönemin ilk haftasının pazartesisi. */
 function periodStart(h: ProgressHistory): Date {

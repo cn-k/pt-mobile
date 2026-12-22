@@ -13,6 +13,8 @@ import {
   type Metric,
   METRICS,
   percentChange,
+  type RecordEntry,
+  records,
   setsText,
   weekly,
   weekOf,
@@ -83,6 +85,9 @@ function Chart({ h, selection, change }: { h: ProgressHistory; selection: Select
   const [pickedWeek, setPickedWeek] = useState<number | null>(null);
   const [showSets, setShowSets] = useState(false);
   const [range, setRange] = useState<[number, number]>([0, h.weeks]);
+  const [moreMetrics, setMoreMetrics] = useState(false);
+  const [pickingExercises, setPickingExercises] = useState(false);
+  const recs = records(h);
 
   // Ölçü yalnızca kullanıcı değiştirince değişir; hareket listesi ona uyar.
   const metrics = METRICS.filter((m) => m.key === selection.metric || h.exercises.some(m.applies));
@@ -108,18 +113,32 @@ function Chart({ h, selection, change }: { h: ProgressHistory; selection: Select
   return (
     <>
       <Card>
-        <Txt muted size={13}>
-          Ölçü
-        </Txt>
         <Wrap>
-          {metrics.map((m) => (
-            <Chip key={m.key} label={m.label} selected={m.key === metric.key} onPress={() => change({ metric: m.key })} />
-          ))}
+          {metrics
+            .filter((m) => !m.advanced || moreMetrics || m.key === metric.key)
+            .map((m) => (
+              <Chip key={m.key} label={m.label} selected={m.key === metric.key} onPress={() => change({ metric: m.key })} />
+            ))}
         </Wrap>
-        <Txt muted size={13}>
-          Hareketler
-        </Txt>
-        <ExerciseChips exercises={measurable} ids={ids} onChange={(next) => change({ ids: next })} />
+        {metrics.some((m) => m.advanced && m.key !== metric.key) ? (
+          <Pressable onPress={() => setMoreMetrics(!moreMetrics)} hitSlop={8}>
+            <Txt size={13} color={c.primary}>
+              {moreMetrics ? 'Daha az ölçü' : 'Daha fazla ölçü'}
+            </Txt>
+          </Pressable>
+        ) : null}
+
+        <Pressable onPress={() => setPickingExercises(!pickingExercises)} hitSlop={8} accessibilityRole="button">
+          <Row>
+            <Txt style={{ flex: 1 }}>
+              Hareketler: <Txt bold>{ids === null ? `Tümü (${measurable.length})` : `${ids.length} hareket`}</Txt>
+            </Txt>
+            <Txt size={13} color={c.primary}>
+              {pickingExercises ? 'Kapat' : 'Değiştir'}
+            </Txt>
+          </Row>
+        </Pressable>
+        {pickingExercises ? <ExerciseChips exercises={measurable} ids={ids} onChange={(next) => change({ ids: next })} /> : null}
       </Card>
 
       {usable.length === 0 ? (
@@ -137,13 +156,22 @@ function Chart({ h, selection, change }: { h: ProgressHistory; selection: Select
               onRange={(start, end) => setRange([start, Math.min(end, h.weeks)])}
             />
             <Txt muted size={12}>
-              Her sütun bir hafta{metric.additive ? ' (toplam)' : ' (o haftanın en iyisi)'}. Geçmişi görmek için sola kaydır, ayrıntı için sütuna dokun.
+              {metric.hint} Her sütun bir hafta{metric.additive ? ' (toplam)' : ' (o haftanın en iyisi)'}. Geçmişi görmek için sola kaydır, ayrıntı için sütuna dokun.
               {usable.length > drawn.length ? ` Bu ölçüde en fazla ${MAX_SERIES} hareket çizilir; en sık yapılanlar gösteriliyor.` : ''}
             </Txt>
           </Card>
-          <WeekDetail h={h} week={week} metric={metric} drawn={drawn} showSets={showSets} onToggleSets={() => setShowSets(!showSets)} />
+          <WeekDetail
+            h={h}
+            week={week}
+            metric={metric}
+            drawn={drawn}
+            recs={recs}
+            showSets={showSets}
+            onToggleSets={() => setShowSets(!showSets)}
+          />
         </>
       )}
+
     </>
   );
 }
@@ -256,6 +284,7 @@ function WeekDetail({
   week,
   metric,
   drawn,
+  recs,
   showSets,
   onToggleSets,
 }: {
@@ -263,6 +292,7 @@ function WeekDetail({
   week: number;
   metric: Metric;
   drawn: ExerciseSeries[];
+  recs: RecordEntry[];
   showSets: boolean;
   onToggleSets: () => void;
 }) {
@@ -290,6 +320,13 @@ function WeekDetail({
                 {formatNumber(value)} {metric.unit}
               </Txt>
             </Row>
+            {recs
+              .filter((r) => r.exerciseId === exercise.exerciseId && sessions.some((p) => p.sessionId === r.sessionId))
+              .map((r) => (
+                <Txt key={r.sessionId} size={12} bold color={c.primary}>
+                  Yeni rekor: {formatNumber(r.value)} {r.unit} (önceki {formatNumber(r.previous)})
+                </Txt>
+              ))}
             {showSets
               ? sessions.map((p) => (
                   <Txt key={p.sessionId} muted size={13}>
