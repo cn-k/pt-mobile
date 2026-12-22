@@ -32,6 +32,8 @@ export type Me = {
   healthDataConsent: boolean;
   /** E-posta adresi doğrulandı mı (Firebase). */
   emailVerified: boolean;
+  /** Hoca: atanmış programı olan öğrencilerin derslerine sıradaki antrenman dersten ~24 saat önce otomatik eklensin mi; eski sunucuda yoktur. */
+  autoWorkout?: boolean;
 };
 
 /** Bir bağlantının ders metrikleri (mevcut derslerden hesaplanır). */
@@ -98,8 +100,6 @@ export type Relationship = {
   calendarShared?: boolean;
   /** Hoca, ölçümlerdeki hesaplanan değerleri ve renkli aralıkları öğrencinin de görmesine izin veriyor mu; eski sunucuda yoktur. */
   measurementEvalShared?: boolean;
-  /** Hoca, atanmış programdan sıradaki antrenmanın dersten ~24 saat önce kendiliğinden eklenmesini açtı mı; eski sunucuda yoktur. */
-  autoWorkout?: boolean;
   /** Ölçüm ekleme izni sunucudan gelir; eski sunucuda bu alan yoktur. */
   canAddMeasurement?: boolean;
   /** Hocaya: öğrencinin henüz görmediği bir sağlık formu var. */
@@ -551,6 +551,7 @@ export function useUpdateMe() {
       phone?: string;
       /** false: rızayı geri alır, ölçümler silinir. */
       healthDataConsent?: boolean;
+      autoWorkout?: boolean;
     }) => api<Me>('/api/me', { method: 'PATCH', body: change }),
     [keys.me, keys.relationships, keys.sessions, keys.profiles, keys.measurements],
   );
@@ -646,18 +647,6 @@ export function useSetMeasurementEvaluation(relationshipId: string) {
       api<Relationship>(`/api/relationships/${relationshipId}/measurement-evaluation`, {
         method: 'PUT',
         body: { shared },
-      }),
-    [keys.relationships],
-  );
-}
-
-/** Hoca, atanmış programdan sıradaki antrenmanın derslere otomatik eklenmesini açar veya kapatır. */
-export function useSetAutoWorkout(relationshipId: string) {
-  return useInvalidating(
-    (enabled: boolean) =>
-      api<Relationship>(`/api/relationships/${relationshipId}/auto-workout`, {
-        method: 'PUT',
-        body: { enabled },
       }),
     [keys.relationships],
   );

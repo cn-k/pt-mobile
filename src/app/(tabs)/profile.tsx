@@ -91,6 +91,7 @@ export default function ProfileScreen() {
           <SectionTitle>Ayarlar</SectionTitle>
           <ListGroup>
             <TrainerRow isTrainer={m.isTrainer} />
+            {isTrainer ? <AutoWorkoutRow enabled={m.autoWorkout === true} /> : null}
             <EmailRequestsRow enabled={m.acceptsEmailRequests} />
             <HealthConsentRow enabled={m.healthDataConsent} />
           </ListGroup>
@@ -372,6 +373,27 @@ function HealthConsentRow({ enabled }: { enabled: boolean }) {
             : 'Kapalıyken ölçüm ve sağlık formu kaydedilemez.'
       }
       right={<Switch value={enabled} disabled={update.isPending} onValueChange={change} />}
+    />
+  );
+}
+
+/** Hoca: programı atanmış öğrencilerin derslerine sıradaki antrenman dersten ~24 saat önce kendiliğinden eklenir; varsayılan kapalıdır. */
+function AutoWorkoutRow({ enabled }: { enabled: boolean }) {
+  const update = useUpdateMe();
+  return (
+    <ListRow
+      icon="checklist"
+      accent="purple"
+      title="Sıradaki antrenmanı otomatik ekle"
+      subtitleLines={4}
+      subtitle={
+        update.error
+          ? String((update.error as Error).message)
+          : enabled
+            ? 'Programı atanmış öğrencilerin derslerine sıradaki gün dersten yaklaşık 24 saat önce eklenir. Ders yapılmazsa sıra ilerlemez. Değiştirebilir ya da kaldırabilirsin; kaldırdığın derse tekrar eklenmez.'
+            : 'Antrenmanı derse kendin eklersin. Açarsan programı atanmış öğrencilerin derslerine sıradaki gün dersten bir gün önce kendiliğinden eklenir.'
+      }
+      right={<Switch value={enabled} disabled={update.isPending} onValueChange={(v) => update.mutate({ autoWorkout: v })} />}
     />
   );
 }
