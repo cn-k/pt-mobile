@@ -18,6 +18,7 @@ import {
 import { ageOn, skinfoldBodyFat } from '@/lib/bodyfat';
 import { BMI_SCALE, WHTR_SCALE, bandOf, bodyFatScale, toSex, whrScale, type Band, type Sex } from '@/lib/body-metrics';
 import { formatBirthDate, parseBirthDate } from '@/lib/profile';
+import { heightFor, type HeightUse } from '@/lib/height';
 import { useSubjectProfile } from '@/lib/use-subject-profile';
 import { parseNumber } from '@/lib/workout-format';
 
@@ -138,7 +139,7 @@ export function MeasurementsSection({ rel, initiallyAdding = false }: { rel: Rel
     <>
       <ErrorText error={list.error} />
       {items.length > 0 ? <MeasurementOverview items={items} rel={rel} /> : null}
-      {items.length > 1 ? <MeasurementCharts items={items} showEval={showEval} /> : null}
+      {items.length > 1 ? <MeasurementCharts items={items} rel={rel} showEval={showEval} /> : null}
       <Segmented<Kind> options={KIND_OPTIONS} value={kind} onChange={setKind} />
       {!canAdd ? null : adding ? (
         <NewMeasurementCard
@@ -180,18 +181,6 @@ export function MeasurementsSection({ rel, initiallyAdding = false }: { rel: Rel
       )}
     </>
   );
-}
-
-type HeightUse = { cm: number; /** Boy bu ölçümden sonra girilmiş; yalnızca yetişkinde kullanılır. */ later: boolean };
-
-/** Ölçümün boyu: kendi boyu ya da önceki en yakın boy; yoksa yetişkinde sonraki en yakın boy (işaretlenir). */
-function heightFor(items: Measurement[], m: Measurement, adult: boolean): HeightUse | null {
-  const i = items.indexOf(m);
-  const earlier = items.slice(i).find((x) => x.heightCm != null);
-  if (earlier?.heightCm != null) return { cm: earlier.heightCm, later: false };
-  if (!adult) return null;
-  const later = items.slice(0, i).reverse().find((x) => x.heightCm != null);
-  return later?.heightCm != null ? { cm: later.heightCm, later: true } : null;
 }
 
 type DerivedItem = { label: string; value?: string; band?: Band; note?: string };

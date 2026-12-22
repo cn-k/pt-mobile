@@ -1,4 +1,5 @@
-import { View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
 
 import { Card, Row, SectionTitle, Txt, useColors, type Colors } from '@/components/ui';
 import { type Measurement, type Relationship } from '@/lib/api';
@@ -67,8 +68,9 @@ export function toneColor(c: Colors, tone: Tone): string {
 }
 
 /** Değerin aralık üzerindeki yeri; renkli bölgeler ve işaretçi. Renge ek olarak aralığın adı da yazılır. */
-function RangeGauge({ scale, value }: { scale: Scale; value: number }) {
+function RangeGauge({ scale, value, digits = 1 }: { scale: Scale; value: number; digits?: number }) {
   const c = useColors();
+  const edges = scale.bands.map((b) => b.to).filter((t) => t > scale.min && t < scale.max);
   const band = bandOf(scale, value);
   const span = scale.max - scale.min;
   const pct = Math.min(1, Math.max(0, (value - scale.min) / span));
@@ -95,6 +97,17 @@ function RangeGauge({ scale, value }: { scale: Scale; value: number }) {
             borderColor: toneColor(c, band.tone),
           }}
         />
+      </View>
+      <View style={{ height: 12 }}>
+        {edges.map((t) => (
+          <Txt
+            key={t}
+            muted
+            size={10}
+            style={{ position: 'absolute', left: `${((t - scale.min) / (scale.max - scale.min)) * 100}%`, marginLeft: -14, width: 28, textAlign: 'center' }}>
+            {fmt(t, digits)}
+          </Txt>
+        ))}
       </View>
       <Txt size={12} bold color={toneColor(c, band.tone)}>
         {band.label}
@@ -137,18 +150,28 @@ type Tile = {
   delta?: string | null;
   spark?: number[];
   note?: string;
-  gauge?: { scale: Scale; value: number };
+  gauge?: { scale: Scale; value: number; digits?: number };
+  /** ⓘ ile açılan kısa açıklama: ne olduğu, nasıl hesaplandığı, aralıkların kaynağı. */
+  info?: string;
 };
 
 function TileCard({ t, newestOn, today }: { t: Tile; newestOn: string; today: string }) {
   const c = useColors();
   const stale = daysBetween(t.on, today) > STALE_DAYS;
+  const [infoOpen, setInfoOpen] = useState(false);
   return (
     <Card style={{ flex: 1, gap: 6, padding: 12, opacity: stale ? 0.65 : 1 }}>
       <Row style={{ gap: 6 }}>
         <Txt muted size={12} style={{ flex: 1 }} numberOfLines={1}>
           {t.label}
         </Txt>
+        {t.info ? (
+          <Pressable onPress={() => setInfoOpen(!infoOpen)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`${t.label} hakkında bilgi`}>
+            <Txt muted size={14}>
+              ⓘ
+            </Txt>
+          </Pressable>
+        ) : null}
         {t.chip ? (
           <View style={{ backgroundColor: c.primaryTint, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1 }}>
             <Txt size={11} color={c.primary} bold>
@@ -171,7 +194,12 @@ function TileCard({ t, newestOn, today }: { t: Tile; newestOn: string; today: st
         </Txt>
       ) : null}
       {t.spark ? <Spark values={t.spark} /> : null}
-      {t.gauge ? <RangeGauge scale={t.gauge.scale} value={t.gauge.value} /> : null}
+      {t.gauge ? <RangeGauge scale={t.gauge.scale} value={t.gauge.value} digits={t.gauge.digits} /> : null}
+      {infoOpen && t.info ? (
+        <Txt muted size={12}>
+          {t.info}
+        </Txt>
+      ) : null}
       {t.note ? (
         <Txt muted size={12}>
           {t.note}
@@ -180,6 +208,13 @@ function TileCard({ t, newestOn, today }: { t: Tile; newestOn: string; today: st
     </Card>
   );
 }
+
+const INFO = {
+  bmi: 'BMI = kilo (kg) ÷ boy² (m). Yetişkinlerde genel bir kilo göstergesidir; kas kütlesini ayırt edemez, kaslı kişilerde yüksek çıkabilir. Aralıklar: 18,5 altı düşük, 18,5-24,9 hedef, 25-29,9 üstünde, 30 ve üstü belirgin üstünde. Tanı değildir.',
+  whtr: 'Bel çevresi ÷ boy. Karın bölgesindeki yağlanmanın basit bir göstergesidir; cinsiyetten bağımsız olarak 0,5 altı hedeflenir. Tanı değildir.',
+  whr: 'Bel ÷ kalça. DSÖ referansına göre kadında 0,85, erkekte 0,90 altı hedef aralığıdır. Tanı değildir.',
+  fat: 'Yağ oranı, kayıttaki kaynağa göre deri kıvrımından (kumpas), cihazdan ya da çevre ölçülerinden (tahmin) gelir; yöntemler birebir karşılaştırılamaz. Aralıklar ACE referansıdır, yaşa göre değişebilir. Tanı değildir.',
+};
 
 const SOURCE_LABEL = { device: 'Cihaz', skinfold: 'Deri kıvrımı' } as const;
 
@@ -231,7 +266,8 @@ export function MeasurementOverview({ items, rel }: { items: Measurement[]; rel:
       chip: savedSource ? SOURCE_LABEL[savedSource] : undefined,
       delta: delta(fat, '%'),
       spark: fat.filter((p) => p.source === savedSource).map((p) => p.v),
-      gauge: showEval && sex ? { scale: bodyFatScale(sex), value: fat[0].v } : undefined,
+      gauge: showEval && sex ? { scale: bodyFatScale(sex), value: fat[0].v, digits: 0 } : undefined,
+      info: showEval && sex ? INFO.fat : undefined,
       note: showEval && estimate != null ? `Çevre tahmini: %${fmt(estimate)}` : undefined,
     });
   } else if (showEval && estimate != null && sex) {
@@ -241,7 +277,8 @@ export function MeasurementOverview({ items, rel }: { items: Measurement[]; rel:
       label: 'Yağ oranı',
       value: `%${fmt(estimate)}`,
       chip: 'Çevre tahmini',
-      gauge: { scale: bodyFatScale(sex), value: estimate },
+      gauge: { scale: bodyFatScale(sex), value: estimate, digits: 0 },
+      info: INFO.fat,
       note: 'Mezura ölçülerinden hesaplanan tahmindir, ±3-4 puan sapabilir.',
     });
   }
@@ -283,7 +320,7 @@ export function MeasurementOverview({ items, rel }: { items: Measurement[]; rel:
   if (showEval) {
     if (waist[0] && height) {
       const v = waistHeight(waist[0].v, height);
-      tiles.push({ key: 'whtr', on: waist[0].on, label: 'Bel / boy', value: fmt(v, 2), gauge: { scale: WHTR_SCALE, value: v } });
+      tiles.push({ key: 'whtr', on: waist[0].on, label: 'Bel / boy', value: fmt(v, 2), gauge: { scale: WHTR_SCALE, value: v, digits: 2 }, info: INFO.whtr });
     }
     if (weight[0] && height) {
       const v = bmi(weight[0].v, height);
@@ -293,12 +330,13 @@ export function MeasurementOverview({ items, rel }: { items: Measurement[]; rel:
         label: 'BMI',
         value: fmt(v),
         gauge: adult ? { scale: BMI_SCALE, value: v } : undefined,
+        info: INFO.bmi,
         note: adult ? undefined : 'Aralık, doğum tarihi girilince ve 18 yaşından sonra gösterilir.',
       });
     }
     if (waist[0] && hipP && close(waist[0], hipP)) {
       const v = waistHip(waist[0].v, hipP.v);
-      tiles.push({ key: 'whr', on: waist[0].on, label: 'Bel / kalça', value: fmt(v, 2), gauge: sex ? { scale: whrScale(sex), value: v } : undefined });
+      tiles.push({ key: 'whr', on: waist[0].on, label: 'Bel / kalça', value: fmt(v, 2), gauge: sex ? { scale: whrScale(sex), value: v, digits: 2 } : undefined, info: INFO.whr });
     }
   }
 

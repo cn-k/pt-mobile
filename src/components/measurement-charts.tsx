@@ -1,10 +1,25 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { toneColor } from '@/components/measurement-overview';
 import { Card, Chip, Row, SectionTitle, Txt, Wrap, useColors } from '@/components/ui';
-import { type Measurement } from '@/lib/api';
-import { bmi, bodyMasses, waistHeight } from '@/lib/body-metrics';
+import { type Measurement, type Relationship } from '@/lib/api';
+import { ageOn } from '@/lib/bodyfat';
+import {
+  BMI_SCALE,
+  WHTR_SCALE,
+  bandOf,
+  bmi,
+  bodyMasses,
+  toSex,
+  waistHeight,
+  waistHip,
+  whrScale,
+  type Scale,
+} from '@/lib/body-metrics';
+import { heightFor } from '@/lib/height';
 import { formatBirthDate } from '@/lib/profile';
+import { useSubjectProfile } from '@/lib/use-subject-profile';
 
 type NumKey =
   | 'weightKg'
@@ -16,10 +31,19 @@ type NumKey =
   | 'armCm'
   | 'thighCm'
   | 'calfCm'
-  | 'neckCm'
-  | 'heightCm';
+  | 'neckCm';
 
-const METRICS: { key: NumKey; label: string; unit: string }[] = [
+/** Grafikte seçilebilen bir ölçü: kayıtlı ya da kayıttan hesaplanan; scale varsa sütunlar aralık rengiyle boyanır. */
+type SeriesDef = {
+  key: string;
+  label: string;
+  unit: string;
+  digits: number;
+  value: (m: Measurement) => number | null;
+  scale?: Scale;
+};
+
+const RAW: { key: NumKey; label: string; unit: string }[] = [
   { key: 'weightKg', label: 'Kilo', unit: 'kg' },
   { key: 'bodyFatPct', label: 'Yağ oranı', unit: '%' },
   { key: 'musclePct', label: 'Kas oranı', unit: '%' },
@@ -39,8 +63,8 @@ function fmt(n: number, digits = 1): string {
   return n.toLocaleString('tr-TR', { maximumFractionDigits: digits });
 }
 
-function withUnit(n: number, unit: string): string {
-  return unit === '%' ? `%${fmt(n)}` : `${fmt(n)} ${unit}`;
+function withUnit(n: number, unit: string, digits: number): string {
+  return unit === '%' ? `%${fmt(n, digits)}` : unit ? `${fmt(n, digits)} ${unit}` : fmt(n, digits);
 }
 
 function signed(n: number, digits = 1): string {
@@ -48,38 +72,77 @@ function signed(n: number, digits = 1): string {
   return `${r > 0 ? '+' : r < 0 ? '−' : ''}${fmt(Math.abs(r), digits)}`;
 }
 
-/** Tarihe kadar (o gün dahil) girilmiş en yeni değer; tipler arası karşılaştırma için son bilinen değer taşınır. */
-function valueAt(items: Measurement[], key: NumKey, on: string): number | null {
-  return items.find((m) => m.measuredOn <= on && m[key] != null)?.[key] ?? null;
-}
-
 /**
- * Ölçüm geçmişinin grafikleri tek ekranda: seçilen ölçünün gelişimi (yağ ve yağsız kütle de bir seçenek),
- * altında açılıp kapanan iki tarih karşılaştırması. Sütunlara dokununca o ölçümün değeri görünür. items: en yeniden en eskiye.
+ * Ölçüm geçmişinin grafikleri tek ekranda: seçilen ölçünün gelişimi. Yağ / yağsız kütle bir seçenektir; BMI, bel/boy ve bel/kalça
+ * "değerlendirme" sayıldığı için (showEval) yalnızca izin varsa seçilebilir ve sütunlar aralık rengiyle boyanır.
+ * Sütunlara dokununca o ölçümün değeri görünür. items: en yeniden en eskiye.
  */
-export function MeasurementCharts({ items, showEval }: { items: Measurement[]; showEval: boolean }) {
-  const [compare, setCompare] = useState(false);
-  const dates = [...new Set(items.map((m) => m.measuredOn))];
-  if (dates.length < 2) return null;
+export function MeasurementCharts({ items, rel, showEval }: { items: Measurement[]; rel: Relationship; showEval: boolean }) {
+  const profile = useSubjectProfile(rel);
+  const sex = toSex(profile?.gender);
+  const adultAt = (m: Measurement) => (profile?.birthDate ? ageOn(profile.birthDate, m.measuredOn) >= 18 : false);
+  const dates = new Set(items.map((m) => m.measuredOn));
+
+  const defs: SeriesDef[] = RAW.map((r) => ({
+    key: r.key,
+    label: r.label,
+    unit: r.unit,
+    digits: 1,
+    value: (m: Measurement) => m[r.key] ?? null,
+  }));
+  if (showEval) {
+    defs.push({
+      key: 'bmi',
+      label: 'BMI',
+      unit: '',
+      digits: 1,
+      value: (m) => {
+        const h = m.weightKg != null ? heightFor(items, m, adultAt(m)) : null;
+        return m.weightKg != null && h ? bmi(m.weightKg, h.cm) : null;
+      },
+      scale: BMI_SCALE,
+    });
+    defs.push({
+      key: 'whtr',
+      label: 'Bel / boy',
+      unit: '',
+      digits: 2,
+      value: (m) => {
+        const h = m.waistCm != null ? heightFor(items, m, adultAt(m)) : null;
+        return m.waistCm != null && h ? waistHeight(m.waistCm, h.cm) : null;
+      },
+      scale: WHTR_SCALE,
+    });
+    defs.push({
+      key: 'whr',
+      label: 'Bel / kalça',
+      unit: '',
+      digits: 2,
+      value: (m) => (m.waistCm != null && m.hipCm != null ? waistHip(m.waistCm, m.hipCm) : null),
+      scale: sex ? whrScale(sex) : undefined,
+    });
+  }
+
+  const available = defs.filter((d) => items.filter((m) => d.value(m) != null).length >= 2);
+  const hasComposition = items.filter((m) => m.weightKg != null && m.bodyFatPct != null).length >= 2;
+  const [key, setKey] = useState<string>(available[0]?.key ?? 'weightKg');
+  if (dates.size < 2 || (available.length === 0 && !hasComposition)) return null;
+
+  const composition = (key === 'composition' && hasComposition) || available.length === 0;
+  const shown = available.find((d) => d.key === key) ?? available[0];
 
   return (
     <>
       <SectionTitle>Gelişim</SectionTitle>
-      <TrendCard items={items} />
-      <Pressable
-        onPress={() => setCompare(!compare)}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: compare }}>
-        <Card>
-          <Row>
-            <Txt bold style={{ flex: 1 }}>
-              İki tarihi karşılaştır
-            </Txt>
-            <Txt muted>{compare ? '▴' : '▾'}</Txt>
-          </Row>
-        </Card>
-      </Pressable>
-      {compare ? <CompareCard items={items} dates={dates} showEval={showEval} /> : null}
+      <Card style={{ gap: 12 }}>
+        <Wrap>
+          {available.map((d) => (
+            <Chip key={d.key} label={d.label} selected={!composition && d.key === shown?.key} onPress={() => setKey(d.key)} />
+          ))}
+          {hasComposition ? <Chip label="Yağ / yağsız kütle" selected={composition} onPress={() => setKey('composition')} /> : null}
+        </Wrap>
+        {composition ? <CompositionBody items={items} /> : <TrendBody key={shown.key} items={items} def={shown} adultOf={adultAt} />}
+      </Card>
     </>
   );
 }
@@ -123,48 +186,25 @@ function Columns({
   );
 }
 
-type TrendKey = NumKey | 'composition';
-
-function TrendCard({ items }: { items: Measurement[] }) {
-  const available = METRICS.filter((m) => items.filter((x) => x[m.key] != null).length >= 2);
-  // Kilo ve yağ oranı aynı kayıtta en az iki kez girilmişse yağ / yağsız kütle de seçilebilir.
-  const hasComposition = items.filter((m) => m.weightKg != null && m.bodyFatPct != null).length >= 2;
-  const [key, setKey] = useState<TrendKey>(available[0]?.key ?? 'weightKg');
-  const metric = available.find((m) => m.key === key);
-  const composition = key === 'composition' && hasComposition;
-  if (!composition && !metric && !available[0]) {
-    return (
-      <Card>
-        <Txt muted>Grafik için aynı ölçümden en az iki kayıt gerekir.</Txt>
-      </Card>
-    );
-  }
-  const shown = metric ?? available[0];
-
-  return (
-    <Card style={{ gap: 12 }}>
-      <Wrap>
-        {available.map((m) => (
-          <Chip key={m.key} label={m.label} selected={!composition && m.key === shown.key} onPress={() => setKey(m.key)} />
-        ))}
-        {hasComposition ? <Chip label="Yağ / yağsız kütle" selected={composition} onPress={() => setKey('composition')} /> : null}
-      </Wrap>
-      {composition ? <CompositionBody items={items} /> : <TrendBody key={shown.key} items={items} metric={shown} />}
-    </Card>
-  );
-}
-
-function TrendBody({ items, metric }: { items: Measurement[]; metric: (typeof METRICS)[number] }) {
+function TrendBody({ items, def, adultOf }: { items: Measurement[]; def: SeriesDef; adultOf: (m: Measurement) => boolean }) {
   const c = useColors();
   const [pick, setPick] = useState<number | null>(null);
-  const points = items.filter((m) => m[metric.key] != null).slice(0, MAX_POINTS).reverse();
-  const values = points.map((m) => m[metric.key] as number);
+  const points = items
+    .filter((m) => def.value(m) != null)
+    .slice(0, MAX_POINTS)
+    .reverse();
+  const values = points.map((m) => def.value(m) as number);
   const selected = Math.min(pick ?? values.length - 1, values.length - 1);
   // Yağ oranında yöntem değişince sahte bir sıçrama olmasın: sütun rengi kaynağı gösterir.
-  const mixed = metric.key === 'bodyFatPct' && new Set(points.map((m) => m.bodyFatSource ?? 'unknown')).size > 1;
-  const colors = points.map((m) =>
-    mixed ? (m.bodyFatSource === 'skinfold' ? c.accent.purple : c.accent.blue) : c.primary,
-  );
+  const mixed = def.key === 'bodyFatPct' && new Set(points.map((m) => m.bodyFatSource ?? 'unknown')).size > 1;
+  // BMI aralığı yetişkin için tanımlıdır; çocuk ölçümlerinde sütun nötr kalır.
+  const bandOfPoint = (m: Measurement, v: number) => (def.scale && (def.key !== 'bmi' || adultOf(m)) ? bandOf(def.scale, v) : null);
+  const colors = points.map((m, i) => {
+    const band = bandOfPoint(m, values[i]);
+    if (band) return toneColor(c, band.tone);
+    return mixed ? (m.bodyFatSource === 'skinfold' ? c.accent.purple : c.accent.blue) : c.primary;
+  });
+  const band = bandOfPoint(points[selected], values[selected]);
   const first = values[0];
   const last = values[values.length - 1];
 
@@ -173,15 +213,20 @@ function TrendBody({ items, metric }: { items: Measurement[]; metric: (typeof ME
       <Row style={{ alignItems: 'flex-end' }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Txt bold size={24}>
-            {withUnit(values[selected], metric.unit)}
+            {withUnit(values[selected], def.unit, def.digits)}
           </Txt>
           <Txt muted size={12}>
             {formatBirthDate(points[selected].measuredOn)}
           </Txt>
+          {band ? (
+            <Txt size={12} bold color={toneColor(c, band.tone)}>
+              {band.label}
+            </Txt>
+          ) : null}
         </View>
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
           <Txt bold>
-            {signed(last - first)} {metric.unit === '%' ? 'puan' : metric.unit}
+            {signed(last - first, def.digits)} {def.unit === '%' ? 'puan' : def.unit}
           </Txt>
           <Txt muted size={12}>
             {formatBirthDate(points[0].measuredOn)} tarihinden bu yana
@@ -200,6 +245,11 @@ function TrendBody({ items, metric }: { items: Measurement[]; metric: (typeof ME
       {mixed ? (
         <Txt muted size={12}>
           Mor: deri kıvrımı · Mavi: cihaz. Yöntem değişince değerler birebir karşılaştırılamaz.
+        </Txt>
+      ) : null}
+      {def.scale ? (
+        <Txt muted size={12}>
+          Sütun renkleri değerin aralığını gösterir: mavi düşük, yeşil hedef, sarı ve turuncu hedefin üstü. Genel referanstır, tanı değildir.
         </Txt>
       ) : null}
     </>
@@ -284,94 +334,5 @@ function Legend({ color, label }: { color: string; label: string }) {
         {label}
       </Txt>
     </Row>
-  );
-}
-
-/** İki tarihi seçip aralarındaki farkı gösterir; varsayılan ilk ve son ölçüm. dates: en yeniden en eskiye. */
-function CompareCard({ items, dates, showEval }: { items: Measurement[]; dates: string[]; showEval: boolean }) {
-  const [from, setFrom] = useState(dates[dates.length - 1]);
-  const [to, setTo] = useState(dates[0]);
-  const [a, b] = from <= to ? [from, to] : [to, from];
-  const recent = dates.slice(0, MAX_POINTS);
-
-  const rows = METRICS.flatMap((m) => {
-    const x = valueAt(items, m.key, a);
-    const y = valueAt(items, m.key, b);
-    return x == null || y == null ? [] : [{ label: m.label, unit: m.unit, from: x, to: y, text: `${fmt(x)} → ${withUnit(y, m.unit)}` }];
-  });
-  // Çocuklarda boy değişir: yalnızca o tarihte bilinen boy kullanılır, sonradan girilen değer taşınmaz.
-  const height = valueAt(items, 'heightCm', b);
-  const w1 = valueAt(items, 'weightKg', a);
-  const w2 = valueAt(items, 'weightKg', b);
-  const waist1 = valueAt(items, 'waistCm', a);
-  const waist2 = valueAt(items, 'waistCm', b);
-  const ratios =
-    showEval && height
-      ? [
-          w1 != null && w2 != null
-            ? { label: 'BMI', from: bmi(w1, height), to: bmi(w2, height), digits: 1 }
-            : null,
-          waist1 != null && waist2 != null
-            ? { label: 'Bel / boy', from: waistHeight(waist1, height), to: waistHeight(waist2, height), digits: 2 }
-            : null,
-        ].filter((r): r is { label: string; from: number; to: number; digits: number } => r != null)
-      : [];
-
-  return (
-    <Card style={{ gap: 12 }}>
-      <View style={{ gap: 6 }}>
-        <Txt muted size={12}>
-          Başlangıç
-        </Txt>
-        <Wrap>
-          {recent.map((d) => (
-            <Chip key={d} label={formatBirthDate(d)} selected={d === from} onPress={() => setFrom(d)} />
-          ))}
-        </Wrap>
-      </View>
-      <View style={{ gap: 6 }}>
-        <Txt muted size={12}>
-          Bitiş
-        </Txt>
-        <Wrap>
-          {recent.map((d) => (
-            <Chip key={d} label={formatBirthDate(d)} selected={d === to} onPress={() => setTo(d)} />
-          ))}
-        </Wrap>
-      </View>
-      {a === b ? (
-        <Txt muted>Karşılaştırmak için iki farklı tarih seç.</Txt>
-      ) : rows.length === 0 && ratios.length === 0 ? (
-        <Txt muted>Bu iki tarihte ortak ölçü yok.</Txt>
-      ) : (
-        <View style={{ gap: 8 }}>
-          {rows.map((r) => (
-            <Row key={r.label}>
-              <Txt style={{ flex: 1 }}>{r.label}</Txt>
-              <Txt muted size={13}>
-                {r.text}
-              </Txt>
-              <Txt bold style={{ width: 84, textAlign: 'right' }}>
-                {signed(r.to - r.from)} {r.unit === '%' ? 'puan' : r.unit}
-              </Txt>
-            </Row>
-          ))}
-          {ratios.map((r) => (
-            <Row key={r.label}>
-              <Txt style={{ flex: 1 }}>{r.label}</Txt>
-              <Txt muted size={13}>
-                {fmt(r.from, r.digits)} → {fmt(r.to, r.digits)}
-              </Txt>
-              <Txt bold style={{ width: 84, textAlign: 'right' }}>
-                {signed(r.to - r.from, r.digits)}
-              </Txt>
-            </Row>
-          ))}
-        </View>
-      )}
-      <Txt muted size={12}>
-        Bir tarihte girilmemiş ölçü için o tarihten önceki son değer kullanılır.
-      </Txt>
-    </Card>
   );
 }
