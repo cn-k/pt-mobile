@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
 import { MeasurementCharts } from '@/components/measurement-charts';
-import { MeasurementOverview } from '@/components/measurement-overview';
+import { MeasurementOverview, toneColor } from '@/components/measurement-overview';
 import { Button, Card, ErrorText, Field, Loading, Row, SectionTitle, Segmented, Txt, useColors } from '@/components/ui';
 import {
   errorMessage,
@@ -16,6 +16,7 @@ import {
   useMeasurements,
 } from '@/lib/api';
 import { ageOn, skinfoldBodyFat } from '@/lib/bodyfat';
+import { BMI_SCALE, WHTR_SCALE, bandOf, bodyFatScale, toSex, whrScale, type Band, type Sex } from '@/lib/body-metrics';
 import { formatBirthDate, parseBirthDate } from '@/lib/profile';
 import { useSubjectProfile } from '@/lib/use-subject-profile';
 import { parseNumber } from '@/lib/workout-format';
@@ -169,6 +170,8 @@ export function MeasurementsSection({ rel, initiallyAdding = false }: { rel: Rel
               latest={i === 0}
               // Boy her ölçümde girilmeyebilir: o tarihte bilinen son boy; yoksa yetişkinde sonradan girilen en yakın boy.
               height={heightFor(items, m, profile?.birthDate ? ageOn(profile.birthDate, m.measuredOn) >= 18 : false)}
+              sex={toSex(profile?.gender)}
+              adult={profile?.birthDate ? ageOn(profile.birthDate, m.measuredOn) >= 18 : false}
               showEval={showEval}
               canDelete={m.recordedByMe || rel.myRole === 'student'}
             />
@@ -191,13 +194,36 @@ function heightFor(items: Measurement[], m: Measurement, adult: boolean): Height
   return later?.heightCm != null ? { cm: later.heightCm, later: true } : null;
 }
 
-/** BMI ve bel/kalça oranı saklanmaz, girilen değerlerden hesaplanır. */
-function derivedLine(m: Measurement, kind: Kind, height: HeightUse | null): string {
+type DerivedItem = { label: string; value?: string; band?: Band; note?: string };
+
+/**
+ * Hesaplanan değerler saklanmaz, ölçümden çıkarılır. Referans aralığı olanların yanında aralığın rengi ve adı gösterilir
+ * (aralık cinsiyet ve yaşa bağlı; cinsiyet ya da yetişkinlik bilinmiyorsa yalnızca değer yazılır).
+ */
+function derivedItems(m: Measurement, kind: Kind, height: HeightUse | null, sex: Sex | null, adult: boolean): DerivedItem[] {
+  const items: DerivedItem[] = [];
   if (kind === 'general' && m.weightKg != null && height) {
-    return `BMI ${fmt(m.weightKg / (height.cm / 100) ** 2)}${height.later ? ' · boy sonradan girilen değerle' : ''}`;
+    const v = m.weightKg / (height.cm / 100) ** 2;
+    items.push({
+      label: 'BMI',
+      value: fmt(v),
+      band: adult ? bandOf(BMI_SCALE, v) : undefined,
+      note: height.later ? 'boy sonradan girilen değerle' : undefined,
+    });
   }
-  if (kind === 'circumference' && m.waistCm != null && m.hipCm != null) return `Bel/kalça ${fmt(m.waistCm / m.hipCm, 2)}`;
-  return '';
+  if (kind === 'circumference' && m.waistCm != null && m.hipCm != null) {
+    const v = m.waistCm / m.hipCm;
+    items.push({ label: 'Bel/kalça', value: fmt(v, 2), band: sex ? bandOf(whrScale(sex), v) : undefined });
+  }
+  if (kind === 'circumference' && m.waistCm != null && height) {
+    const v = m.waistCm / height.cm;
+    items.push({ label: 'Bel/boy', value: fmt(v, 2), band: bandOf(WHTR_SCALE, v), note: height.later ? 'boy sonradan girilen değerle' : undefined });
+  }
+  // Yağ oranının kendisi satırda yazılıdır; burada sadece aralığı gösterilir.
+  if ((kind === 'general' || kind === 'skinfold') && m.bodyFatPct != null && sex) {
+    items.push({ label: 'Yağ oranı', band: bandOf(bodyFatScale(sex), m.bodyFatPct) });
+  }
+  return items;
 }
 
 function summaryLine(m: Measurement, kind: Kind): string {
@@ -228,6 +254,8 @@ function MeasurementRow({
   older,
   latest,
   height,
+  sex,
+  adult,
   showEval,
   canDelete,
 }: {
@@ -237,13 +265,15 @@ function MeasurementRow({
   older: Measurement[];
   latest: boolean;
   height: HeightUse | null;
+  sex: Sex | null;
+  adult: boolean;
   showEval: boolean;
   canDelete: boolean;
 }) {
   const c = useColors();
   const del = useDeleteMeasurement();
   const mixed = KIND_OPTIONS.some((o) => o.key !== kind && hasKind(m, o.key));
-  const derived = showEval ? derivedLine(m, kind, height) : '';
+  const derived = showEval ? derivedItems(m, kind, height, sex, adult) : [];
   // Genel kısa olduğu için hep açık; diğerlerinde en son ölçüm açık gelir.
   const collapsible = kind !== 'general';
   const [open, setOpen] = useState(!collapsible || latest);
@@ -311,7 +341,19 @@ function MeasurementRow({
       ) : (
         <Txt>{summaryLine(m, kind)}</Txt>
       )}
-      {open && derived ? <Txt size={13}>{derived}</Txt> : null}
+      {open
+        ? derived.map((d) => (
+            <Row key={d.label} style={{ gap: 6 }}>
+              {d.band ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: toneColor(c, d.band.tone) }} /> : null}
+              <Txt size={13} style={{ flex: 1 }}>
+                {d.label}
+                {d.value ? ` ${d.value}` : ''}
+                {d.band ? ` · ${d.band.label}` : ''}
+                {d.note ? ` · ${d.note}` : ''}
+              </Txt>
+            </Row>
+          ))
+        : null}
       {open && m.note ? (
         <Txt muted size={13}>
           {m.note}

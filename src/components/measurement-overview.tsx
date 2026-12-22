@@ -26,6 +26,18 @@ type NumKey = 'weightKg' | 'bodyFatPct' | 'musclePct' | 'waistCm' | 'hipCm' | 'n
 type Point = { on: string; v: number; source?: Measurement['bodyFatSource'] };
 
 const SPARK_POINTS = 8;
+/** Zamanla değişen iki değeri birleştiren hesaplar için en fazla fark; boy bu kurala tabi değildir. */
+const WINDOW_DAYS = 14;
+/** Bu kadar günden eski değerler soluk gösterilir. */
+const STALE_DAYS = 42;
+
+function daysBetween(a: string, b: string): number {
+  return Math.abs(Date.parse(b) - Date.parse(a)) / 86_400_000;
+}
+
+function close(a: Point | undefined, b: Point | undefined): boolean {
+  return !!a && !!b && daysBetween(a.on, b.on) <= WINDOW_DAYS;
+}
 
 function fmt(n: number, digits = 1): string {
   return n.toLocaleString('tr-TR', { maximumFractionDigits: digits });
@@ -50,7 +62,7 @@ function delta(s: Point[], unit: string): string | null {
   return `${diff > 0 ? '↑' : '↓'} ${fmt(Math.abs(diff))} ${unit} · önceki ölçüme göre`;
 }
 
-function toneColor(c: Colors, tone: Tone): string {
+export function toneColor(c: Colors, tone: Tone): string {
   return { low: c.accent.blue, target: c.success, above: c.warning, high: c.accent.orange }[tone];
 }
 
@@ -118,6 +130,8 @@ function Spark({ values }: { values: number[] }) {
 type Tile = {
   key: string;
   label: string;
+  /** Değerin ölçüldüğü tarih (YYYY-MM-DD). */
+  on: string;
   value: string;
   chip?: string;
   delta?: string | null;
@@ -126,10 +140,11 @@ type Tile = {
   gauge?: { scale: Scale; value: number };
 };
 
-function TileCard({ t }: { t: Tile }) {
+function TileCard({ t, newestOn, today }: { t: Tile; newestOn: string; today: string }) {
   const c = useColors();
+  const stale = daysBetween(t.on, today) > STALE_DAYS;
   return (
-    <Card style={{ flex: 1, gap: 6, padding: 12 }}>
+    <Card style={{ flex: 1, gap: 6, padding: 12, opacity: stale ? 0.65 : 1 }}>
       <Row style={{ gap: 6 }}>
         <Txt muted size={12} style={{ flex: 1 }} numberOfLines={1}>
           {t.label}
@@ -145,6 +160,11 @@ function TileCard({ t }: { t: Tile }) {
       <Txt bold size={22} numberOfLines={1}>
         {t.value}
       </Txt>
+      {t.on !== newestOn ? (
+        <Txt muted size={12}>
+          {formatBirthDate(t.on)} tarihli
+        </Txt>
+      ) : null}
       {t.delta ? (
         <Txt muted size={12}>
           {t.delta}
@@ -179,15 +199,17 @@ export function MeasurementOverview({ items, rel }: { items: Measurement[]; rel:
   const fat = series(items, 'bodyFatPct');
   const muscle = series(items, 'musclePct');
   const waist = series(items, 'waistCm');
-  const hip = series(items, 'hipCm')[0]?.v;
-  const neck = series(items, 'neckCm')[0]?.v;
+  const hipP = series(items, 'hipCm')[0];
+  const neckP = series(items, 'neckCm')[0];
   const height = series(items, 'heightCm')[0]?.v;
+  const newestOn = items[0].measuredOn;
 
   const tiles: Tile[] = [];
 
   if (weight[0]) {
     tiles.push({
       key: 'weight',
+      on: weight[0].on,
       label: 'Kilo',
       value: `${fmt(weight[0].v)} kg`,
       delta: delta(weight, 'kg'),
@@ -196,11 +218,14 @@ export function MeasurementOverview({ items, rel }: { items: Measurement[]; rel:
   }
 
   // Yağ oranı: kayıtlı değer (deri kıvrımı ya da cihaz) önceliklidir; çevre tahmini sadece yedek ya da ek bilgi.
-  const estimate = sex && height && waist[0] && neck ? navyBodyFat(sex, height, waist[0].v, neck, hip) : null;
+  // Çevre tahmini için bel, boyun ve kalça aynı dönemde ölçülmüş olmalı.
+  const sameSession = close(waist[0], neckP) && (sex !== 'female' || close(waist[0], hipP));
+  const estimate = sex && height && waist[0] && neckP && sameSession ? navyBodyFat(sex, height, waist[0].v, neckP.v, hipP?.v) : null;
   const savedSource = fat[0]?.source;
   if (fat[0]) {
     tiles.push({
       key: 'fat',
+      on: fat[0].on,
       label: 'Yağ oranı',
       value: `%${fmt(fat[0].v)}`,
       chip: savedSource ? SOURCE_LABEL[savedSource] : undefined,
@@ -212,6 +237,7 @@ export function MeasurementOverview({ items, rel }: { items: Measurement[]; rel:
   } else if (showEval && estimate != null && sex) {
     tiles.push({
       key: 'fat',
+      on: waist[0].on,
       label: 'Yağ oranı',
       value: `%${fmt(estimate)}`,
       chip: 'Çevre tahmini',
@@ -223,6 +249,7 @@ export function MeasurementOverview({ items, rel }: { items: Measurement[]; rel:
   if (waist[0]) {
     tiles.push({
       key: 'waist',
+      on: waist[0].on,
       label: 'Bel',
       value: `${fmt(waist[0].v)} cm`,
       delta: delta(waist, 'cm'),
@@ -233,6 +260,7 @@ export function MeasurementOverview({ items, rel }: { items: Measurement[]; rel:
   if (muscle[0]) {
     tiles.push({
       key: 'muscle',
+      on: muscle[0].on,
       label: 'Kas oranı',
       value: `%${fmt(muscle[0].v)}`,
       delta: delta(muscle, '%'),
@@ -240,10 +268,12 @@ export function MeasurementOverview({ items, rel }: { items: Measurement[]; rel:
     });
   }
 
-  if (weight[0] && fat[0]) {
+  // Kilo ve yağ oranı farklı dönemlerden olursa kütleler yanlış çıkar; yalnızca aynı dönemdeyse hesaplanır.
+  if (weight[0] && fat[0] && close(weight[0], fat[0])) {
     const mass = bodyMasses(weight[0].v, fat[0].v);
     tiles.push({
       key: 'mass',
+      on: weight[0].on,
       label: 'Yağsız kütle',
       value: `${fmt(mass.lean)} kg`,
       note: `Yağ kütlesi ${fmt(mass.fat)} kg`,
@@ -253,21 +283,22 @@ export function MeasurementOverview({ items, rel }: { items: Measurement[]; rel:
   if (showEval) {
     if (waist[0] && height) {
       const v = waistHeight(waist[0].v, height);
-      tiles.push({ key: 'whtr', label: 'Bel / boy', value: fmt(v, 2), gauge: { scale: WHTR_SCALE, value: v } });
+      tiles.push({ key: 'whtr', on: waist[0].on, label: 'Bel / boy', value: fmt(v, 2), gauge: { scale: WHTR_SCALE, value: v } });
     }
     if (weight[0] && height) {
       const v = bmi(weight[0].v, height);
       tiles.push({
         key: 'bmi',
+        on: weight[0].on,
         label: 'BMI',
         value: fmt(v),
         gauge: adult ? { scale: BMI_SCALE, value: v } : undefined,
         note: adult ? undefined : 'Aralık, doğum tarihi girilince ve 18 yaşından sonra gösterilir.',
       });
     }
-    if (waist[0] && hip) {
-      const v = waistHip(waist[0].v, hip);
-      tiles.push({ key: 'whr', label: 'Bel / kalça', value: fmt(v, 2), gauge: sex ? { scale: whrScale(sex), value: v } : undefined });
+    if (waist[0] && hipP && close(waist[0], hipP)) {
+      const v = waistHip(waist[0].v, hipP.v);
+      tiles.push({ key: 'whr', on: waist[0].on, label: 'Bel / kalça', value: fmt(v, 2), gauge: sex ? { scale: whrScale(sex), value: v } : undefined });
     }
   }
 
@@ -277,11 +308,11 @@ export function MeasurementOverview({ items, rel }: { items: Measurement[]; rel:
 
   return (
     <>
-      <SectionTitle>Özet · {formatBirthDate(items[0].measuredOn)}</SectionTitle>
+      <SectionTitle>Son değerler</SectionTitle>
       {rows.map((row) => (
         <Row key={row[0].key} style={{ alignItems: 'stretch', gap: 12 }}>
           {row.map((t) => (
-            <TileCard key={t.key} t={t} />
+            <TileCard key={t.key} t={t} newestOn={newestOn} today={today} />
           ))}
           {row.length === 1 ? <View style={{ flex: 1 }} /> : null}
         </Row>
@@ -291,6 +322,10 @@ export function MeasurementOverview({ items, rel }: { items: Measurement[]; rel:
           Cinsiyet profilde girilince yağ oranı ve bel/kalça aralıkları da gösterilir.
         </Txt>
       ) : null}
+      <Txt muted size={12}>
+        Her kart, o ölçünün en son girilen değeridir; en yeni kayıttan değilse tarihi yazılır. Kilo ve yağ gibi birleştirilen değerler yalnızca
+        14 gün içinde ölçülmüşse hesaplanır.
+      </Txt>
       {showEval ? (
         <Txt muted size={12}>
           Aralıklar genel referanstır (DSÖ, ACE); tanı yerine geçmez. Kaslı kişilerde BMI yanıltıcı olabilir.
