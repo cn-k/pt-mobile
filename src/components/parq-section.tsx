@@ -101,9 +101,26 @@ export function ParqSection({ rel }: { rel: Relationship }) {
   );
 }
 
-/** Hocaya, görmediği bir sağlık formu olduğunu öğrenci sayfasında ve ders detayında hatırlatır. */
+/** Hocaya, öğrencinin formu hiç doldurmadığını ya da görmediği bir form olduğunu öğrenci sayfasında ve ders detayında hatırlatır. */
 export function ParqAlert({ rel }: { rel: Relationship | undefined }) {
   const c = useColors();
+  if (rel?.parqMissing) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push({ pathname: '/relationship/[id]/parq', params: { id: rel.id } })}
+        style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+        <Card style={{ borderLeftWidth: 4, borderLeftColor: c.warning }}>
+          <Txt bold color={c.warning}>
+            Sağlık formu doldurulmamış ›
+          </Txt>
+          <Txt muted size={13}>
+            {rel.student.displayName} sağlık formunu (PAR-Q+) henüz doldurmadı. Derse başlamadan önce doldurmasını iste.
+          </Txt>
+        </Card>
+      </Pressable>
+    );
+  }
   if (!rel?.parqReviewNeeded) return null;
   return (
     <Pressable

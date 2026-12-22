@@ -100,6 +100,8 @@ export type Relationship = {
   canAddMeasurement?: boolean;
   /** Hocaya: öğrencinin henüz görmediği bir sağlık formu var. */
   parqReviewNeeded?: boolean;
+  /** Hocaya: öğrenci sağlık formunu henüz hiç doldurmamış; eski sunucuda yoktur. */
+  parqMissing?: boolean;
   setPermission?: SetPermission;
   /** Hocaya: öğrencinin set girdiği, henüz bakılmamış dersler; en yenisi ilk. */
   unseenWorkoutSessionIds?: string[];
