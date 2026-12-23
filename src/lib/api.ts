@@ -106,6 +106,8 @@ export type Relationship = {
   parqReviewNeeded?: boolean;
   /** Hocaya: öğrenci sağlık formunu henüz hiç doldurmamış; eski sunucuda yoktur. */
   parqMissing?: boolean;
+  /** Hocaya: öğrenci sağlık verileri için açık rıza verdi mi; eski sunucuda yoktur. */
+  studentHealthConsent?: boolean | null;
   setPermission?: SetPermission;
   /** Hocaya: öğrencinin set girdiği, henüz bakılmamış dersler; en yenisi ilk. */
   unseenWorkoutSessionIds?: string[];

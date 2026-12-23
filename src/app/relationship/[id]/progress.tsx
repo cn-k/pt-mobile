@@ -73,7 +73,7 @@ export default function ProgressScreen() {
       {history.isLoading ? <Loading /> : null}
       <ErrorText error={history.error} />
       {h && h.workouts.length === 0 ? (
-        <Txt muted>Henüz setleri girilmiş bir ders yok. Derslerde set girildikçe gelişim burada görünür.</Txt>
+        <Txt muted>Henüz gösterilecek antrenman yok. Set girilen dersler, ders bitince burada görünür.</Txt>
       ) : null}
       {h && h.workouts.length > 0 ? <Chart h={h} selection={selection} change={change} /> : null}
     </Screen>

@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { HealthConsentNotice, useHealthConsentMissing } from '@/components/relationship-parts';
 import { Button, Card, CheckRow, Chip, ErrorText, Field, ListGroup, ListRow, Loading, Row, SectionTitle, Txt, useColors } from '@/components/ui';
 import { errorMessage, type Parq, type Relationship, useMe, useParq, useReviewParq, useSubmitParq } from '@/lib/api';
 import { formatDate } from '@/lib/credits';
@@ -19,6 +20,7 @@ export function ParqSection({ rel }: { rel: Relationship }) {
   const visible = isStudent || rel.status === 'active';
   const parq = useParq(rel.id, visible);
   const [filling, setFilling] = useState(false);
+  const consentMissing = useHealthConsentMissing(rel);
 
   if (!visible) {
     return (
@@ -31,6 +33,8 @@ export function ParqSection({ rel }: { rel: Relationship }) {
   if (!parq.data) return <ErrorText error={parq.error} />;
   const latest = parq.data.latest;
 
+  // Uzun form doldurulup sonunda reddedilmesin.
+  if (consentMissing && (filling || !latest)) return <HealthConsentNotice rel={rel} />;
   if (isStudent && (filling || !latest)) return <ParqForm relationshipId={rel.id} onDone={() => setFilling(false)} />;
   if (!latest) {
     return (

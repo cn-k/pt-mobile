@@ -152,7 +152,7 @@ export default function WorkoutScreen() {
             <Txt bold size={24}>
               {w.name}
             </Txt>
-            {w.autoAssigned ? (
+            {w.autoAssigned && w.canEditExercises ? (
               <Txt muted size={13}>
                 Programdan otomatik eklendi. İstersen değiştirebilir ya da kaldırabilirsin.
               </Txt>

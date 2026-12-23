@@ -3,6 +3,7 @@ import { Alert, Pressable, View } from 'react-native';
 
 import { MeasurementCharts } from '@/components/measurement-charts';
 import { MeasurementOverview, toneColor } from '@/components/measurement-overview';
+import { HealthConsentNotice, useHealthConsentMissing } from '@/components/relationship-parts';
 import { Button, Card, ErrorText, Field, Loading, Row, SectionTitle, Segmented, Txt, useColors } from '@/components/ui';
 import {
   errorMessage,
@@ -123,6 +124,7 @@ export function MeasurementsSection({ rel, initiallyAdding = false }: { rel: Rel
   // BMI, bel/kalça gibi hesaplanan değerler "değerlendirme" sayılır: hocaya hep, öğrenciye hoca izin verirse görünür.
   const showEval = rel.myRole === 'trainer' || rel.measurementEvalShared === true;
   const profile = useSubjectProfile(rel);
+  const consentMissing = useHealthConsentMissing(rel);
 
   if (!visible) {
     return (
@@ -141,7 +143,9 @@ export function MeasurementsSection({ rel, initiallyAdding = false }: { rel: Rel
       {items.length > 0 ? <MeasurementOverview items={items} rel={rel} /> : null}
       {items.length > 1 ? <MeasurementCharts items={items} rel={rel} showEval={showEval} /> : null}
       <Segmented<Kind> options={KIND_OPTIONS} value={kind} onChange={setKind} />
-      {!canAdd ? null : adding ? (
+      {consentMissing ? (
+        <HealthConsentNotice rel={rel} />
+      ) : !canAdd ? null : adding ? (
         <NewMeasurementCard
           rel={rel}
           kind={kind}

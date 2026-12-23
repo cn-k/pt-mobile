@@ -17,6 +17,7 @@ import {
   usePackagePayment,
   useCreatePackage,
   useEndRelationship,
+  useMe,
   usePrograms,
   useRelationshipHistory,
   useRelationshipMetrics,
@@ -39,6 +40,28 @@ export function usePageRelationship(id: string) {
 /** Hoca, bağlantı bitince öğrencinin antrenman ve ölçüm verisini göremez; öğrenci her zaman görür. */
 export function canSeeBodyData(rel: Relationship): boolean {
   return rel.myRole === 'student' || rel.status === 'active';
+}
+
+/** Öğrencinin sağlık verisi rızası yok: ölçüm ve sağlık formu kaydedilemez. Bilinmiyorsa (eski sunucu) false. */
+export function useHealthConsentMissing(rel: Relationship): boolean {
+  const me = useMe();
+  return rel.myRole === 'student' ? me.data?.healthDataConsent === false : rel.studentHealthConsent === false;
+}
+
+/** Form doldurulmadan önce rızanın eksik olduğunu söyler; öğrenciyi Profil'e götürür. */
+export function HealthConsentNotice({ rel }: { rel: Relationship }) {
+  const isStudent = rel.myRole === 'student';
+  return (
+    <Card>
+      <Txt bold>Sağlık verisi rızası gerekli</Txt>
+      <Txt muted size={13}>
+        {isStudent
+          ? "Sağlık formun ve ölçümlerin ancak açık rıza verirsen kaydedilebilir. Profil'den onay verebilirsin."
+          : "Öğrencin sağlık verileri için açık rıza vermedi; ölçüm ve sağlık formu kaydedilemez. Profil'inden onay vermesini iste."}
+      </Txt>
+      {isStudent ? <Button title="Profil'e git" onPress={() => router.dismissTo('/profile')} /> : null}
+    </Card>
+  );
 }
 
 /** Derse gelme ve ders sayıları; mevcut derslerden hesaplanır. */
