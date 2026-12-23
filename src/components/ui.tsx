@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -77,11 +78,15 @@ export function Screen({
 }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  return (
+  const topInset = withTopInset ? insets.top : 0;
+  // Android'de durum çubuğu boşluğu kaydırılan içeriğin dışında kalmalı, yoksa içerik saat ve pilin altından geçer.
+  // iOS'ta boşluk içerikte durur ve ScrollView sarmalanmaz.
+  const fixedTop = Platform.OS === 'android' && withTopInset;
+  const scroll = (
     <ScrollView
       style={{ flex: 1, backgroundColor: c.bg }}
       contentContainerStyle={{
-        paddingTop: (withTopInset ? insets.top : 0) + 16,
+        paddingTop: (fixedTop ? 0 : topInset) + 16,
         paddingBottom: insets.bottom + 100,
         paddingHorizontal: 16,
         gap: 12,
@@ -101,6 +106,7 @@ export function Screen({
       {children}
     </ScrollView>
   );
+  return fixedTop ? <View style={{ flex: 1, paddingTop: topInset, backgroundColor: c.bg }}>{scroll}</View> : scroll;
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
