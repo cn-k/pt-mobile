@@ -14,6 +14,7 @@ import {
   useSetExerciseTags,
   useTags,
 } from '@/lib/api';
+import { foldForSearch } from '@/lib/search';
 import { MEASURE_LABELS } from '@/lib/workout-format';
 
 import { TagChips } from './tag-chips';
@@ -46,14 +47,14 @@ export function ExercisePicker({
   const allTags = useMemo(() => tags.data ?? [], [tags.data]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase('tr');
-    const names = new Map(allTags.map((t) => [t.id, t.name.toLocaleLowerCase('tr')]));
+    const q = foldForSearch(query.trim());
+    const names = new Map(allTags.map((t) => [t.id, foldForSearch(t.name)]));
     // Silinmiş bir etiket süzgeçte kalırsa listeyi boşaltmasın.
     const wanted = filter.filter((id) => names.has(id));
     return (exercises.data ?? []).filter(
       (e) =>
         wanted.every((id) => e.tagIds?.includes(id)) &&
-        (!q || e.name.toLocaleLowerCase('tr').includes(q) || (e.tagIds ?? []).some((id) => names.get(id)?.includes(q))),
+        (!q || foldForSearch(e.name).includes(q) || (e.tagIds ?? []).some((id) => names.get(id)?.includes(q))),
     );
   }, [exercises.data, allTags, query, filter]);
 
