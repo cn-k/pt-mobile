@@ -1,0 +1,19 @@
+appId: host.exp.exponent
+---
+# After seed:invite: a signed-out person opens the invite link, signs in and accepts.
+- runFlow: ../parts/open.yaml
+- openLink: "${APP_URL}/--/invite/${CODE}"
+- extendedWaitUntil:
+    visible: "Devam et"
+    timeout: 60000
+- tapOn: "Devam et"
+- runFlow:
+    file: sign-in-invited.yaml
+    env: { EMAIL: "${STUDENT}" }
+- assertVisible: "Daveti kabul et"
+- tapOn: "Daveti kabul et"
+- assertVisible: "Özetim'e git"
+- tapOn: "Özetim'e git"
+- assertVisible: ".*Test Hoca.*"
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml

@@ -1,0 +1,46 @@
+appId: host.exp.exponent
+---
+# Store screenshots. Data: seed:shots + sql/shots-today.sql. Env: TRAINER.
+- runFlow:
+    file: parts/sign-in.yaml
+    env: { EMAIL: "${TRAINER}" }
+- tapOn: "Takvim"
+- waitForAnimationToEnd
+- takeScreenshot: shots/01-takvim
+- tapOn:
+    text: ".*Ece Kaya.*"
+    index: 0
+- waitForAnimationToEnd
+- takeScreenshot: shots/02-ders
+- scrollUntilVisible:
+    element: "Antrenmanı görüntüle"
+- tapOn: "Antrenmanı görüntüle"
+- scrollUntilVisible:
+    element: "Hedefle doldur"
+- tapOn: "Hedefle doldur"
+- tapOn: { text: "kg", index: 1 }
+- inputText: "40"
+- tapOn: { text: "kg", index: 2 }
+- inputText: "40"
+- tapOn: { text: "kg", index: 3 }
+- inputText: "40"
+- pressKey: Enter
+- waitForAnimationToEnd
+- takeScreenshot: shots/03-antrenman
+- tapOn: "Kaydet \\(.* set\\)"
+- waitForAnimationToEnd
+- back
+- back
+- tapOn: "Öğrenciler"
+- waitForAnimationToEnd
+- takeScreenshot: shots/04-ogrenciler
+- scrollUntilVisible:
+    element: ".*Ece Kaya.*"
+- tapOn: ".*Ece Kaya.*"
+- waitForAnimationToEnd
+- takeScreenshot: shots/05-ogrenci
+- scrollUntilVisible:
+    element: "Ölçümler"
+- tapOn: "Ölçümler"
+- waitForAnimationToEnd
+- takeScreenshot: shots/06-olcumler

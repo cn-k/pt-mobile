@@ -1,0 +1,21 @@
+appId: host.exp.exponent
+---
+# Second half, after restart-server: the job runs one minute after the server starts.
+- tapOn: "Takvim"
+- tapOn: ".*, 1 ders"
+# The lesson card shows the day name once the job has added it (about a minute after the restart).
+- extendedWaitUntil:
+    visible: ".*Gün 1.*"
+    timeout: 180000
+- tapOn:
+    text: ".*Test Ogrenci.*"
+    index: 0
+- scrollUntilVisible:
+    element: "Antrenmanı görüntüle"
+- tapOn: "Antrenmanı görüntüle"
+# The note is on the workout screen, not on the lesson detail.
+- assertVisible: "Programdan otomatik eklendi.*"
+- back
+- back
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml

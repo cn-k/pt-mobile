@@ -1,0 +1,12 @@
+appId: host.exp.exponent
+---
+# Like parts/sign-in.yaml, but the invite screen follows instead of the calendar. Dev auth mode: an existing account signs in with the e-mail only. Env: EMAIL.
+- tapOn: "Zaten hesabın var mı\\? Giriş yap"
+- tapOn:
+    below: "E-posta"
+    index: 0
+- inputText: ${EMAIL}
+- pressKey: Enter
+- tapOn:
+    text: "Giriş yap"
+    below: "E-posta"

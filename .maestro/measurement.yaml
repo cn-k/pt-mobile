@@ -1,0 +1,74 @@
+appId: host.exp.exponent
+---
+# Health consent, a measurement added by the trainer, a permission, and what the student sees.
+- runFlow: parts/pair.yaml
+
+# Without consent the student is told before filling in the form.
+- runFlow:
+    file: parts/sign-in.yaml
+    env: { EMAIL: "${output.student}" }
+- tapOn: "Özetim"
+- scrollUntilVisible:
+    element: "Sağlık formu \\(PAR-Q\\+\\)"
+- tapOn: "Sağlık formu \\(PAR-Q\\+\\)"
+- assertVisible: "Sağlık verisi rızası gerekli"
+- assertNotVisible: ".*kalbinizde.*"
+- back
+
+# Student gives the health data consent.
+- runFlow: parts/health-consent.yaml
+- runFlow: parts/sign-out.yaml
+
+# Trainer adds a weight and lets the student see the evaluation.
+- runFlow:
+    file: parts/sign-in.yaml
+    env: { EMAIL: "${output.trainer}" }
+- tapOn: "Öğrenciler"
+- tapOn: ".*Test Ogrenci.*"
+- tapOn: "Ölçüm ekle"
+- scrollUntilVisible:
+    element: "Kilo \\(kg\\)"
+# Two columns: the Kilo box is under its label, above the next label and left of "Boy".
+- tapOn:
+    below: "Kilo \\(kg\\)"
+    above: "Yağ oranı \\(%\\)"
+    leftOf: "Boy \\(cm\\)"
+- inputText: "70"
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Kaydet"
+    speed: 80
+    timeout: 60000
+- tapOn: "Kaydet"
+- assertVisible: ".*70.*kg.*"
+- back
+- scrollUntilVisible:
+    element: "İzinler"
+    speed: 80
+    timeout: 60000
+- tapOn: "İzinler"
+- scrollUntilVisible:
+    element: "Ölçüm değerlendirmesini öğrenci görebilsin"
+- tapOn:
+    rightOf: "Öğrenci kilo, yağ oranı.*"
+    below: "Öğrenci dolu saatlerini.*"
+- assertVisible: "Öğrenci BMI.*"
+- back
+- back
+- tapOn: "Profil"
+- runFlow: parts/sign-out.yaml
+
+# Student sees the measurement.
+- runFlow:
+    file: parts/sign-in.yaml
+    env: { EMAIL: "${output.student}" }
+- tapOn: "Özetim"
+- assertVisible: ".*70.*kg.*"
+- scrollUntilVisible:
+    element: "Ölçümler"
+- tapOn: "Ölçümler"
+- assertVisible: ".*70.*"
+- assertNotVisible: "Ölçüm ekle"
+- back
+- tapOn: "Profil"
+- runFlow: parts/sign-out.yaml

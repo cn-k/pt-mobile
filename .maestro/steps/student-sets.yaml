@@ -1,0 +1,59 @@
+appId: host.exp.exponent
+---
+# After seed:lesson and lesson-in-progress.sql: the student logs the sets (allowed by default),
+# then the trainer turns the permission off.
+- runFlow: ../parts/open.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${STUDENT}" }
+- runFlow: open-todays-workout.yaml
+- scrollUntilVisible:
+    element: "Hedefle doldur"
+- tapOn: "Hedefle doldur"
+# Index 0 is the "Kg" column header. A filled box still matches its "kg" hint, so count up.
+- tapOn: { text: "kg", index: 1 }
+- inputText: "60"
+- tapOn: { text: "kg", index: 2 }
+- inputText: "60"
+- tapOn: { text: "kg", index: 3 }
+- inputText: "60"
+- pressKey: Enter
+- tapOn: "Kaydet \\(3 set\\)"
+- assertVisible: "Sil"
+- back
+- assertVisible: ".*3/3 set girildi.*"
+- back
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml
+
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${TRAINER}" }
+- tapOn: "Öğrenciler"
+- tapOn: ".*Test Ogrenci.*"
+# Sets of a running lesson are not in the progress yet; the screen says why.
+- scrollUntilVisible:
+    element: "Antrenman gelişimi"
+- tapOn: "Antrenman gelişimi"
+- assertVisible: "Henüz gösterilecek antrenman yok.*ders bitince.*"
+- back
+- scrollUntilVisible:
+    element: "İzinler"
+- tapOn: "İzinler"
+- tapOn: "Hayır"
+- assertVisible: "Öğrenci setleri yalnızca görür.*"
+- back
+- back
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml
+
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${STUDENT}" }
+- runFlow: open-todays-workout.yaml
+- assertVisible: "Bu derste setleri hocan giriyor.*"
+- assertNotVisible: "Hedefle doldur"
+- back
+- back
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml

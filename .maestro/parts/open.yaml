@@ -1,0 +1,18 @@
+appId: host.exp.exponent
+---
+- openLink: ${APP_URL}
+- extendedWaitUntil:
+    visible: "Takvim|Giriş yap|Devam et"
+    timeout: 240000
+- waitForAnimationToEnd
+# A session left from an earlier run meets an empty database and stops at the privacy gate.
+- runFlow:
+    when:
+      visible: "Devam et"
+    commands:
+      - tapOn: "Çıkış yap"
+      - assertVisible: "Giriş yap"
+- runFlow:
+    when:
+      visible: "Takvim"
+    file: sign-out.yaml

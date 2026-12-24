@@ -1,0 +1,20 @@
+appId: host.exp.exponent
+---
+# Signed in as the trainer: asks for a lesson tomorrow at 10:00, then signs out.
+- tapOn: "Takvim"
+- tapOn: "Ders iste"
+# Day chips read "Çar 23" (lib/dates.ts formatDayShort).
+- evalScript: ${var t = new Date(); t.setDate(t.getDate() + 1); output.tomorrow = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'][t.getDay()] + ' ' + t.getDate()}
+- tapOn: ${output.tomorrow}
+- scrollUntilVisible:
+    element: "10:00"
+- tapOn: "10:00"
+- scrollUntilVisible:
+    element: "İstek gönder"
+    speed: 80
+    timeout: 60000
+- tapOn: "İstek gönder"
+- assertVisible: "İstek gönderildi"
+- tapOn: "OK"
+- tapOn: "Profil"
+- runFlow: sign-out.yaml

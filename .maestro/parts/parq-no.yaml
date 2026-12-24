@@ -1,0 +1,15 @@
+appId: host.exp.exponent
+---
+# Answers "Hayır" to one PAR-Q question. Env: QUESTION (regex).
+- scrollUntilVisible:
+    element:
+      text: "Hayır"
+      below: ${QUESTION}
+    speed: 60
+    timeout: 60000
+    # Keeps the chip off the navigation bar, where a tap is lost.
+    centerElement: true
+- tapOn:
+    text: "Hayır"
+    below: ${QUESTION}
+    index: 0

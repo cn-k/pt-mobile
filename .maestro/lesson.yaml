@@ -1,0 +1,15 @@
+appId: host.exp.exponent
+---
+# Invite code, then a lesson the trainer requests and the student accepts.
+- runFlow: parts/pair.yaml
+
+# Trainer sees the student and asks for a lesson tomorrow at 10:00.
+- runFlow:
+    file: parts/sign-in.yaml
+    env: { EMAIL: "${output.trainer}" }
+- tapOn: "Öğrenciler"
+- assertVisible: ".*Test Ogrenci.*"
+- runFlow: parts/request-lesson.yaml
+
+# Student accepts it.
+- runFlow: parts/accept-lesson.yaml

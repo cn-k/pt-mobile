@@ -1,0 +1,32 @@
+appId: host.exp.exponent
+---
+# After program.yaml and lesson-in-progress.sql: the trainer logs three sets while the lesson runs.
+- back
+- back
+- tapOn: "Öğrenciler"
+- tapOn: "Takvim"
+- tapOn: "Bugün.*"
+- tapOn:
+    text: ".*Test Ogrenci.*"
+    index: 0
+- scrollUntilVisible:
+    element: "Antrenmanı görüntüle"
+- tapOn: "Antrenmanı görüntüle"
+- scrollUntilVisible:
+    element: "Hedefle doldur"
+- tapOn: "Hedefle doldur"
+# Index 0 is the "Kg" column header. A filled box still matches its "kg" hint, so count up.
+- tapOn: { text: "kg", index: 1 }
+- inputText: "60"
+- tapOn: { text: "kg", index: 2 }
+- inputText: "60"
+- tapOn: { text: "kg", index: 3 }
+- inputText: "60"
+- pressKey: Enter
+- tapOn: "Kaydet \\(3 set\\)"
+- assertVisible: "Sil"
+- back
+- assertVisible: ".*3/3 set girildi.*"
+- back
+- tapOn: "Profil"
+- tapOn: "Takvim"

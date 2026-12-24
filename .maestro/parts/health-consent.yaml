@@ -1,0 +1,10 @@
+appId: host.exp.exponent
+---
+# Signed in: turns on the health data consent in Profile.
+- tapOn: "Profil"
+- scrollUntilVisible:
+    element: "Kapalıyken ölçüm ve sağlık formu.*"
+- tapOn:
+    rightOf: "Kapalıyken ölçüm ve sağlık formu.*"
+    below: ".*davet gönderebilir.*"
+- assertVisible: "Ölçümlerin ve sağlık formun kaydedilebilir.*"

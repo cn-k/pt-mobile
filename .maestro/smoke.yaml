@@ -1,0 +1,34 @@
+appId: host.exp.exponent
+---
+- evalScript: ${output.run = Date.now()}
+- runFlow: parts/open.yaml
+
+# Trainer: sign up and walk the tabs.
+- runFlow:
+    file: parts/sign-up.yaml
+    env:
+      NAME: "Test Hoca"
+      EMAIL: "hoca-${output.run}@test.local"
+      ROLE: "Evet, hocayım"
+- assertVisible: "Takvim"
+- tapOn: "Programlar"
+- assertVisible: "Program oluştur"
+- tapOn: "Öğrenciler"
+- assertVisible: "Öğrenciler"
+- tapOn: "Profil"
+- assertVisible: "Bilgileri düzenle"
+- runFlow: parts/sign-out.yaml
+
+# Student: sign up, trainer-only tabs must be hidden.
+- runFlow:
+    file: parts/sign-up.yaml
+    env:
+      NAME: "Test Ogrenci" # Maestro cannot type non-ASCII text on Android
+      EMAIL: "ogrenci-${output.run}@test.local"
+      ROLE: "Hayır, ders alıyorum"
+- assertVisible: "Takvim"
+- assertNotVisible: "Programlar"
+- assertNotVisible: "Öğrenciler"
+- tapOn: "Özetim"
+- tapOn: "Profil"
+- runFlow: parts/sign-out.yaml

@@ -1,0 +1,14 @@
+appId: host.exp.exponent
+---
+# After seed:invite: a wrong invite code, then the server goes away.
+- runFlow: ../parts/open.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${STUDENT}" }
+- tapOn: "Özetim"
+- tapOn: "ABC123"
+- inputText: "ZZZZZZ"
+- pressKey: Enter
+- tapOn: "Kodu kullan"
+- assertVisible: ".*([Gg]eçersiz|bulunamadı|[Kk]ullanılmış|[Ss]üresi).*"
+- tapOn: { text: "OK|Tamam", optional: true }

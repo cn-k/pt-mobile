@@ -1,0 +1,24 @@
+appId: host.exp.exponent
+---
+# "Add the next workout automatically", first half: a confirmed lesson tomorrow and the setting on.
+- runFlow: ../parts/pair.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${output.trainer}" }
+- runFlow: ../parts/assign-program.yaml
+- back
+- runFlow: ../parts/request-lesson.yaml
+- runFlow: ../parts/accept-lesson.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${output.trainer}" }
+- tapOn: "Profil"
+# Scroll to the subtitle, not the title, so the whole row (and its switch) is on screen.
+- scrollUntilVisible:
+    element: "Antrenmanı derse kendin eklersin.*"
+# "below" also keeps Expo Go's floating Tools button from matching.
+- tapOn:
+    rightOf: "Antrenmanı derse kendin eklersin.*"
+    below: "Sıradaki antrenmanı otomatik ekle"
+# The subtitle changes once the setting is on.
+- assertVisible: "Programı atanmış öğrencilerin derslerine sıradaki gün dersten yaklaşık.*"

@@ -1,0 +1,30 @@
+appId: host.exp.exponent
+---
+# Dev auth mode: no password. Env: EMAIL, NAME, ROLE (chip label).
+- tapOn: "Hesabın yok mu? Kayıt ol"
+# The label does not focus the input; tap the element right below it.
+- tapOn:
+    below: "Ad soyad"
+    index: 0
+- inputText: ${NAME}
+# The label does not focus the input; tap the element right below it.
+- tapOn:
+    below: "E-posta"
+    index: 0
+- inputText: ${EMAIL}
+# Enter closes the keyboard without a Back press, so nothing stays hidden under it.
+- pressKey: Enter
+# No hideKeyboard: on Android it is a Back press and can leave the app.
+- scrollUntilVisible:
+    element: ${ROLE}
+- tapOn: ${ROLE}
+- scrollUntilVisible:
+    element: ".*okudum, kabul ediyorum.*"
+# The first line of this text is a link; tap the second line.
+- tapOn:
+    text: ".*okudum, kabul ediyorum.*"
+    point: "40%,80%"
+# The screen title has the same text and may be scrolled away, so anchor on the checkbox text.
+- tapOn:
+    text: "Hesap oluştur"
+    below: ".*okudum, kabul ediyorum.*"

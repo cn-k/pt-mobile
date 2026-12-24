@@ -1,0 +1,20 @@
+appId: host.exp.exponent
+---
+# After seed:request: the trainer rejects; the student no longer sees a lesson.
+- runFlow: ../parts/open.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${TRAINER}" }
+- assertVisible: "Onayınızı bekleyen istekler"
+- tapOn: "Reddet"
+- tapOn: { text: "Reddet", optional: true }
+- assertNotVisible: "Onayınızı bekleyen istekler"
+- assertNotVisible: ".*, 1 ders"
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${STUDENT}" }
+- assertNotVisible: ".*, 1 ders"
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml

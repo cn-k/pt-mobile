@@ -1,0 +1,25 @@
+appId: host.exp.exponent
+---
+# After seed:pair. The student asks for a lesson and the trainer accepts it.
+- runFlow: ../parts/open.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${STUDENT}" }
+# Same steps as for a trainer: the only partner is preselected.
+- runFlow: ../parts/request-lesson.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${TRAINER}" }
+- assertVisible: "Onayınızı bekleyen istekler"
+- tapOn: "Kabul et"
+- assertNotVisible: "Onayınızı bekleyen istekler"
+- assertVisible: ".*, 1 ders"
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${STUDENT}" }
+- tapOn: ".*, 1 ders"
+- assertVisible: ".*Test Hoca.*"
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml

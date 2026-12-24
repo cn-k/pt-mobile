@@ -1,0 +1,51 @@
+appId: host.exp.exponent
+---
+# After seed:pair: a weekly lesson for four weeks, accepted once as a whole series.
+- runFlow: ../parts/open.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${TRAINER}" }
+- tapOn: "Ders iste"
+- evalScript: ${var t = new Date(); t.setDate(t.getDate() + 1); output.tomorrow = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'][t.getDay()] + ' ' + t.getDate()}
+- tapOn: ${output.tomorrow}
+- scrollUntilVisible:
+    element: "10:00"
+    speed: 60
+    timeout: 60000
+- tapOn: "10:00"
+- scrollUntilVisible:
+    element: "Her hafta tekrarla"
+    speed: 60
+    timeout: 60000
+# "below" keeps Expo Go's floating Tools button, higher up, from matching.
+- tapOn:
+    rightOf: "Her hafta tekrarla"
+    below: "Diğer"
+# The options open below the fold, behind the navigation bar.
+- scroll
+- scrollUntilVisible:
+    element: "4 hafta"
+    speed: 60
+    timeout: 60000
+- tapOn: "4 hafta"
+- scrollUntilVisible:
+    element: "İstek gönder"
+    speed: 60
+    timeout: 60000
+- scroll
+- tapOn: "İstek gönder"
+- assertVisible: "İstek gönderildi"
+- tapOn: "OK"
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${STUDENT}" }
+- assertVisible: "Onayınızı bekleyen istekler"
+- tapOn: ".*Kabul et.*"
+- assertNotVisible: "Onayınızı bekleyen istekler"
+- assertVisible: ".*, 1 ders"
+- tapOn: "Sonraki.*"
+- assertVisible: ".*, 1 ders"
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml

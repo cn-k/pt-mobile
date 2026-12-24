@@ -1,0 +1,31 @@
+appId: host.exp.exponent
+---
+# Signed in as the trainer: creates a one-exercise program and assigns it to the student.
+# Ends on the student page.
+# Create a program with one exercise.
+- tapOn: "Programlar"
+- tapOn: "Program oluştur"
+- tapOn: "Program adı"
+- inputText: "Test Program"
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Egzersiz ekle"
+- tapOn: "Egzersiz ekle"
+- tapOn: "Ara .*"
+# Not "incline": Turkish lower-casing turns "Incline" into "ıncline", so that search finds nothing.
+- inputText: "bench"
+- pressKey: Enter
+- tapOn: "Incline Bench Press"
+- assertVisible: "1 gün · 1 egzersiz"
+- tapOn: "Kaydet"
+- assertVisible: "Yeni"
+- assertVisible: "Test Program"
+# A tap during the closing transition of the editor is lost.
+- waitForAnimationToEnd
+
+# Assign it and add a package.
+- tapOn: "Öğrenciler"
+- tapOn: ".*Test Ogrenci.*"
+- tapOn: "Program ata"
+- tapOn: "Test Program"
+- assertNotVisible: "Program atanmadı"

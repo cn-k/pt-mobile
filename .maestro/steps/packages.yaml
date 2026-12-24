@@ -1,0 +1,38 @@
+appId: host.exp.exponent
+---
+# After seed:lesson: remove and give back a credit, mark as paid, close the package.
+- runFlow: ../parts/open.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${TRAINER}" }
+- tapOn: "Öğrenciler"
+- tapOn: ".*Test Ogrenci.*"
+- scrollUntilVisible:
+    element: "Paketler"
+    speed: 60
+    timeout: 60000
+- tapOn: "Paketler"
+- assertVisible: "9 kaldı.*1 ayrıldı.*"
+- tapOn: "10 derslik paket"
+- tapOn: "-1 ders"
+- assertVisible: "8 kaldı.*düzeltme -1.*"
+- tapOn: "[+]1 ders"
+- assertVisible: "9 kaldı.*"
+- assertVisible: "Ödeme alınmadı"
+- tapOn:
+    rightOf: "Ödeme alınmadı"
+    below: "9 kaldı.*"
+- assertVisible: "Ödeme alındı"
+- scrollUntilVisible:
+    element: "Kapat"
+    speed: 60
+    timeout: 60000
+- tapOn: "Kapat"
+- assertVisible: "Paketi kapat"
+- tapOn: "Kapat"
+- assertVisible: "Kapatıldı.*"
+- back
+- back
+- back
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml

@@ -1,0 +1,10 @@
+appId: host.exp.exponent
+---
+# Student accepts it.
+- runFlow:
+    file: sign-in.yaml
+    env: { EMAIL: "${output.student}" }
+- assertVisible: "Onayınızı bekleyen istekler"
+- tapOn: "Kabul et"
+- assertNotVisible: "Onayınızı bekleyen istekler"
+- runFlow: sign-out.yaml

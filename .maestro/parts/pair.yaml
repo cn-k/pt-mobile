@@ -1,0 +1,40 @@
+appId: host.exp.exponent
+---
+# A new trainer and student, connected by invite code. Ends signed out.
+# Sets output.trainer and output.student.
+- evalScript: ${output.run = Date.now()}
+- evalScript: ${output.trainer = 'hoca-' + output.run + '@test.local'}
+- evalScript: ${output.student = 'ogrenci-' + output.run + '@test.local'}
+- runFlow: open.yaml
+
+# Trainer creates an invite code.
+- runFlow:
+    file: sign-up.yaml
+    env: { NAME: "Test Hoca", EMAIL: "${output.trainer}", ROLE: "Evet, hocayım" }
+- tapOn: "Öğrenciler"
+- tapOn: "Öğrenci davet et"
+- tapOn: "Davet kodu oluştur"
+- assertVisible: "Kodu paylaş"
+# The code is the only 6-character word under the card text (the box around it has no text).
+- copyTextFrom:
+    text: "[A-Z0-9]{6}"
+    below: ".*tek kullanımlık.*"
+- evalScript: ${output.code = maestro.copiedText}
+- assertTrue: ${output.code.length === 6}
+- back
+- runFlow: sign-out.yaml
+
+# Student enters the code.
+- runFlow:
+    file: sign-up.yaml
+    env: { NAME: "Test Ogrenci", EMAIL: "${output.student}", ROLE: "Hayır, ders alıyorum" }
+- tapOn: "Özetim"
+- tapOn: "ABC123"
+- inputText: ${output.code}
+- pressKey: Enter
+- tapOn: "Kodu kullan"
+- assertVisible: "Hoca eklendi"
+- tapOn: "OK"
+- assertVisible: ".*Test Hoca.*"
+- runFlow: sign-out.yaml
+

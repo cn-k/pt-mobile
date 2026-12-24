@@ -1,0 +1,29 @@
+appId: host.exp.exponent
+---
+# After lesson-over.sql. Attended: the sets show up in progress (only completed lessons count).
+# Then changed to no-show: the package still loses the credit (10 -> 9).
+# Today is normally selected already.
+- tapOn: { text: "Bugün.*", optional: true }
+- tapOn:
+    text: ".*Test Ogrenci.*"
+    index: 0
+- tapOn: "Geldi"
+- waitForAnimationToEnd
+- tapOn: "Öğrenci"
+- scrollUntilVisible:
+    element: "Antrenman gelişimi"
+- tapOn: "Antrenman gelişimi"
+- assertVisible: ".*Incline Bench Press.*"
+- back
+- back
+- tapOn: "Gelmedi"
+- waitForAnimationToEnd
+- tapOn: "Öğrenci"
+- extendedWaitUntil:
+    visible: "Kalan hak"
+    timeout: 20000
+- assertVisible: "9"
+- back
+- back
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml

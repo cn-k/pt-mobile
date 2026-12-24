@@ -1,0 +1,38 @@
+appId: host.exp.exponent
+---
+# After seed:lesson and lesson-soon.sql: the student cancels late, so the credit is not returned
+# (10 bought, 1 burned; an early cancel would show 10 again).
+- runFlow: ../parts/open.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${STUDENT}" }
+- tapOn: { text: "Bugün.*", optional: true }
+- tapOn:
+    text: ".*Test Hoca.*"
+    index: 0
+- tapOn: "İptal et"
+- scrollUntilVisible:
+    element: "Vazgeç"
+- assertVisible: "Hocanızın iptal süresi geçti.*"
+- tapOn:
+    text: "İptal et"
+    above: "Vazgeç"
+    below: "Neden \\(isteğe bağlı\\)"
+- assertVisible: ".*hakkı yanacak.*"
+- tapOn: "İptal et"
+- assertVisible: "Takvim"
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml
+
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${TRAINER}" }
+- tapOn: "Öğrenciler"
+- tapOn: ".*Test Ogrenci.*"
+- extendedWaitUntil:
+    visible: "Kalan hak"
+    timeout: 20000
+- assertVisible: "9"
+- back
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml

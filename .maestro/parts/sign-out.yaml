@@ -1,0 +1,13 @@
+appId: host.exp.exponent
+---
+- waitForAnimationToEnd
+- tapOn: "Profil"
+# A tap right after a reload can be lost; a second one is harmless.
+- waitForAnimationToEnd
+- tapOn: "Profil"
+- scrollUntilVisible:
+    element: "Çıkış yap"
+    speed: 80
+    timeout: 60000
+- tapOn: "Çıkış yap"
+- assertVisible: "Giriş yap"

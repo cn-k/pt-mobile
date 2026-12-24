@@ -1,0 +1,12 @@
+appId: host.exp.exponent
+---
+# Dev auth mode: an existing account signs in with the e-mail only. Env: EMAIL.
+- tapOn:
+    below: "E-posta"
+    index: 0
+- inputText: ${EMAIL}
+- pressKey: Enter
+- tapOn:
+    text: "Giriş yap"
+    below: "E-posta"
+- assertVisible: "Takvim"

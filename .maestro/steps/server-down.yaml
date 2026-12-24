@@ -1,0 +1,8 @@
+appId: host.exp.exponent
+---
+# Continues errors.yaml with the server stopped.
+- tapOn: "Profil"
+- tapOn: "Takvim"
+- extendedWaitUntil:
+    visible: ".*ulaşılamı?yor.*|.*ulaşılamadı.*|.*[Bb]ağlan.*"
+    timeout: 90000

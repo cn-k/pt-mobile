@@ -1,0 +1,9 @@
+appId: host.exp.exponent
+---
+# With the Expo Go dev menu open: flips its floating "Tools button" (hidden for store screenshots).
+- scrollUntilVisible:
+    element: "Tools button"
+- tapOn: "Tools button"
+- waitForAnimationToEnd
+- back
+- waitForAnimationToEnd

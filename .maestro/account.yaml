@@ -1,0 +1,95 @@
+appId: host.exp.exponent
+---
+# Feedback, e-mail invite, working hours and account deletion.
+- evalScript: ${output.run = Date.now()}
+- evalScript: ${output.trainer = 'hoca-' + output.run + '@test.local'}
+- evalScript: ${output.student = 'ogrenci-' + output.run + '@test.local'}
+- runFlow: parts/open.yaml
+
+# Student: allow e-mail invites and send feedback.
+- runFlow:
+    file: parts/sign-up.yaml
+    env: { NAME: "Test Ogrenci", EMAIL: "${output.student}", ROLE: "Hayır, ders alıyorum" }
+- tapOn: "Profil"
+- tapOn:
+    rightOf: "Açıkken hocalar e-posta.*"
+    below: ".*kuralları görünür.*"
+- scrollUntilVisible:
+    element: "Geri bildirim gönder"
+- tapOn: "Geri bildirim gönder"
+- tapOn: "Geri bildirimin"
+- inputText: "Maestro test mesaji"
+- tapOn: "Gönder"
+- assertVisible: "Geri bildirimin bize ulaştı."
+- tapOn: "OK"
+- runFlow: parts/sign-out.yaml
+
+# Trainer invites by e-mail.
+- runFlow:
+    file: parts/sign-up.yaml
+    env: { NAME: "Test Hoca", EMAIL: "${output.trainer}", ROLE: "Evet, hocayım" }
+- tapOn: "Öğrenciler"
+- tapOn: "Öğrenci davet et"
+- tapOn: "eposta@ornek.com"
+- inputText: ${output.student}
+- pressKey: Enter
+- tapOn: "İstek gönder"
+- tapOn: "OK"
+- back
+- tapOn: "Profil"
+- runFlow: parts/sign-out.yaml
+
+# Student accepts the request.
+- runFlow:
+    file: parts/sign-in.yaml
+    env: { EMAIL: "${output.student}" }
+- tapOn: "Özetim"
+- assertVisible: ".*Sizi öğrencisi olarak eklemek istiyor.*"
+- tapOn: "Kabul et"
+- assertNotVisible: ".*Sizi öğrencisi olarak eklemek istiyor.*"
+- tapOn: "Profil"
+- runFlow: parts/sign-out.yaml
+
+# Trainer closes one day in working hours, then deletes the account.
+- runFlow:
+    file: parts/sign-in.yaml
+    env: { EMAIL: "${output.trainer}" }
+- tapOn: "Öğrenciler"
+- assertVisible: ".*Test Ogrenci.*"
+- tapOn: "Profil"
+- scrollUntilVisible:
+    element: "Girilmedi: .*"
+# The section title has the same text as the row, so tap the row's subtitle.
+- tapOn: "Girilmedi: .*"
+- scrollUntilVisible:
+    element: "Bu gün çalışmıyorum"
+    speed: 80
+    timeout: 60000
+- tapOn: "Bu gün çalışmıyorum"
+- scrollUntilVisible:
+    element: "Kaydet"
+    speed: 80
+    timeout: 60000
+- tapOn: "Kaydet"
+- tapOn: "Her zaman"
+- assertVisible: "Kaydedildi"
+- back
+- scrollUntilVisible:
+    element: "Hesabımı sil"
+    speed: 80
+    timeout: 60000
+- tapOn: "Hesabımı sil"
+- assertVisible: "Hesabını sil"
+- tapOn: "Hesabımı sil"
+- assertVisible: "Hesabın silindi"
+- tapOn: "Tamam"
+- assertVisible: "Giriş yap"
+
+# The student no longer has the deleted trainer as an active one.
+- runFlow:
+    file: parts/sign-in.yaml
+    env: { EMAIL: "${output.student}" }
+- tapOn: "Özetim"
+- assertVisible: ".*hesap silindi.*"
+- tapOn: "Profil"
+- runFlow: parts/sign-out.yaml

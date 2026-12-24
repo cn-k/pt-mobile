@@ -1,0 +1,10 @@
+appId: host.exp.exponent
+---
+# Signed in as the student, on the calendar: opens the workout of today's lesson.
+- tapOn: { text: "Bugün.*", optional: true }
+- tapOn:
+    text: ".*Test Hoca.*"
+    index: 0
+- scrollUntilVisible:
+    element: "Antrenmanı görüntüle"
+- tapOn: "Antrenmanı görüntüle"

@@ -1,0 +1,13 @@
+appId: host.exp.exponent
+---
+# After seed:request and request-expired.sql: the trainer marks the missed request as done.
+- runFlow: ../parts/open.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${TRAINER}" }
+- assertVisible: "Yanıtsız kalanlar"
+- tapOn: "Ders yapıldı"
+- tapOn: { text: "Ders yapıldı|Evet|İşaretle|Onayla", optional: true }
+- assertNotVisible: "Yanıtsız kalanlar"
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml

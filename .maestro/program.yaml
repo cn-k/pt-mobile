@@ -1,0 +1,65 @@
+appId: host.exp.exponent
+---
+# Program, assignment, package, a lesson with a program day, and the set-entry time rule.
+- runFlow: parts/pair.yaml
+- runFlow:
+    file: parts/sign-in.yaml
+    env: { EMAIL: "${output.trainer}" }
+
+# Create a program with one exercise.
+- tapOn: "Programlar"
+- tapOn: "Program oluştur"
+- tapOn: "Program adı"
+- inputText: "Test Program"
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Egzersiz ekle"
+- tapOn: "Egzersiz ekle"
+- tapOn: "Ara .*"
+# Also guards the Turkish I/ı search bug: "incline" must find "Incline Bench Press".
+- inputText: "incline"
+- pressKey: Enter
+- tapOn: "Incline Bench Press"
+- assertVisible: "1 gün · 1 egzersiz"
+- tapOn: "Kaydet"
+- assertVisible: "Yeni"
+- assertVisible: "Test Program"
+# A tap during the closing transition of the editor is lost.
+- waitForAnimationToEnd
+
+# Assign it and add a package.
+- tapOn: "Öğrenciler"
+- tapOn: ".*Test Ogrenci.*"
+- tapOn: "Program ata"
+- tapOn: "Test Program"
+- assertNotVisible: "Program atanmadı"
+- scrollUntilVisible:
+    element: "Paketler"
+- tapOn: "Paketler"
+- tapOn: "Paket ekle"
+- scrollUntilVisible:
+    element: "Kaydet"
+- tapOn: "Kaydet"
+- assertVisible: "Paket ekle"
+- assertVisible: "10"
+- back
+- back
+
+# Lesson tomorrow, accepted by the student.
+- runFlow: parts/request-lesson.yaml
+- runFlow: parts/accept-lesson.yaml
+
+# Trainer adds the suggested day; sets stay locked until the lesson starts.
+- runFlow:
+    file: parts/sign-in.yaml
+    env: { EMAIL: "${output.trainer}" }
+- tapOn: ".*, 1 ders"
+- scrollUntilVisible:
+    element: ".*Test Ogrenci.*"
+- tapOn: ".*Test Ogrenci.*"
+- scrollUntilVisible:
+    element: "Gün 1 ekle"
+- tapOn: "Gün 1 ekle"
+- tapOn: "Antrenmanı görüntüle"
+- assertVisible: ".*Incline Bench Press.*"
+- assertVisible: ".*Setler ders başlayınca girilebilir.*"

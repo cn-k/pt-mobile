@@ -1,0 +1,29 @@
+appId: host.exp.exponent
+---
+# After seed:lesson: the trainer ends the relationship; the future lesson goes away.
+- runFlow: ../parts/open.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${TRAINER}" }
+- tapOn: "Öğrenciler"
+- tapOn: ".*Test Ogrenci.*"
+- scrollUntilVisible:
+    element: "Öğrenciyle çalışmayı bitir"
+    speed: 60
+    timeout: 60000
+- tapOn: "Öğrenciyle çalışmayı bitir"
+- assertVisible: ".*Gelecekteki dersler iptal olur.*"
+- tapOn: "Bitir"
+- assertVisible: "Pasif öğrenci"
+- back
+- assertVisible: "Pasif \\(1\\)"
+- tapOn: "Takvim"
+- assertNotVisible: ".*, 1 ders"
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${STUDENT}" }
+- assertNotVisible: ".*, 1 ders"
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml

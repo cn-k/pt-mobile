@@ -1,0 +1,90 @@
+appId: host.exp.exponent
+---
+# Group lesson: every student answers separately.
+- runFlow: parts/pair.yaml
+
+# A second student joins the same trainer.
+- evalScript: ${output.second = 'ikinci-' + output.run + '@test.local'}
+- runFlow:
+    file: parts/sign-in.yaml
+    env: { EMAIL: "${output.trainer}" }
+- tapOn: "Öğrenciler"
+- tapOn: "Öğrenci davet et"
+- tapOn: "Davet kodu oluştur"
+- assertVisible: "Kodu paylaş"
+- copyTextFrom:
+    text: "[A-Z0-9]{6}"
+    below: ".*tek kullanımlık.*"
+- evalScript: ${output.code = maestro.copiedText}
+- back
+- tapOn: "Profil"
+- runFlow: parts/sign-out.yaml
+- runFlow:
+    file: parts/sign-up.yaml
+    env: { NAME: "Ikinci Ogrenci", EMAIL: "${output.second}", ROLE: "Hayır, ders alıyorum" }
+- tapOn: "Özetim"
+- tapOn: "ABC123"
+- inputText: ${output.code}
+- pressKey: Enter
+- tapOn: "Kodu kullan"
+- tapOn: "OK"
+- tapOn: "Profil"
+- runFlow: parts/sign-out.yaml
+
+# Trainer adds a group lesson for tomorrow at 10:00.
+- runFlow:
+    file: parts/sign-in.yaml
+    env: { EMAIL: "${output.trainer}" }
+- tapOn: "Ders iste"
+- tapOn: "Test Ogrenci \\(öğrenci\\)"
+- tapOn: "Ikinci Ogrenci \\(öğrenci\\)"
+- assertVisible: "Grup dersi: 2 öğrenci.*"
+- evalScript: ${var t = new Date(); t.setDate(t.getDate() + 1); output.tomorrow = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'][t.getDay()] + ' ' + t.getDate()}
+- tapOn: ${output.tomorrow}
+- scrollUntilVisible:
+    element: "10:00"
+- tapOn: "10:00"
+- scrollUntilVisible:
+    element: "Grup dersini ekle"
+    speed: 80
+    timeout: 60000
+- scroll
+- tapOn: "Grup dersini ekle"
+- assertVisible: "Davetler gönderildi"
+- tapOn: "OK"
+- tapOn: "Profil"
+- runFlow: parts/sign-out.yaml
+
+# One accepts, the other declines.
+- runFlow:
+    file: parts/sign-in.yaml
+    env: { EMAIL: "${output.student}" }
+- assertVisible: "Grup dersi daveti"
+- tapOn: "Kabul et"
+- assertNotVisible: "Grup dersi daveti"
+- tapOn: "Profil"
+- runFlow: parts/sign-out.yaml
+- runFlow:
+    file: parts/sign-in.yaml
+    env: { EMAIL: "${output.second}" }
+- assertVisible: "Grup dersi daveti"
+- tapOn: "Reddet"
+- assertNotVisible: "Grup dersi daveti"
+- tapOn: "Profil"
+- runFlow: parts/sign-out.yaml
+
+# Trainer sees both answers.
+- runFlow:
+    file: parts/sign-in.yaml
+    env: { EMAIL: "${output.trainer}" }
+- tapOn: ".*, 1 ders"
+- scrollUntilVisible:
+    element: ".*(Grup|2 öğrenci|Test Ogrenci).*"
+- tapOn: ".*(Grup|2 öğrenci|Test Ogrenci).*"
+- scrollUntilVisible:
+    element: ".*Ikinci Ogrenci.*"
+- assertVisible: ".*Test Ogrenci.*"
+- assertVisible: ".*Ikinci Ogrenci.*"
+- back
+- tapOn: "Profil"
+- runFlow: parts/sign-out.yaml
