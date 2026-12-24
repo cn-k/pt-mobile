@@ -1,9 +1,10 @@
 /**
  * Gizlilik politikası ve KVKK aydınlatma metni.
- * TASLAK: hukukçu onayı bekliyor. Köşeli parantezli yerler (veri sorumlusu bilgileri, sunucu konumu)
- * yayından önce doldurulmalı. Metin değişince PRIVACY_VERSION'ı artırın; kullanıcılardan yeniden onay istenir.
+ * TASLAK: hukukçu onayı bekliyor (yurt dışına aktarım ve veri sorumlusu adresi teyit edilmeli).
+ * Metnin web kopyası: https://cn-k.github.io/fitle/privacy.html (cn-k.github.io deposu); ikisini birlikte güncelleyin.
+ * Metin değişince PRIVACY_VERSION'ı artırın; kullanıcılardan yeniden onay istenir.
  */
-export const PRIVACY_VERSION = '2026-12-20-taslak';
+export const PRIVACY_VERSION = '2026-12-24-taslak';
 
 export const PRIVACY_DRAFT_NOTE = 'Bu metin taslaktır ve hukuki inceleme bekliyor.';
 
@@ -11,8 +12,8 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   {
     title: 'Veri sorumlusu',
     body:
-      '6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") kapsamında veri sorumlusu [VERİ SORUMLUSU ADI / UNVANI], ' +
-      '[ADRES] adresinde bulunan ve [İLETİŞİM E-POSTASI] üzerinden ulaşılabilen kişidir.',
+      '6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") kapsamında veri sorumlusu, İstanbul\'da bulunan ' +
+      've info.fitle@gmail.com üzerinden ulaşılabilen Cenk Akdeniz\'dir.',
   },
   {
     title: 'Hangi verileri işliyoruz?',
@@ -25,7 +26,8 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
       '• Sağlık verileri: kilo, boy, yağ oranı, çevre ve deri kıvrımı ölçüleri ile sağlık formu (PAR-Q+) yanıtları. Bunlar özel nitelikli kişisel veridir ' +
       've yalnızca açık rızanızla işlenir.\n' +
       '• Geri bildirim: uygulama içinden gönderdiğiniz mesajlar.\n' +
-      '• Teknik: oturum için kimlik doğrulama bilgisi, uygulama sürümü ve cihaz türü.',
+      '• Teknik: oturum için kimlik doğrulama bilgisi, uygulama sürümü ve cihaz türü, bildirim gönderebilmek için ' +
+      'cihaz bildirim adresi, uygulama hata kayıtları.',
   },
   {
     title: 'Neden işliyoruz ve hukuki sebebi ne?',
@@ -43,15 +45,17 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
       've ölçüm bilgilerini görür; iletişim ve profil bilgileri yalnızca çalışma sürerken görünür.\n' +
       '• Birden fazla hocayla çalışıyorsanız: vücut ölçümleriniz ve sağlık formunuz (PAR-Q+) size aittir; çalışması süren her ' +
       'hocanız, başka bir hocanın girdiği ölçümler dahil, bunların tümünü görür. Paketler ve dersler hocaya göre ayrıdır.\n' +
-      '• Hizmet sağlayıcılar: sunucu barındırma ([SUNUCU SAĞLAYICISI, ÜLKE]) ve kimlik doğrulama (Google Firebase). ' +
-      'Bu sağlayıcıların sunucuları yurt dışında olabilir; yurt dışına aktarım KVKK m. 9 kapsamındaki şartlara göre yapılır. [HUKUKÇU TEYİDİ]\n' +
+      '• Hizmet sağlayıcılar: sunucu barındırma (Railway, Hollanda), kimlik doğrulama (Google Firebase), bildirim gönderimi ' +
+      '(Expo, Apple ve Google bildirim servisleri), hata izleme (Sentry) ve şifreli yedeklerin saklanması (Google Drive). ' +
+      'Bu sağlayıcıların sunucuları yurt dışında olabilir; yurt dışına aktarım KVKK m. 9 kapsamındaki şartlara göre yapılır.\n' +
       '• Verileriniz reklam amacıyla kullanılmaz ve satılmaz.',
   },
   {
     title: 'Ne kadar süre saklıyoruz?',
     body:
       'Verileriniz hesabınız açık olduğu sürece saklanır. Hesabınızı Profil ekranından silebilirsiniz: e-posta, telefon, doğum tarihi, ' +
-      'cinsiyet, ölçümleriniz ve sağlık formunuz silinir. Birlikte çalıştığınız kişinin kayıtlarının (geçmiş dersler, paketler) bozulmaması ve olası ' +
+      'cinsiyet, ölçümleriniz ve sağlık formunuz silinir. ' +
+      'Silinen veriler şifreli yedeklerde en fazla 30 gün daha bulunabilir. Birlikte çalıştığınız kişinin kayıtlarının (geçmiş dersler, paketler) bozulmaması ve olası ' +
       'yasal saklama yükümlülükleri için adınız bu kayıtlarda "(hesap silindi)" ekiyle kalır. Sağlık verileri için verdiğiniz açık rızayı ' +
       'Profil ekranından geri alabilirsiniz; bu durumda ölçümleriniz ve sağlık formunuz silinir.',
   },
@@ -61,6 +65,6 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
       'KVKK m. 11 uyarınca; kişisel verilerinizin işlenip işlenmediğini öğrenme, işlenmişse bilgi talep etme, işlenme amacını öğrenme, ' +
       'aktarıldığı üçüncü kişileri bilme, eksik veya yanlış işlenmişse düzeltilmesini, silinmesini veya yok edilmesini isteme, ' +
       'otomatik sistemlerle analiz sonucu aleyhinize bir sonuç çıkmasına itiraz etme ve kanuna aykırı işleme nedeniyle zarara ' +
-      'uğramanız hâlinde giderilmesini talep etme haklarına sahipsiniz. Taleplerinizi [İLETİŞİM E-POSTASI] adresine iletebilirsiniz.',
+      'uğramanız hâlinde giderilmesini talep etme haklarına sahipsiniz. Taleplerinizi info.fitle@gmail.com adresine iletebilirsiniz.',
   },
 ];
