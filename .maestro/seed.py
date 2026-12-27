@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 
 BASE, KIND = sys.argv[1], sys.argv[2]
-PRIVACY_VERSION = '2026-12-24-taslak'  # src/lib/privacy.ts
+PRIVACY_VERSION = '2026-12-27'  # src/lib/privacy.ts
 
 
 def call(email, method, path, body=None):

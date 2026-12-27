@@ -1,12 +1,10 @@
 /**
  * Gizlilik politikası ve KVKK aydınlatma metni.
- * TASLAK: hukukçu onayı bekliyor (yurt dışına aktarım ve veri sorumlusu adresi teyit edilmeli).
+ * Hukukçu incelemesinden geçmedi (yurt dışına aktarım ve veri sorumlusu adresi teyit edilmeli).
  * Metnin web kopyası: https://cn-k.github.io/fitle/privacy.html (cn-k.github.io deposu); ikisini birlikte güncelleyin.
  * Metin değişince PRIVACY_VERSION'ı artırın; kullanıcılardan yeniden onay istenir.
  */
-export const PRIVACY_VERSION = '2026-12-24-taslak';
-
-export const PRIVACY_DRAFT_NOTE = 'Bu metin taslaktır ve hukuki inceleme bekliyor.';
+export const PRIVACY_VERSION = '2026-12-27';
 
 export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   {

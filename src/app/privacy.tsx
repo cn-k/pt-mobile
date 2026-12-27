@@ -1,12 +1,11 @@
 import { router, Stack } from 'expo-router';
 import { Platform, View } from 'react-native';
 
-import { Card, IconButton, Screen, Txt, useColors } from '@/components/ui';
-import { PRIVACY_DRAFT_NOTE, PRIVACY_SECTIONS, PRIVACY_VERSION } from '@/lib/privacy';
+import { Card, IconButton, Screen, Txt } from '@/components/ui';
+import { PRIVACY_SECTIONS, PRIVACY_VERSION } from '@/lib/privacy';
 
 /** Gizlilik politikası ve KVKK aydınlatma metni; oturum açık olmasa da okunabilir. */
 export default function PrivacyScreen() {
-  const c = useColors();
   return (
     <Screen withTopInset={false}>
       {/* Geri gidilecek ekran yoksa (ör. doğrudan açıldıysa) başlığa kapatma düğmesi koy. */}
@@ -22,9 +21,6 @@ export default function PrivacyScreen() {
           }}
         />
       ) : null}
-      <Txt size={13} color={c.warning}>
-        {PRIVACY_DRAFT_NOTE}
-      </Txt>
       {PRIVACY_SECTIONS.map((s) => (
         <Card key={s.title}>
           <Txt bold>{s.title}</Txt>

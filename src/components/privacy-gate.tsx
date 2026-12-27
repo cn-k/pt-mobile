@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Button, Card, CheckRow, ErrorText, Screen, Txt, useColors } from '@/components/ui';
 import { useAcceptPrivacy, useUpdateMe } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { PRIVACY_DRAFT_NOTE, PRIVACY_VERSION } from '@/lib/privacy';
+import { PRIVACY_VERSION } from '@/lib/privacy';
 
 /**
  * Gizlilik metninin güncel sürümünü onaylamamış kullanıcıya (eski hesaplar, metin değişince herkes)
@@ -33,9 +33,6 @@ export function PrivacyGate({ healthDataConsent }: { healthDataConsent: boolean 
         </Txt>
         <Txt size={13} color={c.primary} onPress={() => router.push('/privacy' as Href)}>
           Gizlilik politikası ve aydınlatma metnini oku
-        </Txt>
-        <Txt size={12} color={c.warning}>
-          {PRIVACY_DRAFT_NOTE}
         </Txt>
       </Card>
       <Card>
