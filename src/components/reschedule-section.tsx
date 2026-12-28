@@ -63,12 +63,12 @@ export function RescheduleSection({ session: s, onClose }: { session: Session; o
         onSlotChange={setSlot}
       />
       {pending && s.isSeriesRequest ? (
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           Bu bir seri isteği: serideki tüm dersler aynı şekilde taşınır.
         </Txt>
       ) : null}
       {!pending && s.seriesId ? (
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           Sadece bu dersin saati değişir.
         </Txt>
       ) : null}

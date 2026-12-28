@@ -125,7 +125,7 @@ export default function NewSessionScreen() {
               })}
             </Wrap>
             {active.filter((r) => r.myRole === 'trainer').length > 1 ? (
-              <Txt muted size={13}>
+              <Txt muted size={14}>
                 {isGroup
                   ? `Grup dersi: ${selected.length} öğrenci. Her biri ayrı onaylar; kabul edenin paketinden 1 hak düşer.`
                   : 'Grup dersi için birden fazla öğrenci seçin.'}
@@ -182,7 +182,7 @@ export default function NewSessionScreen() {
                     <Chip key={o.label} label={o.label} selected={repeatWeeks === o.weeks} onPress={() => setRepeatWeeks(o.weeks)} />
                   ))}
                 </Wrap>
-                <Txt muted size={13}>
+                <Txt muted size={14}>
                   Her {formatDayLong(day).split(',')[0]} aynı saatte. Karşı taraf tek seferde tüm seriyi onaylar.
                 </Txt>
               </>

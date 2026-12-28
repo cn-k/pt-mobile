@@ -121,8 +121,8 @@ export default function AvailabilityScreen() {
 
   return (
     <Screen withTopInset={false}>
-      <Txt muted size={13}>
-        Öğrencileriniz sadece açık (mavi) saatlerde ders isteyebilir. Siz kendiniz her saate ders koyabilirsiniz.
+      <Txt muted size={14}>
+        Öğrencileriniz sadece açık (renkli) saatlerde ders isteyebilir. Siz kendiniz her saate ders koyabilirsiniz.
       </Txt>
 
       <WeekStrip
@@ -154,7 +154,7 @@ export default function AvailabilityScreen() {
           {special ? (
             <Card>
               <Txt bold>Bu hafta özel</Txt>
-              <Txt muted size={13}>
+              <Txt muted size={14}>
                 Kalıcı düzen yerine bu haftaya özel saatler geçerli.
               </Txt>
               <Button
@@ -172,7 +172,7 @@ export default function AvailabilityScreen() {
               <Txt bold style={{ flex: 1 }}>
                 {WEEKDAYS[day]}
               </Txt>
-              <Txt muted size={13} color={days[day].length === 0 ? c.warning : undefined}>
+              <Txt muted size={14} color={days[day].length === 0 ? c.warning : undefined}>
                 {days[day].length === 0 ? 'Kapalı' : `${(days[day].length / 2).toLocaleString('tr-TR')} saat açık`}
               </Txt>
             </Row>
@@ -182,11 +182,11 @@ export default function AvailabilityScreen() {
               return (
                 <View key={period.name} style={{ gap: 8 }}>
                   <Row>
-                    <Txt bold size={13} style={{ flex: 1 }}>
-                      {period.name} <Txt muted size={13}>{`${fromMinutes(period.from)}–${fromMinutes(period.to)}`}</Txt>
+                    <Txt bold size={14} style={{ flex: 1 }}>
+                      {period.name} <Txt muted size={14}>{`${fromMinutes(period.from)}–${fromMinutes(period.to)}`}</Txt>
                     </Txt>
                     <Txt
-                      size={13}
+                      size={14}
                       color={c.primary}
                       onPress={() =>
                         setOpen(

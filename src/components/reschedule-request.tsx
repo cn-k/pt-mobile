@@ -30,10 +30,10 @@ export function RescheduleRequestCard({ session: s, showPerson = false }: { sess
       ) : null}
       <View style={{ gap: 2 }}>
         <Txt bold>{s.proposedByMe ? 'Saat değişikliği isteğin onay bekliyor' : 'Saat değişikliği isteği'}</Txt>
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           Şu an: {when(s.startsAt, s.endsAt)}
         </Txt>
-        <Txt size={13}>Yeni: {when(startsAt, s.proposedEndsAt)}</Txt>
+        <Txt size={14}>Yeni: {when(startsAt, s.proposedEndsAt)}</Txt>
       </View>
       {error ? <Txt color={c.danger}>{errorMessage(error)}</Txt> : null}
       {s.canRespondReschedule ? (

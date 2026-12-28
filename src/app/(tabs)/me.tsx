@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { JoinWithCode, PendingItem } from '@/components/connect-parts';
 import { RelationshipOverview } from '@/components/relationship-overview';
-import { Card, ErrorText, Loading, Screen, SectionTitle, Txt } from '@/components/ui';
+import { Card, ErrorText, ListSkeleton, Screen, SectionTitle, Txt } from '@/components/ui';
 import { useRelationships } from '@/lib/api';
 import { useRefreshOnFocus } from '@/lib/refresh';
 
@@ -40,14 +40,14 @@ export default function MeScreen() {
   if (!current) {
     return (
       <Screen title={TITLE} refreshing={rels.isRefetching} onRefresh={() => rels.refetch()}>
-        {rels.isLoading ? <Loading /> : null}
+        {rels.isLoading ? <ListSkeleton /> : null}
         <ErrorText error={rels.error} />
         {pendingList}
         {rels.data ? (
           <>
             <Card>
               <Txt bold>Henüz bir hocan yok</Txt>
-              <Txt muted size={13}>
+              <Txt muted size={14}>
                 Hocan seni davet kodu veya linkiyle ekler. Kodu girince derslerin, gelişimin, ölçümlerin ve paketlerin burada görünür.
               </Txt>
             </Card>

@@ -31,7 +31,7 @@ export function PrivacyGate({ healthDataConsent }: { healthDataConsent: boolean 
           Ders, paket ve antrenman bilgilerini sadece birlikte çalıştığın hoca veya öğrencilerle paylaşırız. Verilerin reklam için
           kullanılmaz, satılmaz. Hesabını istediğin zaman Profil&apos;den silebilirsin.
         </Txt>
-        <Txt size={13} color={c.primary} onPress={() => router.push('/privacy' as Href)}>
+        <Txt size={14} color={c.primary} onPress={() => router.push('/privacy' as Href)}>
           Gizlilik politikası ve aydınlatma metnini oku
         </Txt>
       </Card>
@@ -42,7 +42,7 @@ export function PrivacyGate({ healthDataConsent }: { healthDataConsent: boolean 
         <CheckRow checked={health} onChange={setHealth}>
           <Txt size={14}>
             Sağlık verilerimin (vücut ölçümleri ve sağlık formu) işlenmesine açık rıza veriyorum.{' '}
-            <Txt muted size={13}>
+            <Txt muted size={14}>
               İsteğe bağlı. Vermezsen ölçüm ve sağlık formu kaydedilemez; sonra Profil&apos;den değiştirebilirsin.
             </Txt>
           </Txt>

@@ -62,7 +62,7 @@ export default function ProfileScreen() {
           <Txt bold size={22}>
             {m.displayName}
           </Txt>
-          <Txt muted size={13}>
+          <Txt muted size={14}>
             {[
               isTrainer ? 'Hoca' : null,
               m.birthDate ? `${ageFrom(m.birthDate)} yaş` : null,
@@ -72,7 +72,7 @@ export default function ProfileScreen() {
               .filter(Boolean)
               .join(' · ') || 'Kişisel bilgiler girilmemiş'}
           </Txt>
-          <Txt muted size={13}>
+          <Txt muted size={14}>
             {m.email}
           </Txt>
           <Button
@@ -100,7 +100,7 @@ export default function ProfileScreen() {
       {isTrainer ? <PolicySection /> : null}
 
       <SectionTitle>Hocam</SectionTitle>
-      <Txt muted size={13}>
+      <Txt muted size={14}>
         Bir hocanın öğrencisiysen, hocanın verdiği davet kodunu buradan girebilirsin. Birden fazla hocaya bağlanabilirsin; Özetim sekmesinde hocalar arasında geçiş yaparsın.
       </Txt>
       <JoinWithCode collapsed label="Davet kodu gir" />
@@ -192,7 +192,7 @@ function PersonalInfoCard({ me, onSaved }: { me: Me; onSaved: () => void }) {
         keyboardType="numbers-and-punctuation"
         maxLength={10}
       />
-      <Txt size={13} muted>
+      <Txt size={14} muted>
         Cinsiyet (isteğe bağlı)
       </Txt>
       <Wrap>
@@ -210,7 +210,7 @@ function PersonalInfoCard({ me, onSaved }: { me: Me; onSaved: () => void }) {
         keyboardType="phone-pad"
         maxLength={20}
       />
-      <Txt muted size={13}>
+      <Txt muted size={14}>
         Bu bilgileri sadece hocanız veya öğrencileriniz, birlikte çalıştığınız sürece görür.
       </Txt>
       {error ? <Txt color={c.danger}>{error}</Txt> : null}
@@ -287,7 +287,7 @@ function NotificationSettingsSection() {
       <SectionTitle>Bildirimler</SectionTitle>
       <Card>
         <Txt bold>Ders hatırlatması</Txt>
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           Sana ve öğrencine derslerden önce hatırlatma gider.
         </Txt>
         <Segmented
@@ -327,7 +327,7 @@ function NotificationSettingsSection() {
       </Card>
       <Card>
         <Txt bold>Paket uyarısı</Txt>
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           Öğrencinin kalan hakkı bu sayıya düşünce sana ve öğrencine haber verilir.
         </Txt>
         <Segmented
@@ -444,7 +444,7 @@ function DeleteAccountLink({ onDeleted }: { onDeleted: () => void }) {
       disabled={remove.isPending}
       accessibilityRole="button"
       style={({ pressed }) => ({ alignItems: 'center', padding: 6, opacity: remove.isPending ? 0.4 : pressed ? 0.6 : 1 })}>
-      <Txt size={13} color={c.danger}>
+      <Txt size={14} color={c.danger}>
         {remove.isPending ? 'Hesap siliniyor…' : 'Hesabımı sil'}
       </Txt>
     </Pressable>
@@ -490,7 +490,7 @@ function PolicySection() {
       <SectionTitle>İptal ve gelmeme kuralları</SectionTitle>
       <Card>
         <Txt bold>Ücretsiz iptal süresi</Txt>
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           Öğrenci derse bu süreden daha az kala iptal ederse geç iptal sayılır.
         </Txt>
         <Segmented

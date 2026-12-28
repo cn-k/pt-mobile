@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   Platform,
   Pressable,
   RefreshControl,
@@ -120,11 +121,17 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
   );
 }
 
+/**
+ * Yazı ölçeği: 12 not, 14 ikincil metin, 16 gövde, 18 kart başlığı, 22 büyük değer ve ad, 28 ekran başlığı.
+ * 10 yalnızca dar grafik ve gün şeridi etiketleri, 34 davet kodu, 40 kalan hak sayısı için.
+ */
+export type TextSize = 10 | 12 | 14 | 16 | 18 | 22 | 28 | 34 | 40;
+
 export function Txt({
   children,
   muted,
   bold,
-  size = 15,
+  size = 16,
   color,
   style,
   numberOfLines,
@@ -133,7 +140,7 @@ export function Txt({
   children: ReactNode;
   muted?: boolean;
   bold?: boolean;
-  size?: number;
+  size?: TextSize;
   color?: string;
   style?: TextStyle;
   numberOfLines?: number;
@@ -154,7 +161,7 @@ export function Txt({
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <Txt bold size={13} muted style={{ marginTop: 8, marginLeft: 4, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+    <Txt bold size={14} muted style={{ marginTop: 8, marginLeft: 4, textTransform: 'uppercase', letterSpacing: 0.5 }}>
       {children}
     </Txt>
   );
@@ -250,14 +257,14 @@ export function Field({ label, error, ...props }: TextInputProps & { label?: str
   const c = useColors();
   return (
     <View style={{ gap: 6 }}>
-      {label ? <Txt muted size={13}>{label}</Txt> : null}
+      {label ? <Txt muted size={14}>{label}</Txt> : null}
       <TextInput
         placeholderTextColor={c.muted}
         {...props}
         style={[styles.input, { color: c.text, backgroundColor: c.card, borderColor: error ? c.danger : c.border }, props.style]}
       />
       {error ? (
-        <Txt size={13} color={c.danger}>
+        <Txt size={14} color={c.danger}>
           {error}
         </Txt>
       ) : null}
@@ -304,6 +311,39 @@ export function Loading() {
   return (
     <View style={{ padding: 24 }}>
       <ActivityIndicator />
+    </View>
+  );
+}
+
+/** Liste yüklenirken gösterilen taslak: simge ve iki satırlık gri kutular, hafifçe yanıp söner. */
+export function ListSkeleton({ rows = 3 }: { rows?: number }) {
+  const c = useColors();
+  const [opacity] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 0.45, duration: 700, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 1, duration: 700, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [opacity]);
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel="Yükleniyor">
+      <Card>
+        <Animated.View style={{ opacity, gap: 18, paddingVertical: 4 }}>
+          {Array.from({ length: rows }, (_, i) => (
+            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.chip }} />
+              <View style={{ flex: 1, gap: 8 }}>
+                <View style={{ width: '55%', height: 14, borderRadius: 7, backgroundColor: c.chip }} />
+                <View style={{ width: '35%', height: 12, borderRadius: 6, backgroundColor: c.chip }} />
+              </View>
+            </View>
+          ))}
+        </Animated.View>
+      </Card>
     </View>
   );
 }
@@ -395,7 +435,7 @@ export function Segmented<T extends string>({
               selected && { backgroundColor: c.segment },
               selected && styles.shadow,
             ]}>
-            <Text numberOfLines={1} style={{ color: c.text, fontSize: 13, fontWeight: selected ? '600' : '400' }}>
+            <Text numberOfLines={1} style={{ color: c.text, fontSize: 14, fontWeight: selected ? '600' : '400' }}>
               {o.label}
             </Text>
           </Pressable>
@@ -443,7 +483,7 @@ export function IconButton({
         opacity: pressed ? 0.6 : 1,
       })}>
       <Icon name={icon} size={label ? 15 : 16} color={fg} />
-      {label ? <Text style={{ color: fg, fontSize: 15, fontWeight: '600' }}>{label}</Text> : null}
+      {label ? <Text style={{ color: fg, fontSize: 16, fontWeight: '600' }}>{label}</Text> : null}
     </Pressable>
   );
 }
@@ -533,9 +573,10 @@ export function StatTile({ icon, value, label }: { icon: IconName; value: string
   return (
     <Card style={{ flex: 1, gap: 6, padding: 12 }}>
       <Icon name={icon} size={18} color={c.primary} />
-      <Txt bold size={20} numberOfLines={1}>
+      {/* Üç kutu yan yana gelince uzun değerler (ör. "104,5 kg") kesilmesin diye küçülür. */}
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: c.text, fontSize: 22, fontWeight: '600' }}>
         {value}
-      </Txt>
+      </Text>
       <Txt muted size={12} numberOfLines={1}>
         {label}
       </Txt>
@@ -590,7 +631,7 @@ export function ListRow({
         <View style={{ flex: 1, gap: 2 }}>
           <Txt bold>{title}</Txt>
           {subtitle ? (
-            <Txt muted size={13} numberOfLines={subtitleLines}>
+            <Txt muted size={14} numberOfLines={subtitleLines}>
               {subtitle}
             </Txt>
           ) : null}

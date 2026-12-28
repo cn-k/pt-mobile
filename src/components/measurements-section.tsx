@@ -288,7 +288,7 @@ function MeasurementRow({
 
   const deleteLink = canDelete ? (
     <Pressable onPress={confirmDelete} hitSlop={8} disabled={del.isPending}>
-      <Txt size={13} color={c.danger}>
+      <Txt size={14} color={c.danger}>
         Sil
       </Txt>
     </Pressable>
@@ -310,7 +310,7 @@ function MeasurementRow({
           ) : (
             <>
               {!open && head ? (
-                <Txt size={13}>
+                <Txt size={14}>
                   {head.label} {valueText(head.key, m[head.key] as number)} {change(m, older, head.key)}
                 </Txt>
               ) : null}
@@ -326,7 +326,7 @@ function MeasurementRow({
             <Row key={f.key}>
               <Txt style={{ flex: 1 }}>{f.label}</Txt>
               <Txt bold>{valueText(f.key, m[f.key] as number)}</Txt>
-              <Txt muted size={13} style={{ width: 52, textAlign: 'right' }}>
+              <Txt muted size={14} style={{ width: 52, textAlign: 'right' }}>
                 {change(m, older, f.key)}
               </Txt>
             </Row>
@@ -338,7 +338,7 @@ function MeasurementRow({
         ? derived.map((d) => (
             <Row key={d.label} style={{ gap: 6 }}>
               {d.band ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: toneColor(c, d.band.tone) }} /> : null}
-              <Txt size={13} style={{ flex: 1 }}>
+              <Txt size={14} style={{ flex: 1 }}>
                 {d.label}
                 {d.value ? ` ${d.value}` : ''}
                 {d.band ? ` · ${d.band.label}` : ''}
@@ -348,7 +348,7 @@ function MeasurementRow({
           ))
         : null}
       {open && m.note ? (
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           {m.note}
         </Txt>
       ) : null}
@@ -485,7 +485,7 @@ function BodyFatPreview({ rel, date, values }: { rel: Relationship; date: string
   const profile = isTrainer ? counterpart.data : me.data;
 
   if (values.bodyFatPct?.trim()) {
-    return <Txt size={13}>Genel bölümünde yağ oranını elle girdin; hesap yerine o değer kaydedilir.</Txt>;
+    return <Txt size={14}>Genel bölümünde yağ oranını elle girdin; hesap yerine o değer kaydedilir.</Txt>;
   }
   const folds = fieldsOf('skinfold')
     .filter((f) => f.key !== 'bodyFatPct')
@@ -498,7 +498,7 @@ function BodyFatPreview({ rel, date, values }: { rel: Relationship; date: string
   ].filter(Boolean);
   if (missing.length > 0) {
     return (
-      <Txt size={13} color={c.warning}>
+      <Txt size={14} color={c.warning}>
         Yağ oranı hesaplanamıyor: {isTrainer ? 'öğrencinin' : 'senin'} profilinde {missing.join(' ve ')} eksik.
       </Txt>
     );
@@ -508,7 +508,7 @@ function BodyFatPreview({ rel, date, values }: { rel: Relationship; date: string
   const total = folds.reduce((sum: number, n) => sum + n!, 0);
   const percent = skinfoldBodyFat(profile.gender!, ageOn(profile.birthDate!, measuredOn), total);
   return percent === null ? (
-    <Txt size={13} color={c.warning}>
+    <Txt size={14} color={c.warning}>
       Bu yaş ve değerlerle yağ oranı hesaplanamıyor.
     </Txt>
   ) : (

@@ -181,9 +181,9 @@ function ProgramEditor({ programId, initial }: { programId: string | null; initi
             placeholder="Not ekle (isteğe bağlı)"
             placeholderTextColor={c.muted}
             multiline
-            style={{ fontSize: 15, color: c.text, paddingVertical: 4 }}
+            style={{ fontSize: 16, color: c.text, paddingVertical: 4 }}
           />
-          <Txt muted size={13}>
+          <Txt muted size={14}>
             {draft.days.length} gün · {draft.days.reduce((n, d) => n + d.exercises.length, 0)} egzersiz
           </Txt>
         </Card>
@@ -335,7 +335,7 @@ function NumberBox({
         selectTextOnFocus
         placeholder="-"
         placeholderTextColor={c.muted}
-        style={{ fontSize: 20, fontWeight: '700', color: c.text, textAlign: 'center', minWidth: 48, paddingVertical: 2 }}
+        style={{ fontSize: 22, fontWeight: '700', color: c.text, textAlign: 'center', minWidth: 48, paddingVertical: 2 }}
       />
     </View>
   );

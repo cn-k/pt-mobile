@@ -140,7 +140,7 @@ export default function WorkoutScreen() {
               <Chip label="Herkese" selected={!onlyThis} onPress={() => setOnlyThis(false)} />
               <Chip label={`Yalnızca ${selectedName}`} selected={onlyThis} onPress={() => setOnlyThis(true)} />
             </Wrap>
-            <Txt muted size={13}>
+            <Txt muted size={14}>
               Setler her zaman yalnızca seçili öğrenciye yazılır.
             </Txt>
           </Card>
@@ -149,11 +149,11 @@ export default function WorkoutScreen() {
         {!w && !workout.error ? <Txt muted>Bu derse henüz antrenman eklenmemiş.</Txt> : null}
         {w ? (
           <>
-            <Txt bold size={24}>
+            <Txt bold size={22}>
               {w.name}
             </Txt>
             {w.autoAssigned && w.canEditExercises ? (
-              <Txt muted size={13}>
+              <Txt muted size={14}>
                 Programdan otomatik eklendi. İstersen değiştirebilir ya da kaldırabilirsin.
               </Txt>
             ) : null}
@@ -162,7 +162,7 @@ export default function WorkoutScreen() {
                 <Txt bold color={c.warning}>
                   Öğrenci set girdi
                 </Txt>
-                <Txt muted size={13}>
+                <Txt muted size={14}>
                   Girdikleri “Öğrenci girdi” diye işaretli.
                 </Txt>
                 <ErrorText error={review.error} />
@@ -180,14 +180,14 @@ export default function WorkoutScreen() {
                       : 'Setler ders onaylandıktan sonra girilebilir.'}
               </Txt>
             ) : w.exercises.length > 0 ? (
-              <Txt muted size={13}>
+              <Txt muted size={14}>
                 Setleri yazıp alttaki Kaydet’e bas. Yazdığın setin boş alanları hedef değerle doldurulur.
               </Txt>
             ) : null}
             {w.exercises.length === 0 ? (
               <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 20 }}>
                 <Txt bold>Henüz egzersiz yok</Txt>
-                <Txt muted size={13} style={{ textAlign: 'center' }}>
+                <Txt muted size={14} style={{ textAlign: 'center' }}>
                   {editable ? 'Egzersizleri derste tek tek ekleyin.' : 'Hocanız egzersiz ekleyince burada görünür.'}
                 </Txt>
               </Card>
@@ -312,7 +312,7 @@ function ExerciseCard({
   return (
     <Card>
       <Row style={{ gap: 4 }}>
-        <Txt bold size={17} style={{ flex: 1 }}>
+        <Txt bold size={18} style={{ flex: 1 }}>
           {exercise.exercise.name}
         </Txt>
         {editable ? (
@@ -340,14 +340,14 @@ function ExerciseCard({
         <TargetsForm sessionId={sessionId} studentId={studentId} allStudents={allStudents} exercise={exercise} onDone={() => onEdit(false)} />
       ) : (
         <>
-          <Txt muted size={13}>
+          <Txt muted size={14}>
             Hedef: {targetText(exercise)}
           </Txt>
-          {exercise.notes ? <Txt size={13}>{exercise.notes}</Txt> : null}
+          {exercise.notes ? <Txt size={14}>{exercise.notes}</Txt> : null}
         </>
       )}
       {exercise.previous ? (
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           Geçen sefer ({formatDayLong(exercise.previous.sessionStartsAt)}): {exercise.previous.sets.map((s) => setText(s, m)).join(' · ')}
         </Txt>
       ) : null}
@@ -597,7 +597,7 @@ function SetRow({
         </Txt>
       ) : null}
       {error ? (
-        <Txt color={c.danger} size={13}>
+        <Txt color={c.danger} size={14}>
           {error}
         </Txt>
       ) : null}

@@ -174,7 +174,7 @@ function TileCard({ t, newestOn, today }: { t: Tile; newestOn: string; today: st
         ) : null}
         {t.chip ? (
           <View style={{ backgroundColor: c.primaryTint, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 1 }}>
-            <Txt size={11} color={c.primary} bold>
+            <Txt size={12} color={c.primary} bold>
               {t.chip}
             </Txt>
           </View>

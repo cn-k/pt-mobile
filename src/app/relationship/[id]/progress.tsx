@@ -122,7 +122,7 @@ function Chart({ h, selection, change }: { h: ProgressHistory; selection: Select
         </Wrap>
         {metrics.some((m) => m.advanced && m.key !== metric.key) ? (
           <Pressable onPress={() => setMoreMetrics(!moreMetrics)} hitSlop={8}>
-            <Txt size={13} color={c.primary}>
+            <Txt size={14} color={c.primary}>
               {moreMetrics ? 'Daha az ölçü' : 'Daha fazla ölçü'}
             </Txt>
           </Pressable>
@@ -133,7 +133,7 @@ function Chart({ h, selection, change }: { h: ProgressHistory; selection: Select
             <Txt style={{ flex: 1 }}>
               Hareketler: <Txt bold>{ids === null ? `Tümü (${measurable.length})` : `${ids.length} hareket`}</Txt>
             </Txt>
-            <Txt size={13} color={c.primary}>
+            <Txt size={14} color={c.primary}>
               {pickingExercises ? 'Kapat' : 'Değiştir'}
             </Txt>
           </Row>
@@ -233,7 +233,7 @@ function Headline({
     return (
       <View>
         <Row style={{ alignItems: 'flex-end' }}>
-          <Txt bold size={26} style={{ flex: 1 }}>
+          <Txt bold size={22} style={{ flex: 1 }}>
             {formatNumber(sum(values))} {metric.unit}
           </Txt>
           {pct !== null ? (
@@ -305,7 +305,7 @@ function WeekDetail({
     <Card>
       <Txt bold>{formatWeekRange(weekStart(h, week))}</Txt>
       {rows.length === 0 ? (
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           Bu hafta seçili hareketler yapılmadı.
         </Txt>
       ) : null}
@@ -329,7 +329,7 @@ function WeekDetail({
               ))}
             {showSets
               ? sessions.map((p) => (
-                  <Txt key={p.sessionId} muted size={13}>
+                  <Txt key={p.sessionId} muted size={14}>
                     {formatDayLong(p.startsAt)}: {setsText(exercise.measureType, p.sets)}
                   </Txt>
                 ))
@@ -339,7 +339,7 @@ function WeekDetail({
       })}
       {rows.length > 0 ? (
         <Pressable onPress={onToggleSets} hitSlop={8}>
-          <Txt size={13} color={c.primary}>
+          <Txt size={14} color={c.primary}>
             {showSets ? 'Setleri gizle' : 'Setleri göster'}
           </Txt>
         </Pressable>

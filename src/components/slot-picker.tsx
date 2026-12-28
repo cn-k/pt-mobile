@@ -98,7 +98,7 @@ export function SlotPicker({
             />
           ))}
         </ScrollView>
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           {formatDayLong(day)}
         </Txt>
       </Card>
@@ -106,7 +106,7 @@ export function SlotPicker({
       <Card>
         <Txt bold>Saat</Txt>
         {open ? (
-          <Txt muted size={13}>
+          <Txt muted size={14}>
             {ranges
               ? `Hocanın ${WEEKDAYS[weekdayOf(day) - 1]} çalışma saatleri: ${ranges}`
               : `Hocan bu ${WEEKDAYS[weekdayOf(day) - 1]} çalışmıyor. Başka bir gün seçin.`}

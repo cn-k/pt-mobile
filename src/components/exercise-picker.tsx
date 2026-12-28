@@ -18,7 +18,7 @@ import { foldForSearch } from '@/lib/search';
 import { MEASURE_LABELS } from '@/lib/workout-format';
 
 import { TagChips } from './tag-chips';
-import { Button, Card, Chip, ErrorText, Field, Loading, Row, Txt, useColors, Wrap } from './ui';
+import { Button, Card, Chip, ErrorText, Field, ListSkeleton, Row, Txt, useColors, Wrap } from './ui';
 
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
@@ -79,7 +79,7 @@ export function ExercisePicker({
               <Chip key={m} label={MEASURE_LABELS[m]} selected={measureType === m} onPress={() => setMeasureType(m)} />
             ))}
           </Wrap>
-          <Txt muted size={13}>
+          <Txt muted size={14}>
             Etiketler (isteğe bağlı)
           </Txt>
           <TagChips tags={allTags} selected={newTagIds} onToggle={(id) => setNewTagIds((l) => toggle(l, id))} />
@@ -126,7 +126,7 @@ export function ExercisePicker({
           ) : null}
         </>
       )}
-      {exercises.isLoading ? <Loading /> : null}
+      {exercises.isLoading ? <ListSkeleton /> : null}
       <ErrorText error={exercises.error ?? tags.error} />
     </View>
   );
@@ -135,7 +135,7 @@ export function ExercisePicker({
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
       <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: 16, paddingHorizontal: 16, gap: 12 }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Txt bold size={20}>
+          <Txt bold size={22}>
             {editing ? editing.name : 'Egzersiz seç'}
           </Txt>
           <Button small variant="secondary" title={editing ? 'Geri' : 'Kapat'} onPress={editing ? () => setEditing(null) : close} />
@@ -165,13 +165,13 @@ export function ExercisePicker({
                       <Txt bold color={item.custom ? c.accent.purple : undefined}>
                         {item.name}
                       </Txt>
-                      <Txt muted size={13}>
+                      <Txt muted size={14}>
                         {[MEASURE_LABELS[item.measureType], item.custom ? 'Senin eklediğin' : null].filter(Boolean).join(' · ')}
                       </Txt>
                       {own.length > 0 ? (
-                        <Txt muted size={13}>
+                        <Txt muted size={14}>
                           {own.map((t, i) => (
-                            <Txt key={t.id} size={13} color={t.custom ? c.accent.purple : c.muted}>
+                            <Txt key={t.id} size={14} color={t.custom ? c.accent.purple : c.muted}>
                               {i > 0 ? ' · ' : ''}
                               {t.name}
                             </Txt>
@@ -181,7 +181,7 @@ export function ExercisePicker({
                     </Pressable>
                     {item.tagIds ? (
                       <Pressable onPress={() => setEditing(item)} hitSlop={8} accessibilityLabel={`${item.name} etiketleri`}>
-                        <Txt size={13} color={c.primary}>
+                        <Txt size={14} color={c.primary}>
                           Etiketle
                         </Txt>
                       </Pressable>

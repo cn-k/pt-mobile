@@ -12,11 +12,11 @@ export function UpgradeRequired() {
   return (
     <Screen>
       <Card>
-        <Txt bold size={20}>
+        <Txt bold size={22}>
           Güncelleme gerekli
         </Txt>
         <Txt>{"Fitle'ın bu sürümü artık desteklenmiyor. Devam etmek için uygulamanın yeni sürümünü mağazadan indirin."}</Txt>
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           Kurulu sürüm: {APP_VERSION}
         </Txt>
         <Button title="Güncelle" icon="share" onPress={() => Linking.openURL(`${config.apiUrl}/`)} />

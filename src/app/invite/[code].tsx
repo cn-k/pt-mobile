@@ -18,13 +18,13 @@ export default function InviteScreen() {
     return (
       <Screen withTopInset={false}>
         <Card>
-          <Txt bold size={20}>
+          <Txt bold size={22}>
             Hoca daveti
           </Txt>
           <Txt>
             Davet kodu: <Txt bold>{normalized}</Txt>
           </Txt>
-          <Txt muted size={13}>
+          <Txt muted size={14}>
             Daveti kabul etmek için önce hesap oluştur ya da giriş yap. Sonra bu davete otomatik olarak geri döneceksin.
           </Txt>
           <Button
@@ -48,7 +48,7 @@ function AcceptInvite({ code: normalized }: { code: string }) {
   return (
     <Screen withTopInset={false}>
       <Card>
-        <Txt bold size={20}>
+        <Txt bold size={22}>
           Hoca daveti
         </Txt>
         <Txt>
@@ -61,7 +61,7 @@ function AcceptInvite({ code: normalized }: { code: string }) {
           </>
         ) : (
           <>
-            <Txt muted size={13}>
+            <Txt muted size={14}>
               Kabul ettiğinizde bu hocanın öğrencisi olarak eklenirsiniz.
             </Txt>
             <ErrorText error={accept.error} />

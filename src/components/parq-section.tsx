@@ -58,7 +58,7 @@ export function ParqSection({ rel }: { rel: Relationship }) {
           <Txt bold color={c.warning}>
             {previous ? 'Sağlık formu yeniden dolduruldu' : 'Yeni sağlık formu'}
           </Txt>
-          <Txt muted size={13}>
+          <Txt muted size={14}>
             İnceledikten sonra “Gördüm”e bas; o zamana kadar uyarı kalır.
           </Txt>
           <ErrorText error={review.error} />
@@ -69,12 +69,12 @@ export function ParqSection({ rel }: { rel: Relationship }) {
         <Card>
           <Txt bold>{formatDate(previous.createdAt)} tarihli forma göre değişenler</Txt>
           {changes.length === 0 ? (
-            <Txt muted size={13}>
+            <Txt muted size={14}>
               Yanıtlarda değişiklik yok.
             </Txt>
           ) : (
             changes.map((line) => (
-              <Txt key={line} size={13}>
+              <Txt key={line} size={14}>
                 • {line}
               </Txt>
             ))
@@ -117,7 +117,7 @@ export function ParqAlert({ rel }: { rel: Relationship | undefined }) {
           <Txt bold color={c.warning}>
             Sağlık formu doldurulmamış ›
           </Txt>
-          <Txt muted size={13}>
+          <Txt muted size={14}>
             {rel.student.displayName} sağlık formunu (PAR-Q+) henüz doldurmadı. Derse başlamadan önce doldurmasını iste.
           </Txt>
         </Card>
@@ -134,7 +134,7 @@ export function ParqAlert({ rel }: { rel: Relationship | undefined }) {
         <Txt bold color={c.warning}>
           Sağlık formu değişti, henüz görmedin ›
         </Txt>
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           {rel.student.displayName} formu yeni doldurdu. Derse başlamadan önce incele.
         </Txt>
       </Card>
@@ -159,11 +159,11 @@ function ParqResult({ parq, isStudent }: { parq: Parq; isStudent: boolean }) {
         <Txt bold color={color}>
           {parq.expired ? 'Formun süresi doldu' : parq.cleared ? 'Fiziksel aktiviteye engel yok' : 'Uzmana danışılmalı'}
         </Txt>
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           {formatDate(parq.createdAt)} tarihinde dolduruldu · 12 ay geçerli
         </Txt>
         {!parq.cleared ? (
-          <Txt size={13}>
+          <Txt size={14}>
             {isStudent
               ? 'Aktivite düzeyini artırmadan önce doktoruna ya da yetkin bir egzersiz uzmanına danış.'
               : 'Aktivite düzeyini artırmadan önce öğrencinin doktora ya da yetkin bir egzersiz uzmanına danışması gerekir.'}
@@ -174,15 +174,15 @@ function ParqResult({ parq, isStudent }: { parq: Parq; isStudent: boolean }) {
         <Card>
           <Txt bold>Yanıtlar</Txt>
           {answered.map((q) => (
-            <Txt key={q.key} size={13}>
+            <Txt key={q.key} size={14}>
               • {q.text}{' '}
-              <Txt bold size={13} color={parq.answers[q.key] ? c.warning : c.success}>
+              <Txt bold size={14} color={parq.answers[q.key] ? c.warning : c.success}>
                 {parq.answers[q.key] ? 'Evet' : 'Hayır'}
               </Txt>
             </Txt>
           ))}
           {notes.map((n, i) => (
-            <Txt key={i} muted size={13}>
+            <Txt key={i} muted size={14}>
               {n}
             </Txt>
           ))}
@@ -240,7 +240,7 @@ function ParqForm({ relationshipId, onDone }: { relationshipId: string; onDone: 
     <>
       <Card>
         <Txt bold>2020 PAR-Q+</Txt>
-        <Txt size={13}>{PARQ_INTRO}</Txt>
+        <Txt size={14}>{PARQ_INTRO}</Txt>
       </Card>
       <SectionTitle>Genel sağlık soruları</SectionTitle>
       {PARQ_GENERAL.map((q) => (
@@ -264,7 +264,7 @@ function ParqForm({ relationshipId, onDone }: { relationshipId: string; onDone: 
       <Card>
         <Txt bold>Egzersizi ertele</Txt>
         {PARQ_POSTPONE.map((t) => (
-          <Txt key={t} size={13}>
+          <Txt key={t} size={14}>
             • {t}
           </Txt>
         ))}

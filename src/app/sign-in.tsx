@@ -57,7 +57,7 @@ export default function SignInScreen() {
         {invite ? (
           <Card>
             <Txt bold>Hocanın davetiyle geldin</Txt>
-            <Txt muted size={13}>
+            <Txt muted size={14}>
               Davet kodu {invite}. Hesabını oluştur ya da giriş yap; ardından daveti kabul edeceğin ekran açılacak.
             </Txt>
           </Card>
@@ -65,7 +65,7 @@ export default function SignInScreen() {
         {isDev ? (
           <Card>
             <Txt bold>Geliştirme modu</Txt>
-            <Txt muted size={13}>
+            <Txt muted size={14}>
               Firebase kapalı, şifre gerekmez. Farklı e-postalarla girip hoca ve öğrenci olarak deneyebilirsiniz.
             </Txt>
           </Card>
@@ -99,7 +99,7 @@ export default function SignInScreen() {
                 <Chip label="Hayır, ders alıyorum" selected={!isTrainer} onPress={() => setIsTrainer(false)} />
                 <Chip label="Evet, hocayım" selected={isTrainer} onPress={() => setIsTrainer(true)} />
               </Wrap>
-              <Txt muted size={13}>
+              <Txt muted size={14}>
                 Hocalar program yazar, öğrenci davet eder ve paket ekler. Bunu Profil ekranından sonradan değiştirebilirsin.
               </Txt>
             </>

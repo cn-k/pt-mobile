@@ -212,7 +212,7 @@ function TrendBody({ items, def, adultOf }: { items: Measurement[]; def: SeriesD
     <>
       <Row style={{ alignItems: 'flex-end' }}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Txt bold size={24}>
+          <Txt bold size={22}>
             {withUnit(values[selected], def.unit, def.digits)}
           </Txt>
           <Txt muted size={12}>
@@ -277,16 +277,16 @@ function CompositionBody({ items }: { items: Measurement[] }) {
     <>
       <Row style={{ alignItems: 'flex-end' }}>
         <View style={{ flex: 1, gap: 2 }}>
-          <Txt bold size={20}>
+          <Txt bold size={22}>
             {fmt(now.lean)} kg yağsız
           </Txt>
-          <Txt muted size={13}>
+          <Txt muted size={14}>
             {fmt(now.fat)} kg yağ · {formatBirthDate(now.on)}
           </Txt>
         </View>
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
-          <Txt size={13}>Yağsız {signed(lastP.lean - firstP.lean)} kg</Txt>
-          <Txt size={13}>Yağ {signed(lastP.fat - firstP.fat)} kg</Txt>
+          <Txt size={14}>Yağsız {signed(lastP.lean - firstP.lean)} kg</Txt>
+          <Txt size={14}>Yağ {signed(lastP.fat - firstP.fat)} kg</Txt>
         </View>
       </Row>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: CHART_HEIGHT }}>

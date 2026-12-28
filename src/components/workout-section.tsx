@@ -77,7 +77,7 @@ export function WorkoutSection({ session }: { session: Session }) {
         <IconTile icon="dumbbell" />
         <View style={{ flex: 1, gap: 2 }}>
           <Txt bold>{w ? w.name : 'Antrenman'}</Txt>
-          <Txt muted size={13}>
+          <Txt muted size={14}>
             {w ? `${w.exercises.length} egzersiz · ${loggedCount}/${plannedCount} set girildi` : 'Bu derse henüz antrenman eklenmedi'}
           </Txt>
         </View>
@@ -115,7 +115,7 @@ export function WorkoutSection({ session }: { session: Session }) {
         </>
       ) : suggestion && canPlan ? (
         <View style={{ gap: 8 }}>
-          <Txt muted size={13}>
+          <Txt muted size={14}>
             Sıradaki antrenman · {suggestion.programName}
           </Txt>
           <Button
@@ -218,7 +218,7 @@ function ProgramDayPicker({
         {programs.data && all.length === 0 ? (
           <Card style={{ alignItems: 'center', gap: 8, paddingVertical: 24 }}>
             <Txt bold>Henüz programınız yok</Txt>
-            <Txt muted size={13} style={{ textAlign: 'center' }}>
+            <Txt muted size={14} style={{ textAlign: 'center' }}>
               Program yazarsanız günlerinden birini derse ekleyebilirsiniz. Ya da yukarıdan programsız başlayın.
             </Txt>
             <Button
@@ -238,7 +238,7 @@ function ProgramDayPicker({
           <>
             <SectionTitle>{noAssigned ? 'Programların' : 'Program'}</SectionTitle>
             {noAssigned ? (
-              <Txt muted size={13}>
+              <Txt muted size={14}>
                 {studentName} için atanmış program yok. Bir gün seçersen yalnızca bu derse eklenir.
               </Txt>
             ) : null}
@@ -292,17 +292,17 @@ function ProgramDayPicker({
                         </Txt>
                       </View>
                       <View style={{ flex: 1, gap: 2 }}>
-                        <Txt bold size={17}>
+                        <Txt bold size={18}>
                           {d.name}
                         </Txt>
-                        <Txt muted size={13}>
+                        <Txt muted size={14}>
                           {d.exerciseCount} egzersiz
                         </Txt>
                       </View>
                       <Icon name="plus" size={18} color={c.primary} />
                     </Row>
                     {preview.length > 0 ? (
-                      <Txt muted size={13} numberOfLines={2}>
+                      <Txt muted size={14} numberOfLines={2}>
                         {preview.join(' · ')}
                         {more > 0 ? ` · +${more}` : ''}
                       </Txt>

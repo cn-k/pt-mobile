@@ -85,7 +85,7 @@ export function VerifyEmailBanner() {
   return (
     <Card style={{ borderLeftWidth: 4, borderLeftColor: c.warning }}>
       <Txt bold>E-posta adresini doğrula</Txt>
-      <Txt muted size={13}>
+      <Txt muted size={14}>
         {me.data.email} adresine bir doğrulama bağlantısı gönderdik. Hocaların sana e-postayla davet gönderebilmesi için gerekli. Doğrulayınca bu kutu kendiliğinden kapanır.
       </Txt>
       <Row style={{ gap: 8 }}>

@@ -47,7 +47,7 @@ function ReadinessCard({ emailVerified, name }: { emailVerified: boolean; name: 
     <>
       <Card>
         <Txt bold>Davet göndermeden önce</Txt>
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           Öğrencilerin daveti kimin gönderdiğini bilsin ve başkası senin adına davet gönderemesin diye bunlar gerekli.
         </Txt>
         <CheckItem ok={emailVerified} text="E-posta adresi doğrulandı" />
@@ -83,7 +83,7 @@ function CardHeader({ icon, title, text }: { icon: IconName; title: string; text
       <IconTile icon={icon} />
       <View style={{ flex: 1, gap: 2 }}>
         <Txt bold>{title}</Txt>
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           {text}
         </Txt>
       </View>

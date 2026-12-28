@@ -75,7 +75,7 @@ export function WeekStrip({
               <Txt size={12} color={isSelected ? c.primary : c.muted}>
                 {dayShortName(day)}
               </Txt>
-              <Txt bold size={17} color={fg}>
+              <Txt bold size={18} color={fg}>
                 {day.getDate()}
               </Txt>
               {marks ? marks(day) : null}

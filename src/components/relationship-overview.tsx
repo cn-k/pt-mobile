@@ -3,7 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
 import { AssignedProgramCard, canSeeBodyData, EndRelationshipLink, usePageRelationship } from '@/components/relationship-parts';
-import { ActionButton, Avatar, Card, ErrorText, ListGroup, ListRow, Loading, Row, Screen, StatTile, Txt, useColors } from '@/components/ui';
+import { ActionButton, Avatar, Card, ErrorText, ListGroup, ListRow, ListSkeleton, Row, Screen, StatTile, Txt, useColors } from '@/components/ui';
 import { Icon } from '@/components/icon';
 import { ParqAlert } from '@/components/parq-section';
 import { SetsAlert } from '@/components/set-permission';
@@ -91,7 +91,7 @@ export function RelationshipOverview({
     </Screen>
   );
 
-  if (rels.isLoading || credits.isLoading) return shell(<Loading />);
+  if (rels.isLoading || credits.isLoading) return shell(<ListSkeleton />);
   if (!rel || !person) return shell(<ErrorText error={rels.error ?? new Error('Bulunamadı')} />);
 
   const isTrainer = rel.myRole === 'trainer';
@@ -125,7 +125,7 @@ export function RelationshipOverview({
         <Txt bold color={colors.warning}>
           {isTrainer ? 'Pasif öğrenci' : `${person.displayName} ile çalışma bitti`}
         </Txt>
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           {isTrainer
             ? 'Geçmiş dersler ve paketler burada kalır. Yeni bir davet kodu paylaşırsanız öğrenci kaldığı yerden devam eder: kalan hakları, dersleri ve gelişimi geri gelir.'
             : 'Geçmiş derslerin, gelişimin ve paketlerin burada kalır.'}
@@ -233,11 +233,11 @@ export function RelationshipOverview({
               <Txt muted size={12}>
                 {active ? 'Hocan' : 'Eski hocan'}
               </Txt>
-              <Txt bold size={17}>
+              <Txt bold size={18}>
                 {person.displayName}
               </Txt>
               {email ? (
-                <Txt muted size={13} numberOfLines={1}>
+                <Txt muted size={14} numberOfLines={1}>
                   {email}
                 </Txt>
               ) : null}
@@ -300,11 +300,11 @@ export function RelationshipOverview({
         <Txt bold size={22}>
           {person.displayName}
         </Txt>
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           {facts.join(' · ')}
         </Txt>
         {email ? (
-          <Txt muted size={13}>
+          <Txt muted size={14}>
             {email}
           </Txt>
         ) : null}

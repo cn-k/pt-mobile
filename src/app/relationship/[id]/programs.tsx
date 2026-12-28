@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { usePageRelationship } from '@/components/relationship-parts';
-import { ErrorText, ListGroup, ListRow, Loading, Screen, Txt } from '@/components/ui';
+import { ErrorText, ListGroup, ListRow, ListSkeleton, Screen, Txt } from '@/components/ui';
 import { useProgramHistory } from '@/lib/api';
 import { formatDate } from '@/lib/credits';
 import { toLocalDateString } from '@/lib/dates';
@@ -19,7 +19,7 @@ export default function PastProgramsScreen() {
 
   return (
     <Screen withTopInset={false} refreshing={history.isRefetching} onRefresh={() => history.refetch()}>
-      {history.isLoading ? <Loading /> : null}
+      {history.isLoading ? <ListSkeleton /> : null}
       <ErrorText error={history.error} />
       {history.data && past.length === 0 ? <Txt muted>Eski program yok.</Txt> : null}
       {past.length > 0 ? (

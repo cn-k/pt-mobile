@@ -36,7 +36,7 @@ function ProgramSharingCard({ rel }: { rel: Relationship }) {
       <Row style={{ gap: 12 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Txt>Programı öğrenci görebilsin</Txt>
-          <Txt muted size={13}>
+          <Txt muted size={14}>
             {rel.programShared
               ? 'Öğrenci günleri, egzersizleri ve hedefleri görebilir.'
               : 'Öğrenci sadece programın ve günlerin adını görür. Derslerine eklenen antrenmanları her zaman görür.'}
@@ -60,7 +60,7 @@ function CalendarSharingCard({ rel }: { rel: Relationship }) {
       <Row style={{ gap: 12 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Txt>Dolu saatlerimi öğrenci görebilsin</Txt>
-          <Txt muted size={13}>
+          <Txt muted size={14}>
             {on
               ? 'Öğrenci ders isterken senin dolu saatlerini görür, o saatleri seçemez. Başka öğrencilerin kim olduğu görünmez.'
               : 'Öğrenci dolu saatlerini önceden görmez; dolu bir saati seçerse gönderirken "hocanın o saatte başka dersi var" uyarısı alır.'}
@@ -84,7 +84,7 @@ function MeasurementEvaluationCard({ rel }: { rel: Relationship }) {
       <Row style={{ gap: 12 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Txt>Ölçüm değerlendirmesini öğrenci görebilsin</Txt>
-          <Txt muted size={13}>
+          <Txt muted size={14}>
             {on
               ? 'Öğrenci BMI, bel/boy ve bel/kalça oranlarını, çevreyle yağ tahminini ve renkli aralıkları görür.'
               : 'Öğrenci kilo, yağ oranı, bel gibi kayıtlı ölçülerini ve değişimlerini görür; hesaplanan oranları ve renkli aralıkları görmez.'}

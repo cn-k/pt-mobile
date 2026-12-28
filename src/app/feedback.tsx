@@ -25,7 +25,7 @@ export default function FeedbackScreen() {
 
   return (
     <Screen withTopInset={false}>
-      <Txt muted size={13}>
+      <Txt muted size={14}>
         Bir hata mı buldun, bir şey mi eksik, ya da hoşuna giden bir şey mi var? Yaz, doğrudan uygulamayı geliştirene ulaşır.
       </Txt>
       <Field

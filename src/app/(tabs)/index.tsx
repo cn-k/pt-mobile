@@ -4,7 +4,7 @@ import { Alert, Pressable, View } from 'react-native';
 
 import { RescheduleRequestCard } from '@/components/reschedule-request';
 import { counterpartName, SessionRow } from '@/components/session-row';
-import { Avatar, Button, Card, ErrorText, IconButton, Loading, Row, Screen, SectionTitle, Txt, useColors } from '@/components/ui';
+import { Avatar, Button, Card, ErrorText, IconButton, ListSkeleton, Row, Screen, SectionTitle, Txt, useColors } from '@/components/ui';
 import { VerifyEmailBanner } from '@/components/verify-email-banner';
 import { WeekStrip } from '@/components/week-strip';
 import {
@@ -62,7 +62,7 @@ export default function CalendarScreen() {
         }}
       />
 
-      {week.isLoading ? <Loading /> : null}
+      {week.isLoading ? <ListSkeleton /> : null}
       {week.error ? <ErrorText error={week.error} /> : null}
 
       {week.data ? (
@@ -81,7 +81,7 @@ export default function CalendarScreen() {
             ) : null}
           </Row>
           {dayItems.length === 0 ? (
-            <Txt muted size={13}>
+            <Txt muted size={14}>
               Ders yok
             </Txt>
           ) : (
@@ -130,7 +130,7 @@ function UnansweredRequests({ sessions }: { sessions: Session[] }) {
   return (
     <View style={{ gap: 10 }}>
       <SectionTitle>Yanıtsız kalanlar</SectionTitle>
-      <Txt muted size={13}>
+      <Txt muted size={14}>
         Bu isteklere zamanında yanıt vermedin. Ders yapıldıysa işaretle; yapılmadıysa kaldır.
       </Txt>
       {sessions.map((s) => (
@@ -139,7 +139,7 @@ function UnansweredRequests({ sessions }: { sessions: Session[] }) {
             <Avatar name={counterpartName(s)} size={40} />
             <View style={{ flex: 1, gap: 2 }}>
               <Txt bold>{counterpartName(s)}</Txt>
-              <Txt muted size={13}>
+              <Txt muted size={14}>
                 {formatDayLong(s.startsAt)}, {formatTime(s.startsAt)}-{formatTime(s.endsAt)}
               </Txt>
             </View>
@@ -205,23 +205,23 @@ function PendingRequests({ sessions }: { sessions: Session[] }) {
               <Avatar name={counterpartName(first)} size={40} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Txt bold>{counterpartName(first)}</Txt>
-                <Txt muted size={13}>
+                <Txt muted size={14}>
                   {formatDayLong(first.startsAt)}, {formatTime(first.startsAt)}-{formatTime(first.endsAt)}
                 </Txt>
               </View>
             </Row>
             {isSeries ? (
-              <Txt muted size={13}>
+              <Txt muted size={14}>
                 Her hafta tekrarlayan ders ({group.length} ders görünüyor). Yanıtınız tüm seriye uygulanır.
               </Txt>
             ) : null}
             {first.isGroup ? (
-              <Txt muted size={13}>
+              <Txt muted size={14}>
                 Grup dersi daveti
               </Txt>
             ) : null}
             {first.location.text ? (
-              <Txt muted size={13}>
+              <Txt muted size={14}>
                 {first.location.text}
               </Txt>
             ) : null}

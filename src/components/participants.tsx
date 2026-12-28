@@ -66,12 +66,12 @@ export function Participants({ session: s }: { session: Session }) {
                 <View style={{ flex: 1, gap: 2 }}>
                   <Txt bold>{p.displayName}</Txt>
                   {note ? (
-                    <Txt muted size={13}>
+                    <Txt muted size={14}>
                       {note}
                     </Txt>
                   ) : null}
                   {noCredit ? (
-                    <Txt size={13} color={c.warning}>
+                    <Txt size={14} color={c.warning}>
                       Pakette hak yok
                     </Txt>
                   ) : null}

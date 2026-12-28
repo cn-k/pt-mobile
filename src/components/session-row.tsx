@@ -44,7 +44,7 @@ export function SessionRow({ session, first = true }: { session: Session; first?
         borderTopColor: c.border,
         opacity: pressed ? 0.6 : cancelled ? 0.5 : 1,
       })}>
-      <View style={{ width: 46 }}>
+      <View style={{ width: 50 }}>
         <Txt bold>{formatTime(session.startsAt)}</Txt>
         <Txt muted size={12}>
           {formatTime(session.endsAt)}
@@ -56,18 +56,18 @@ export function SessionRow({ session, first = true }: { session: Session; first?
           {name}
         </Txt>
         {details.length > 0 ? (
-          <Txt muted size={13} numberOfLines={1}>
+          <Txt muted size={14} numberOfLines={1}>
             {details.join(' · ')}
           </Txt>
         ) : null}
         {/* "Planlandı" is the usual state; only unusual states get a badge. */}
         {session.proposedStartsAt ? (
-          <Txt size={13} color={c.warning}>
+          <Txt size={14} color={c.warning}>
             Saat değişikliği bekliyor
           </Txt>
         ) : null}
         {session.isGroup && session.canRespond ? (
-          <Txt size={13} color={c.warning}>
+          <Txt size={14} color={c.warning}>
             Yanıtın bekleniyor
           </Txt>
         ) : null}

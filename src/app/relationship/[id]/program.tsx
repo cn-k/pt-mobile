@@ -23,7 +23,7 @@ export default function AssignedProgramScreen() {
             <Txt bold size={22}>
               {p.name}
             </Txt>
-            <Txt muted size={13}>
+            <Txt muted size={14}>
               {p.days.length} gün · {p.days.reduce((n, d) => n + d.exercises.length, 0)} egzersiz
             </Txt>
             {p.notes ? <Txt size={14}>{p.notes}</Txt> : null}
@@ -42,17 +42,17 @@ export default function AssignedProgramScreen() {
                 </Txt>
               </Row>
               {d.exercises.length === 0 ? (
-                <Txt muted size={13}>
+                <Txt muted size={14}>
                   Bu günde egzersiz yok.
                 </Txt>
               ) : null}
               {d.exercises.map((e, j) => (
                 <View key={e.id} style={{ gap: 2, paddingTop: 10, borderTopWidth: j === 0 ? 0 : 1, borderTopColor: c.border }}>
                   <Txt bold>{e.exercise.name}</Txt>
-                  <Txt muted size={13}>
+                  <Txt muted size={14}>
                     {targetText(e)}
                   </Txt>
-                  {e.notes ? <Txt size={13}>{e.notes}</Txt> : null}
+                  {e.notes ? <Txt size={14}>{e.notes}</Txt> : null}
                 </View>
               ))}
             </Card>

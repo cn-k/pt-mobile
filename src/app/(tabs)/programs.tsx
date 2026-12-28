@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Button, Card, ErrorText, IconButton, IconTile, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
+import { Button, Card, ErrorText, IconButton, IconTile, ListSkeleton, Row, Screen, Txt, useColors } from '@/components/ui';
 import { type ProgramSummary, usePrograms } from '@/lib/api';
 import { useRefreshOnFocus } from '@/lib/refresh';
 
@@ -20,7 +20,7 @@ export default function ProgramsScreen() {
       right={<IconButton icon="plus" label="Yeni" accessibilityLabel="Yeni program" onPress={() => openProgram('new')} />}
       refreshing={programs.isRefetching}
       onRefresh={() => programs.refetch()}>
-      {programs.isLoading ? <Loading /> : null}
+      {programs.isLoading ? <ListSkeleton /> : null}
       <ErrorText error={programs.error} />
 
       {programs.data && list.length === 0 ? (
@@ -29,10 +29,10 @@ export default function ProgramsScreen() {
             style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.primaryTint, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="dumbbell" size={26} color={c.primary} />
           </View>
-          <Txt bold size={17}>
+          <Txt bold size={18}>
             Henüz programınız yok
           </Txt>
-          <Txt muted size={13} style={{ textAlign: 'center' }}>
+          <Txt muted size={14} style={{ textAlign: 'center' }}>
             Program şablonlarınızı burada yazın. Bir derse programın bir gününü (ör. Pull Day) antrenman olarak ekleyebilirsiniz.
           </Txt>
           <Button small variant="secondary" icon="plus" title="Program oluştur" onPress={() => openProgram('new')} />
@@ -56,10 +56,10 @@ function ProgramCard({ p }: { p: ProgramSummary }) {
         <Row style={{ gap: 12 }}>
           <IconTile icon="dumbbell" size={40} />
           <View style={{ flex: 1, gap: 2 }}>
-            <Txt bold size={17} numberOfLines={1}>
+            <Txt bold size={18} numberOfLines={1}>
               {p.name}
             </Txt>
-            <Txt muted size={13}>
+            <Txt muted size={14}>
               {p.days.length} gün · {exerciseCount} egzersiz
             </Txt>
           </View>
@@ -69,9 +69,9 @@ function ProgramCard({ p }: { p: ProgramSummary }) {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {p.days.map((d) => (
               <View key={d.id} style={{ backgroundColor: c.chip, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}>
-                <Txt size={13}>
+                <Txt size={14}>
                   {d.name}
-                  <Txt size={13} muted>{` · ${d.exerciseCount}`}</Txt>
+                  <Txt size={14} muted>{` · ${d.exerciseCount}`}</Txt>
                 </Txt>
               </View>
             ))}

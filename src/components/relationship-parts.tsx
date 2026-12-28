@@ -53,7 +53,7 @@ export function HealthConsentNotice({ rel }: { rel: Relationship }) {
   return (
     <Card>
       <Txt bold>Sağlık verisi rızası gerekli</Txt>
-      <Txt muted size={13}>
+      <Txt muted size={14}>
         {isStudent
           ? "Sağlık formun ve ölçümlerin ancak açık rıza verirsen kaydedilebilir. Profil'den onay verebilirsin."
           : "Öğrencin sağlık verileri için açık rıza vermedi; ölçüm ve sağlık formu kaydedilemez. Profil'inden onay vermesini iste."}
@@ -84,21 +84,21 @@ export function AttendanceSection({ relationshipId }: { relationshipId: string }
         <Row key={i} style={{ alignItems: 'stretch' }}>
           {tiles.slice(i, i + 2).map(([label, value]) => (
             <Card key={label} style={{ flex: 1 }}>
-              <Txt bold size={24}>
+              <Txt bold size={22}>
                 {value}
               </Txt>
-              <Txt muted size={13}>
+              <Txt muted size={14}>
                 {label}
               </Txt>
             </Card>
           ))}
         </Row>
       ))}
-      <Txt muted size={13}>
+      <Txt muted size={14}>
         {m.firstSessionAt ? `İlk ders: ${formatDayLong(m.firstSessionAt)}` : 'Henüz yapılan ders yok.'}
         {m.lastSessionAt ? ` · Son ders: ${formatDayLong(m.lastSessionAt)}` : ''}
       </Txt>
-      <Txt muted size={13}>
+      <Txt muted size={14}>
         Haftalık ortalama son 8 haftaya göre. Gelme oranı: yapılan / (yapılan + gelmediği + geç iptal).
       </Txt>
     </>
@@ -143,11 +143,11 @@ export function HistorySection({
               <Txt>
                 {formatDayLong(s.startsAt)} · {formatTime(s.startsAt)}
               </Txt>
-              <Txt muted size={13}>
+              <Txt muted size={14}>
                 {s.status === 'no_show' ? 'Gelmedi' : (s.workoutName ?? 'Antrenman eklenmedi')}
               </Txt>
             </View>
-            <Txt muted size={20}>
+            <Txt muted size={22}>
               ›
             </Txt>
           </Pressable>
@@ -181,14 +181,14 @@ export function AssignedProgramCard({ rel, since, onOpen }: { rel: Relationship;
         <IconTile icon="list" />
         <Pressable style={{ flex: 1, gap: 2 }} disabled={!onOpen} onPress={onOpen} accessibilityRole="button">
           <Txt bold>{current ? `${current.name}${onOpen ? ' ›' : ''}` : 'Program atanmadı'}</Txt>
-          <Txt muted size={13}>
+          <Txt muted size={14}>
             {since ?? 'Atanmış program'}
           </Txt>
         </Pressable>
         <Button small variant="secondary" title={open ? 'Kapat' : current ? 'Değiştir' : 'Program ata'} onPress={() => setOpen(!open)} />
       </Row>
       {!open && !current ? (
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           Atadığınız program, bu öğrencinin derslerine antrenman eklerken önce gösterilir.
         </Txt>
       ) : null}
@@ -226,7 +226,7 @@ export function AssignedProgramCard({ rel, since, onOpen }: { rel: Relationship;
                 })}>
                 <View style={{ flex: 1 }}>
                   <Txt bold={selected}>{p.name}</Txt>
-                  <Txt muted size={13}>
+                  <Txt muted size={14}>
                     {p.days.length} gün
                   </Txt>
                 </View>
@@ -292,27 +292,27 @@ export function SummaryCard({ c }: { c: CreditSummary }) {
         {c.remaining}
       </Txt>
       {c.reserved > 0 ? (
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           {c.reserved} ders için hak ayrıldı (henüz yapılmadı)
         </Txt>
       ) : null}
       {c.uncoveredUpcoming > 0 ? (
-        <Txt color={colors.warning} size={13}>
+        <Txt color={colors.warning} size={14}>
           {c.uncoveredUpcoming} planlı ders paketten karşılanmıyor. Yeni paket eklenince otomatik karşılanır.
         </Txt>
       ) : null}
       {c.uncoveredPast > 0 ? (
-        <Txt color={colors.warning} size={13}>
+        <Txt color={colors.warning} size={14}>
           {c.uncoveredPast} ders paket olmadan yapıldı.
         </Txt>
       ) : null}
       {c.myRole === 'trainer' && (c.uncoveredPastLessons?.length ?? 0) > 0 ? <UncoveredLessons c={c} /> : null}
       <View style={{ gap: 2, marginTop: 4 }}>
-        <Txt bold size={13}>
+        <Txt bold size={14}>
           Hocanın kuralları
         </Txt>
         {policyText(c.policy).map((line) => (
-          <Txt key={line} muted size={13}>
+          <Txt key={line} muted size={14}>
             {line}
           </Txt>
         ))}
@@ -344,10 +344,10 @@ function UncoveredLessons({ c }: { c: CreditSummary }) {
 
   return (
     <View style={{ gap: 8, marginTop: 6, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border }}>
-      <Txt bold size={13}>
+      <Txt bold size={14}>
         Hakka işlenmemiş dersler
       </Txt>
-      <Txt muted size={13}>
+      <Txt muted size={14}>
         Bu dersler paketten önce ya da hak yokken yapıldı. İstersen şimdi paketten düşebilirsin; düşülmeyecekse (deneme dersi gibi) kapat.
       </Txt>
       {lessons.map((l) => {
@@ -421,7 +421,7 @@ export function NewPackageCard({ relationshipId }: { relationshipId: string }) {
   return (
     <Card>
       <Txt bold>Yeni paket</Txt>
-      <Txt muted size={13}>
+      <Txt muted size={14}>
         Paket bugünden itibaren yapılan dersleri karşılar. Onaylanmış ama paketsiz kalan dersler hemen bu paketten karşılanır.
       </Txt>
       <Wrap>
@@ -430,7 +430,7 @@ export function NewPackageCard({ relationshipId }: { relationshipId: string }) {
         ))}
       </Wrap>
       <Field label="Ders sayısı" value={credits} onChangeText={setCredits} keyboardType="number-pad" />
-      <Txt muted size={13}>
+      <Txt muted size={14}>
         Geçerlilik
       </Txt>
       <Wrap>
@@ -500,25 +500,25 @@ export function PackageCard({
   const card = (
     <Card style={inactive ? { opacity: 0.6 } : undefined}>
       <Row>
-        <Txt bold size={17} style={{ flex: 1 }}>
+        <Txt bold size={18} style={{ flex: 1 }}>
           {p.totalCredits} derslik paket
         </Txt>
         {p.status === 'closed' ? <Txt muted>Kapatıldı</Txt> : p.expired ? <Txt muted>Süresi doldu</Txt> : null}
       </Row>
       <ProgressBar used={used} reserved={p.reserved} total={total} />
-      <Txt size={13}>
+      <Txt size={14}>
         {p.remaining} kaldı · {p.consumed} yapıldı · {p.reserved} ayrıldı
         {p.burned > 0 ? ` · ${p.burned} yandı` : ''}
         {p.adjustments !== 0 ? ` · düzeltme ${p.adjustments > 0 ? '+' : ''}${p.adjustments}` : ''}
       </Txt>
-      <Txt muted size={13}>
+      <Txt muted size={14}>
         {packageDates(p)}
         {p.price !== null ? `\n${formatPrice(p.price)}` : ''}
       </Txt>
-      {p.note ? <Txt size={13}>{p.note}</Txt> : null}
+      {p.note ? <Txt size={14}>{p.note}</Txt> : null}
       {p.paid === undefined ? null : (
         <Row style={{ justifyContent: 'space-between' }}>
-          <Txt bold size={13} color={p.paid ? colors.success : colors.warning}>
+          <Txt bold size={14} color={p.paid ? colors.success : colors.warning}>
             {p.paid ? 'Ödeme alındı' : 'Ödeme alınmadı'}
           </Txt>
           {editable ? (

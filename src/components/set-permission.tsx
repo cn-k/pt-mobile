@@ -19,7 +19,7 @@ export function SetPermissionCard({ rel }: { rel: Relationship }) {
     <Card>
       <Txt>Öğrenci set girebilsin mi?</Txt>
       <Segmented<SetPermission> options={OPTIONS} value={value} onChange={(next) => update.mutate(next)} />
-      <Txt muted size={13}>
+      <Txt muted size={14}>
         {OPTIONS.find((o) => o.key === value)?.help}
         {value === 'deny' ? '' : ' Ders gününden sonraki günün sonuna kadar değiştirebilir.'}
       </Txt>
@@ -43,7 +43,7 @@ export function SetsAlert({ rel, sessionId }: { rel: Relationship | undefined; s
         <Txt bold color={c.warning}>
           Öğrenci set girdi, henüz bakmadın ›
         </Txt>
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           {rel.student.displayName}
           {!sessionId && unseen.length > 1 ? ` · ${unseen.length} derste` : ''}
         </Txt>

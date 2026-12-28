@@ -94,13 +94,13 @@ export default function SessionDetailScreen() {
         <Txt bold size={22}>
           {counterpartName(s)}
         </Txt>
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           {groupTrainer ? 'Katılımcılar aşağıda' : s.myRole === 'trainer' ? 'Öğrenciniz' : 'Hocanız'}
         </Txt>
         <Txt bold size={16} style={{ marginTop: 6 }}>
           {formatDayLong(s.startsAt)} · {formatTime(s.startsAt)}-{formatTime(s.endsAt)}
         </Txt>
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           {details.join(' · ')}
         </Txt>
         {s.status !== 'scheduled' ? <StatusBadge status={s.status} requestedByMe={s.requestedByMe} endsAt={s.endsAt} leftBy={s.leftBy} /> : null}
@@ -190,24 +190,24 @@ export default function SessionDetailScreen() {
           ) : null}
         </Row>
         {s.canRespond && s.isGroup ? (
-          <Txt muted size={13} style={{ textAlign: 'center' }}>
+          <Txt muted size={14} style={{ textAlign: 'center' }}>
             {rels.data?.some((r) => r.id === s.relationshipId && lacksCredit(r))
               ? 'Grup dersi daveti. Paketinde hak kalmadı; ücreti hocanla konuş.'
               : 'Grup dersi daveti. Kabul edersen paketinden 1 hak ayrılır.'}
           </Txt>
         ) : null}
         {s.canRespond && s.isSeriesRequest ? (
-          <Txt muted size={13} style={{ textAlign: 'center' }}>
+          <Txt muted size={14} style={{ textAlign: 'center' }}>
             Her hafta tekrarlayan bir seri. Yanıtınız tüm seriye uygulanır.
           </Txt>
         ) : null}
         {s.canMarkAttendance && s.status === 'requested' ? (
-          <Txt muted size={13} style={{ textAlign: 'center' }}>
+          <Txt muted size={14} style={{ textAlign: 'center' }}>
             İstek yanıtlanmadan süresi doldu. Ders yine de yapıldıysa işaretle; yapılmadıysa bir şey yapman gerekmez.
           </Txt>
         ) : null}
         {s.canMarkAttendance && !groupTrainer && s.status !== 'requested' ? (
-          <Txt muted size={13} style={{ textAlign: 'center' }}>
+          <Txt muted size={14} style={{ textAlign: 'center' }}>
             {s.status === 'no_show'
               ? 'Gelmedi olarak işaretlendi. Yanlışsa "Geldi"ye dokunun.'
               : s.status === 'completed'
@@ -248,7 +248,7 @@ export default function SessionDetailScreen() {
               <Txt bold color={colors.warning}>
                 Pakette hak yok
               </Txt>
-              <Txt muted size={13}>
+              <Txt muted size={14}>
                 Bu ders öğrencinin paketinden düşmeyecek. Paket eklemek için dokunun.
               </Txt>
             </View>
@@ -261,7 +261,7 @@ export default function SessionDetailScreen() {
           <Card>
             <Txt bold>{leaving ? 'Dersten ayrıl' : 'Dersi iptal et'}</Txt>
             {s.lateCancelBurnsCredit ? (
-              <Txt size={13} color={colors.warning}>
+              <Txt size={14} color={colors.warning}>
                 Hocanızın iptal süresi geçti. Şimdi iptal ederseniz bu dersin hakkı yanar.
               </Txt>
             ) : null}

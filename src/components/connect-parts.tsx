@@ -24,7 +24,7 @@ export function JoinWithCode({ collapsed, label = 'Başka bir hocaya bağlan' }:
   return (
     <Card>
       <Txt bold>Hocanın davet kodunu gir</Txt>
-      <Txt muted size={13}>
+      <Txt muted size={14}>
         Hocandan 6 haneli davet kodunu iste ve buraya yaz.
       </Txt>
       <Field
@@ -82,7 +82,7 @@ export function PendingItem({ r }: { r: Relationship }) {
       </Row>
       {r.canRespond ? (
         <>
-          <Txt muted size={13}>
+          <Txt muted size={14}>
             {r.myRole === 'trainer' ? 'Size öğrenci olarak bağlanmak istiyor.' : `Sizi öğrencisi olarak eklemek istiyor.`}
           </Txt>
           <ErrorText error={respond.error} />
@@ -96,7 +96,7 @@ export function PendingItem({ r }: { r: Relationship }) {
           </Row>
         </>
       ) : (
-        <Txt muted size={13}>
+        <Txt muted size={14}>
           {`İsteğiniz gönderildi (${roleText} için). Yanıt bekleniyor.`}
         </Txt>
       )}
