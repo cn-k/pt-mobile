@@ -28,6 +28,8 @@ const light = {
   muted: '#6B7280',
   border: '#E5E7EB',
   primary: '#0E7C86',
+  // Dolu düğme zemini; koyu temada geniş alanda göz almasın diye ana renkten kısıktır.
+  primaryFill: '#0E7C86',
   primaryTint: 'rgba(14, 124, 134, 0.11)',
   onPrimary: '#FFFFFF',
   danger: '#D93F3F',
@@ -46,6 +48,7 @@ const dark: typeof light = {
   muted: '#9BA1A6',
   border: '#2A2E33',
   primary: '#2EC4D6',
+  primaryFill: '#1FA3B3',
   onPrimary: '#06282C',
   danger: '#F06262',
   success: '#45C27A',
@@ -190,7 +193,7 @@ export function Button({
 }) {
   const c = useColors();
   const { bg, fg } = {
-    primary: { bg: c.primary, fg: c.onPrimary },
+    primary: { bg: c.primaryFill, fg: c.onPrimary },
     secondary: { bg: c.primaryTint, fg: c.primary },
     success: { bg: c.success + '24', fg: c.success },
     danger: { bg: c.danger + '1F', fg: c.danger },
@@ -477,7 +480,7 @@ export function IconButton({
         borderRadius: 19,
         flexDirection: 'row',
         gap: 6,
-        backgroundColor: filled ? c.primary : c.primaryTint,
+        backgroundColor: filled ? c.primaryFill : c.primaryTint,
         alignItems: 'center',
         justifyContent: 'center',
         opacity: pressed ? 0.6 : 1,
@@ -562,19 +565,20 @@ const TOPIC_ACCENT: Partial<Record<IconName, keyof Colors['accent']>> = {
   package: 'orange',
   ticket: 'orange',
   rules: 'orange',
-  warning: 'orange',
+  personOff: 'orange',
   // Ölçümler
   ruler: 'purple',
   scale: 'purple',
-  shield: 'purple',
   // Sağlık
   heart: 'pink',
-  // Gelişim, tutar, iletişim ve izinler
+  // Gelişim, tutar, iletişim, izinler ve gizlilik
   chart: 'blue',
   money: 'blue',
   chat: 'blue',
   mail: 'blue',
   key: 'blue',
+  sliders: 'blue',
+  shield: 'blue',
 };
 
 function topicColor(c: Colors, icon: IconName): string {

@@ -194,7 +194,7 @@ export function RelationshipOverview({
       ) : null}
       <ListRow
         first={!bodyVisible}
-        icon="checklist"
+        icon="calendar"
         title="Dersler"
         subtitle={
           m?.lastSessionAt
@@ -213,7 +213,7 @@ export function RelationshipOverview({
         <ListRow icon="list" title="Eski programlar" subtitle={`${pastCount} program`} onPress={() => go('programs')} />
       ) : null}
       {isTrainer && active ? (
-        <ListRow icon="key" title="İzinler" subtitle={permissionSummary(rel)} onPress={() => go('permissions')} />
+        <ListRow icon="sliders" title="İzinler" subtitle={permissionSummary(rel)} onPress={() => go('permissions')} />
       ) : null}
     </ListGroup>
   );

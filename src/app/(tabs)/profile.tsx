@@ -379,7 +379,7 @@ function AutoWorkoutRow({ enabled }: { enabled: boolean }) {
   const update = useUpdateMe();
   return (
     <ListRow
-      icon="checklist"
+      icon="repeat"
       title="Sıradaki antrenmanı otomatik ekle"
       subtitleLines={4}
       subtitle={
@@ -507,7 +507,7 @@ function PolicySection() {
           right={<Switch value={p.lateCancelBurns} onValueChange={(v) => set({ lateCancelBurns: v })} />}
         />
         <ListRow
-          icon="warning"
+          icon="personOff"
           title="Gelmeyen öğrencinin hakkı yansın"
           right={<Switch value={p.noShowBurns} onValueChange={(v) => set({ noShowBurns: v })} />}
         />
