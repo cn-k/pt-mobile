@@ -35,6 +35,10 @@ yerel kod içeren paket eklemek development build gerektirir, eklemeden önce ku
 - `runtimeVersion` politikası `fingerprint`: `eas update` yalnızca yerel kodu aynı olan derlemelere gider. Yerel kod değişince (paket, izin, simge, şema) yeni derleme alınır; eski derlemeler o güncellemeyi almaz.
 - Uygulama her istekte `X-App-Version` (app.json `version`) gönderir. Sunucudaki `MIN_APP_VERSION` ortam değişkeni bundan eski sürümlere 426 `upgrade_required` döndürür ve uygulama "Güncelleme gerekli" ekranına geçer (`lib/upgrade.ts`, `components/upgrade-required.tsx`). Başlık göndermeyen eski derlemeler engellenmez. Mağazada eski sürümleri kapatmak için sunucuda bu değişkeni yükseltin.
 - Uygulama şeması `fitle://` (eski `ptapp://` de kayıtlı). Değiştirmek yeni derleme ister.
+- Mağaza incelemesi istemeyen: JS/TS düzeltmeleri ve küçük iyileştirmeler (`eas update --channel production --environment production`), sunucu değişiklikleri, App Store "Promotional Text".
+- İnceleme isteyen: yerel paket ya da SDK yükseltmesi, yeni izin, simge, açılış ekranı, uygulama adı, şema, mağaza açıklaması/anahtar kelime/ekran görüntüsü. Uygulamanın amacını değiştiren ya da büyük özellik (ör. uygulama içi ödeme) `eas update` ile gönderilmez.
+- İnceleme sürerken `production` güncellemesi yayınlamayın. Yayındaki sürümden sonraki mağaza derlemesinde `app.json` `version` artırılır.
+- Gizlilik metni değişince web sayfası (`cn-k.github.io`) ve `pt-server` `privacy.json` da güncellenir.
 
 ## Komutlar
 
