@@ -1,10 +1,12 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
 import { PrivacyGate } from '@/components/privacy-gate';
+import { useColors } from '@/components/ui';
 import { useIsTrainer, useMe, useRelationships } from '@/lib/api';
 import { PRIVACY_VERSION } from '@/lib/privacy';
 
 export default function TabsLayout() {
+  const c = useColors();
   const me = useMe();
   const isTrainer = useIsTrainer();
   // Özetim: öğrencinin kendi sekmesi. Hocalar ancak kendileri de bir hocanın öğrencisiyse görür.
@@ -14,7 +16,7 @@ export default function TabsLayout() {
     return <PrivacyGate healthDataConsent={me.data.healthDataConsent} />;
   }
   return (
-    <NativeTabs>
+    <NativeTabs tintColor={c.primary} indicatorColor={c.primaryTint}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Takvim</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="calendar" md="calendar_month" />
