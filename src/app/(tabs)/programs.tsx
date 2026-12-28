@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Button, Card, ErrorText, IconButton, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
+import { Button, Card, ErrorText, IconButton, IconTile, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
 import { type ProgramSummary, usePrograms } from '@/lib/api';
 import { useRefreshOnFocus } from '@/lib/refresh';
 
@@ -54,10 +54,7 @@ function ProgramCard({ p }: { p: ProgramSummary }) {
     <Pressable onPress={() => openProgram(p.id)} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
       <Card>
         <Row style={{ gap: 12 }}>
-          <View
-            style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: c.accent.teal, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="dumbbell" size={20} color="#FFFFFF" />
-          </View>
+          <IconTile icon="dumbbell" size={40} />
           <View style={{ flex: 1, gap: 2 }}>
             <Txt bold size={17} numberOfLines={1}>
               {p.name}

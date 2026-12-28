@@ -92,7 +92,6 @@ export function ParqSection({ rel }: { rel: Relationship }) {
                 key={p.id}
                 first={i === 0}
                 icon={p.id === opened.id ? 'check' : 'heart'}
-                accent="pink"
                 title={`${formatDate(p.createdAt)}${i === 0 ? ' (güncel)' : ''}`}
                 subtitle={p.cleared ? 'Fiziksel aktiviteye engel yok' : 'Uzmana danışılmalı'}
                 onPress={() => setOpenedId(p.id)}

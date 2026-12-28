@@ -33,7 +33,8 @@ const light = {
   success: '#2E9E5B',
   warning: '#B7791F',
   chip: '#E9EBEF',
-  // Liste ve özet simgelerinin renkleri.
+  segment: '#FFFFFF',
+  // Grafik serileri ve özel etiketler; liste ve özet simgeleri ana rengi kullanır (`IconTile`).
   accent: { blue: '#2F7FE6', green: '#2E9E5B', orange: '#E8833A', purple: '#8A5CF6', pink: '#E0497A', teal: '#1C9AA8' },
 };
 
@@ -49,12 +50,12 @@ const dark: typeof light = {
   success: '#45C27A',
   warning: '#E0A43A',
   chip: '#262A2F',
+  segment: '#434A52',
   primaryTint: 'rgba(46, 196, 214, 0.18)',
   accent: { blue: '#3B9CF5', green: '#45C27A', orange: '#F09A55', purple: '#A07CF8', pink: '#F06C98', teal: '#3BB7C4' },
 };
 
 export type Colors = typeof light;
-export type Accent = keyof Colors['accent'];
 
 export function useColors(): Colors {
   return useColorScheme() === 'dark' ? dark : light;
@@ -170,18 +171,24 @@ export function Button({
 }: {
   title: string;
   onPress: () => void;
-  /** secondary: açık mavi zemin, mavi yazı (ikincil ama aynı aileden). success: açık yeşil zemin, yeşil yazı (kabul et). */
-  variant?: 'primary' | 'secondary' | 'success' | 'danger';
+  /**
+   * primary: dolu ana renk, ekranın asıl eylemi. secondary: açık tonlu zemin. success: açık yeşil zemin (kabul et).
+   * danger: açık kırmızı zemin. dangerText: zeminsiz kırmızı yazı (yan yana duran kaldırma eylemleri).
+   */
+  variant?: 'primary' | 'secondary' | 'success' | 'danger' | 'dangerText';
   disabled?: boolean;
   loading?: boolean;
   small?: boolean;
   icon?: IconName;
 }) {
   const c = useColors();
-  // Ana düğmeler de dolu mavi değil, açık mavi zeminli çizilir; basılabilir olup olmadığı soluklukla anlaşılır.
-  const kind = variant === 'primary' ? 'secondary' : variant;
-  const bg = kind === 'danger' ? c.danger + '1F' : kind === 'success' ? c.success + '24' : c.primaryTint;
-  const fg = kind === 'danger' ? c.danger : kind === 'success' ? c.success : c.primary;
+  const { bg, fg } = {
+    primary: { bg: c.primary, fg: c.onPrimary },
+    secondary: { bg: c.primaryTint, fg: c.primary },
+    success: { bg: c.success + '24', fg: c.success },
+    danger: { bg: c.danger + '1F', fg: c.danger },
+    dangerText: { bg: 'transparent', fg: c.danger },
+  }[variant];
   const inactive = disabled || loading;
   return (
     <Pressable
@@ -385,7 +392,7 @@ export function Segmented<T extends string>({
             accessibilityState={{ selected }}
             style={[
               { flex: 1, alignItems: 'center', paddingVertical: 7, borderRadius: 8 },
-              selected && { backgroundColor: c.card },
+              selected && { backgroundColor: c.segment },
               selected && styles.shadow,
             ]}>
             <Text numberOfLines={1} style={{ color: c.text, fontSize: 13, fontWeight: selected ? '600' : '400' }}>
@@ -502,12 +509,30 @@ export function ActionButton({
   );
 }
 
-/** Özet kutusu: renkli simge, büyük değer, kısa etiket. */
-export function StatTile({ icon, accent, value, label }: { icon: IconName; accent: Accent; value: string; label: string }) {
+/** Açık tonlu kare içinde simge. Renk yalnızca durum bildirirken değişir (`tone`). */
+export function IconTile({ icon, size = 32, tone = 'primary' }: { icon: IconName; size?: number; tone?: 'primary' | 'warning' }) {
+  const c = useColors();
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 4,
+        backgroundColor: tone === 'warning' ? c.warning + '2E' : c.primaryTint,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}>
+      <Icon name={icon} size={Math.round(size * 0.53)} color={tone === 'warning' ? c.warning : c.primary} />
+    </View>
+  );
+}
+
+/** Özet kutusu: simge, büyük değer, kısa etiket. */
+export function StatTile({ icon, value, label }: { icon: IconName; value: string; label: string }) {
   const c = useColors();
   return (
     <Card style={{ flex: 1, gap: 6, padding: 12 }}>
-      <Icon name={icon} size={18} color={c.accent[accent]} />
+      <Icon name={icon} size={18} color={c.primary} />
       <Txt bold size={20} numberOfLines={1}>
         {value}
       </Txt>
@@ -523,10 +548,10 @@ export function ListGroup({ children }: { children: ReactNode }) {
   return <Card style={{ paddingVertical: 0, paddingHorizontal: 0, gap: 0, overflow: 'hidden' }}>{children}</Card>;
 }
 
-/** Renkli kare simge, başlık, isteğe bağlı alt satır ve ok. */
+/** Kare simge, başlık, isteğe bağlı alt satır ve ok. */
 export function ListRow({
   icon,
-  accent = 'blue',
+  tone,
   title,
   subtitle,
   onPress,
@@ -535,7 +560,7 @@ export function ListRow({
   subtitleLines = 1,
 }: {
   icon: IconName;
-  accent?: Accent;
+  tone?: 'primary' | 'warning';
   title: string;
   subtitle?: ReactNode;
   onPress?: () => void;
@@ -550,9 +575,7 @@ export function ListRow({
       onPress={onPress}
       disabled={!onPress}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 14, backgroundColor: pressed ? c.chip : undefined })}>
-      <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: c.accent[accent], alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={17} color="#FFFFFF" />
-      </View>
+      <IconTile icon={icon} tone={tone} />
       <View
         style={{
           flex: 1,

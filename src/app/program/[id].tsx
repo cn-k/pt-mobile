@@ -194,7 +194,7 @@ function ProgramEditor({ programId, initial }: { programId: string | null; initi
         {draft.days.map((day, dayIndex) => (
           <View key={day.key} style={{ gap: 8 }}>
             <Row style={{ gap: 10, marginTop: 6 }}>
-              <NumberBadge n={dayIndex + 1} color={c.accent.teal} />
+              <NumberBadge n={dayIndex + 1} color={c.primary} textColor={c.onPrimary} />
               <TextInput
                 value={day.name}
                 onChangeText={(name) => updateDay(day.key, (d) => ({ ...d, name }))}
@@ -341,7 +341,7 @@ function NumberBox({
   );
 }
 
-function NumberBadge({ n, color, textColor = '#FFFFFF', small }: { n: number; color: string; textColor?: string; small?: boolean }) {
+function NumberBadge({ n, color, textColor, small }: { n: number; color: string; textColor: string; small?: boolean }) {
   const size = small ? 24 : 28;
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>

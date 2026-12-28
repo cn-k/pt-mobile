@@ -32,8 +32,8 @@ export default function AssignedProgramScreen() {
             <Card key={d.id}>
               <Row style={{ gap: 12 }}>
                 <View
-                  style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.accent.teal, alignItems: 'center', justifyContent: 'center' }}>
-                  <Txt bold size={14} color="#FFFFFF">
+                  style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.primaryTint, alignItems: 'center', justifyContent: 'center' }}>
+                  <Txt bold size={14} color={c.primary}>
                     {i + 1}
                   </Txt>
                 </View>

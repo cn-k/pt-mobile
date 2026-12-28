@@ -29,7 +29,6 @@ export default function PastProgramsScreen() {
               key={a.id}
               first={i === 0}
               icon="list"
-              accent="purple"
               title={a.name}
               subtitle={[`${day(a.assignedAt)} – ${day(a.endedAt!)}`, a.dayNames.join(' · ')].filter(Boolean).join('\n')}
               subtitleLines={3}

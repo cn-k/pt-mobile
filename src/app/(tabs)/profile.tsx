@@ -113,12 +113,11 @@ export default function ProfileScreen() {
         <ListRow
           first
           icon="chat"
-          accent="green"
           title="Geri bildirim gönder"
           subtitle="Hata, eksik ya da öneri"
           onPress={() => router.push('/feedback' as Href)}
         />
-        <ListRow icon="shield" accent="purple" title="Gizlilik politikası" onPress={() => router.push('/privacy' as Href)} />
+        <ListRow icon="shield" title="Gizlilik politikası" onPress={() => router.push('/privacy' as Href)} />
       </ListGroup>
 
       <Card style={{ padding: 0 }}>
@@ -235,7 +234,6 @@ function TrainerRow({ isTrainer }: { isTrainer: boolean }) {
     <ListRow
       first
       icon="dumbbell"
-      accent="blue"
       title="Hoca olarak kullanıyorum"
       subtitleLines={3}
       subtitle={
@@ -362,7 +360,6 @@ function HealthConsentRow({ enabled }: { enabled: boolean }) {
   return (
     <ListRow
       icon="heart"
-      accent="pink"
       title="Sağlık verilerim için açık rıza"
       subtitleLines={3}
       subtitle={
@@ -383,7 +380,6 @@ function AutoWorkoutRow({ enabled }: { enabled: boolean }) {
   return (
     <ListRow
       icon="checklist"
-      accent="purple"
       title="Sıradaki antrenmanı otomatik ekle"
       subtitleLines={4}
       subtitle={
@@ -404,7 +400,6 @@ function EmailRequestsRow({ enabled }: { enabled: boolean }) {
   return (
     <ListRow
       icon="mail"
-      accent="teal"
       title="E-postayla davet al"
       subtitleLines={3}
       subtitle={
@@ -477,7 +472,6 @@ function PolicySection() {
         <ListRow
           first
           icon="clock"
-          accent="teal"
           title="Çalışma saatleri"
           subtitle={
             availability.data
@@ -509,13 +503,11 @@ function PolicySection() {
         <ListRow
           first
           icon="rules"
-          accent="orange"
           title="Geç iptalde hak yansın"
           right={<Switch value={p.lateCancelBurns} onValueChange={(v) => set({ lateCancelBurns: v })} />}
         />
         <ListRow
           icon="warning"
-          accent="pink"
           title="Gelmeyen öğrencinin hakkı yansın"
           right={<Switch value={p.noShowBurns} onValueChange={(v) => set({ noShowBurns: v })} />}
         />

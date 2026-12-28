@@ -39,7 +39,6 @@ export function TrainerSheet({
             key={r.id}
             first={i === 0}
             icon="person"
-            accent={r.status === 'active' ? 'blue' : 'green'}
             title={r.trainer.displayName}
             subtitle={r.status === 'active' ? undefined : 'Çalışma sona erdi'}
             onPress={() => pick(r.id)}

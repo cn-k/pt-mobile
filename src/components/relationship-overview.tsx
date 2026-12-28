@@ -135,9 +135,9 @@ export function RelationshipOverview({
 
   const stats = (
     <Row style={{ alignItems: 'stretch' }}>
-      <StatTile icon="ticket" accent="orange" value={!c || c.packages.length === 0 ? '-' : String(c.remaining)} label="Kalan hak" />
-      <StatTile icon="calendar" accent="green" value={m ? String(m.completedThisMonth) : '-'} label="Bu ay ders" />
-      <StatTile icon="scale" accent="purple" value={lastWeight !== null ? `${fmt(lastWeight)} kg` : '-'} label="Kilo" />
+      <StatTile icon="ticket" value={!c || c.packages.length === 0 ? '-' : String(c.remaining)} label="Kalan hak" />
+      <StatTile icon="calendar" value={m ? String(m.completedThisMonth) : '-'} label="Bu ay ders" />
+      <StatTile icon="scale" value={lastWeight !== null ? `${fmt(lastWeight)} kg` : '-'} label="Kilo" />
     </Row>
   );
 
@@ -147,7 +147,6 @@ export function RelationshipOverview({
         <ListRow
           first
           icon="chart"
-          accent="blue"
           title="Antrenman gelişimi"
           subtitle={
             topExercise
@@ -162,7 +161,6 @@ export function RelationshipOverview({
       {bodyVisible ? (
         <ListRow
           icon="heart"
-          accent="pink"
           title="Sağlık formu (PAR-Q+)"
           subtitle={
             !parq.data
@@ -183,7 +181,6 @@ export function RelationshipOverview({
       {bodyVisible ? (
         <ListRow
           icon="ruler"
-          accent="purple"
           title="Ölçümler"
           subtitle={
             weightDiff !== null
@@ -198,7 +195,6 @@ export function RelationshipOverview({
       <ListRow
         first={!bodyVisible}
         icon="checklist"
-        accent="green"
         title="Dersler"
         subtitle={
           m?.lastSessionAt
@@ -209,16 +205,15 @@ export function RelationshipOverview({
       />
       <ListRow
         icon="package"
-        accent="orange"
         title="Paketler"
         subtitle={!c || c.packages.length === 0 ? 'Paket yok' : `${activePackages} aktif paket · ${c.packages.length} toplam`}
         onPress={() => go('packages')}
       />
       {pastCount > 0 ? (
-        <ListRow icon="list" accent="teal" title="Eski programlar" subtitle={`${pastCount} program`} onPress={() => go('programs')} />
+        <ListRow icon="list" title="Eski programlar" subtitle={`${pastCount} program`} onPress={() => go('programs')} />
       ) : null}
       {isTrainer && active ? (
-        <ListRow icon="key" accent="blue" title="İzinler" subtitle={permissionSummary(rel)} onPress={() => go('permissions')} />
+        <ListRow icon="key" title="İzinler" subtitle={permissionSummary(rel)} onPress={() => go('permissions')} />
       ) : null}
     </ListGroup>
   );
@@ -273,7 +268,6 @@ export function RelationshipOverview({
             <ListRow
               first
               icon="list"
-              accent="teal"
               title={rel.assignedProgram.name}
               subtitleLines={3}
               subtitle={[

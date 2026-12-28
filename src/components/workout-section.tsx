@@ -16,7 +16,7 @@ import {
 
 import { Icon } from './icon';
 import { activeParticipants } from './session-row';
-import { Button, Card, Chip, ErrorText, IconButton, ListGroup, ListRow, Row, Screen, SectionTitle, Txt, useColors, Wrap } from './ui';
+import { Button, Card, Chip, ErrorText, IconButton, IconTile, ListGroup, ListRow, Row, Screen, SectionTitle, Txt, useColors, Wrap } from './ui';
 
 const ATTACHABLE: Session['status'][] = ['requested', 'scheduled', 'completed'];
 
@@ -74,9 +74,7 @@ export function WorkoutSection({ session }: { session: Session }) {
   return (
     <Card>
       <Row style={{ gap: 12 }}>
-        <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: c.accent.teal, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="dumbbell" size={17} color="#FFFFFF" />
-        </View>
+        <IconTile icon="dumbbell" />
         <View style={{ flex: 1, gap: 2 }}>
           <Txt bold>{w ? w.name : 'Antrenman'}</Txt>
           <Txt muted size={13}>
@@ -100,7 +98,6 @@ export function WorkoutSection({ session }: { session: Session }) {
             </View>
           ) : null}
           <Button
-            variant="secondary"
             icon={w.exercises.length === 0 && w.canEditExercises ? 'plus' : 'list'}
             title={w.exercises.length === 0 && w.canEditExercises ? 'Egzersiz ekle' : 'Antrenmanı görüntüle'}
             onPress={openWorkout}
@@ -111,7 +108,7 @@ export function WorkoutSection({ session }: { session: Session }) {
                 <Button small variant="secondary" title="Değiştir" onPress={() => setPicking(true)} />
               </View>
               <View style={{ flex: 1 }}>
-                <Button small variant="secondary" title="Kaldır" loading={detach.isPending} onPress={confirmDetach} />
+                <Button small variant="dangerText" title="Kaldır" loading={detach.isPending} onPress={confirmDetach} />
               </View>
             </Row>
           ) : null}
@@ -213,7 +210,6 @@ function ProgramDayPicker({
           <ListRow
             first
             icon="plus"
-            accent="green"
             title="Programsız başla"
             subtitle="Boş antrenman; egzersizleri derste tek tek eklersiniz"
             onPress={onEmpty}
@@ -250,7 +246,6 @@ function ProgramDayPicker({
               <ListRow
                 first
                 icon="list"
-                accent="teal"
                 title={selected.name}
                 subtitle={selected.id === assignedProgramId ? 'Öğrenciye atanmış program' : `${selected.days.length} gün`}
                 onPress={all.length > 1 ? () => setSwitching(!switching) : undefined}
@@ -269,7 +264,6 @@ function ProgramDayPicker({
                       <ListRow
                         key={p.id}
                         icon="list"
-                        accent={p.id === assignedProgramId ? 'teal' : 'blue'}
                         title={p.name}
                         subtitle={p.id === assignedProgramId ? 'Atanmış · ' + p.days.length + ' gün' : `${p.days.length} gün`}
                         onPress={() => {

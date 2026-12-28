@@ -94,12 +94,12 @@ function SummarySection() {
       {s ? (
         <>
           <Row style={{ alignItems: 'stretch' }}>
-            <StatTile icon="package" accent="orange" value={String(s.packagesSold)} label="Satılan paket" />
-            <StatTile icon="money" accent="green" value={formatPrice(s.revenue)} label="Tutar" />
+            <StatTile icon="package" value={String(s.packagesSold)} label="Satılan paket" />
+            <StatTile icon="money" value={formatPrice(s.revenue)} label="Tutar" />
           </Row>
           <Row style={{ alignItems: 'stretch' }}>
-            <StatTile icon="checklist" accent="blue" value={String(s.lessonsCompleted)} label="Yapılan ders" />
-            <StatTile icon="ticket" accent="purple" value={String(s.creditsUsed)} label="Kullanılan hak" />
+            <StatTile icon="checklist" value={String(s.lessonsCompleted)} label="Yapılan ders" />
+            <StatTile icon="ticket" value={String(s.creditsUsed)} label="Kullanılan hak" />
           </Row>
           {s.packagesWithoutPrice > 0 ? (
             <Txt muted size={12} style={{ marginLeft: 4 }}>
@@ -110,7 +110,6 @@ function SummarySection() {
             <ListRow
               first
               icon="users"
-              accent="teal"
               title={`${s.activeStudents} aktif öğrenci`}
               subtitle={`Ellerinde toplam ${s.remainingCredits} ders hakkı`}
             />
@@ -118,7 +117,7 @@ function SummarySection() {
               <ListRow
                 key={st.relationshipId}
                 icon="warning"
-                accent="orange"
+                tone="warning"
                 title={st.displayName}
                 subtitle={st.remaining === 0 ? 'Paketinde hak kalmadı' : `Paketinde ${st.remaining} hak kaldı`}
                 onPress={() => router.push({ pathname: '/relationship/[id]', params: { id: st.relationshipId } })}

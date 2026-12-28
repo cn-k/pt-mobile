@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, Pressable, Share, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
-import { type Accent, Button, Card, ErrorText, Field, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
+import { Button, Card, ErrorText, Field, IconTile, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
 import { VerifyEmailBanner } from '@/components/verify-email-banner';
 import { useCreateInvite, useMe, useRequestRelationship, useUpdateMe } from '@/lib/api';
 import { hasFullName, isValidEmail } from '@/lib/profile';
@@ -77,21 +77,10 @@ function ReadinessCard({ emailVerified, name }: { emailVerified: boolean; name: 
   );
 }
 
-function CardHeader({ icon, accent, title, text }: { icon: IconName; accent: Accent; title: string; text: string }) {
-  const c = useColors();
+function CardHeader({ icon, title, text }: { icon: IconName; title: string; text: string }) {
   return (
     <Row style={{ gap: 12, alignItems: 'flex-start' }}>
-      <View
-        style={{
-          width: 32,
-          height: 32,
-          borderRadius: 8,
-          backgroundColor: c.accent[accent],
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}>
-        <Icon name={icon} size={17} color="#FFFFFF" />
-      </View>
+      <IconTile icon={icon} />
       <View style={{ flex: 1, gap: 2 }}>
         <Txt bold>{title}</Txt>
         <Txt muted size={13}>
@@ -110,7 +99,6 @@ function InviteCard() {
     <Card>
       <CardHeader
         icon="key"
-        accent="teal"
         title="Davet kodu"
         text="Kodu öğrencinize gönderin; öğrenci kodu girince öğrencileriniz arasına eklenir. 7 gün geçerli, tek kullanımlık."
       />
@@ -125,7 +113,6 @@ function InviteCard() {
       {invite ? (
         <>
           <Button
-            variant="secondary"
             icon="share"
             title="Kodu paylaş"
             onPress={() =>
@@ -145,7 +132,7 @@ function InviteCard() {
           </Pressable>
         </>
       ) : (
-        <Button variant="secondary" icon="plus" title="Davet kodu oluştur" loading={create.isPending} onPress={() => create.mutate()} />
+        <Button icon="plus" title="Davet kodu oluştur" loading={create.isPending} onPress={() => create.mutate()} />
       )}
     </Card>
   );
@@ -161,7 +148,6 @@ function AddByEmail() {
     <Card>
       <CardHeader
         icon="mail"
-        accent="blue"
         title="E-postayla davet et"
         text="Sadece e-postayla istek almayı Profil'den açmış öğrencilere ulaşır; öğrenci onaylayınca öğrencileriniz arasına eklenir. En kolay yol davet kodudur."
       />

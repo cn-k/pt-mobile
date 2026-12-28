@@ -2,8 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, Switch, View } from 'react-native';
 
-import { Icon } from '@/components/icon';
-import { Button, Card, Chip, ErrorText, Field, Loading, Row, SectionTitle, Txt, useColors, Wrap } from '@/components/ui';
+import { Button, Card, Chip, ErrorText, Field, IconTile, Loading, Row, SectionTitle, Txt, useColors, Wrap } from '@/components/ui';
 import {
   type CreditSummary,
   errorMessage,
@@ -179,9 +178,7 @@ export function AssignedProgramCard({ rel, since, onOpen }: { rel: Relationship;
   return (
     <Card>
       <Row style={{ gap: 12 }}>
-        <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: c.accent.teal, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="list" size={17} color="#FFFFFF" />
-        </View>
+        <IconTile icon="list" />
         <Pressable style={{ flex: 1, gap: 2 }} disabled={!onOpen} onPress={onOpen} accessibilityRole="button">
           <Txt bold>{current ? `${current.name}${onOpen ? ' ›' : ''}` : 'Program atanmadı'}</Txt>
           <Txt muted size={13}>
@@ -360,7 +357,7 @@ function UncoveredLessons({ c }: { c: CreditSummary }) {
             <Txt style={{ flex: 1 }} size={14}>
               {when}
             </Txt>
-            <Button small title="Haktan düş" disabled={busy} onPress={() => askCharge(l.sessionId, when)} />
+            <Button small variant="secondary" title="Haktan düş" disabled={busy} onPress={() => askCharge(l.sessionId, when)} />
             <Button
               small
               variant="secondary"
