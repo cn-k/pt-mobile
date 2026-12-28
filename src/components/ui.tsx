@@ -35,7 +35,7 @@ const light = {
   warning: '#B7791F',
   chip: '#E9EBEF',
   segment: '#FFFFFF',
-  // Grafik serileri ve özel etiketler; liste ve özet simgeleri ana rengi kullanır (`IconTile`).
+  // Konu simgeleri (`TOPIC_ACCENT`), grafik serileri ve özel etiketler.
   accent: { blue: '#2F7FE6', green: '#2E9E5B', orange: '#E8833A', purple: '#8A5CF6', pink: '#E0497A', teal: '#1C9AA8' },
 };
 
@@ -549,20 +549,54 @@ export function ActionButton({
   );
 }
 
-/** Açık tonlu kare içinde simge. Renk yalnızca durum bildirirken değişir (`tone`). */
+/**
+ * Her konunun sabit rengi: aynı simge her ekranda aynı renktedir ki satır okunmadan bulunabilsin.
+ * Listede olmayan simgeler (program, antrenman, kişi) ana rengi kullanır.
+ */
+const TOPIC_ACCENT: Partial<Record<IconName, keyof Colors['accent']>> = {
+  // Dersler ve takvim
+  checklist: 'green',
+  calendar: 'green',
+  clock: 'green',
+  // Paketler ve haklar
+  package: 'orange',
+  ticket: 'orange',
+  rules: 'orange',
+  warning: 'orange',
+  // Ölçümler
+  ruler: 'purple',
+  scale: 'purple',
+  shield: 'purple',
+  // Sağlık
+  heart: 'pink',
+  // Gelişim, tutar, iletişim ve izinler
+  chart: 'blue',
+  money: 'blue',
+  chat: 'blue',
+  mail: 'blue',
+  key: 'blue',
+};
+
+function topicColor(c: Colors, icon: IconName): string {
+  const accent = TOPIC_ACCENT[icon];
+  return accent ? c.accent[accent] : c.primary;
+}
+
+/** Açık tonlu kare içinde, konusunun renginde simge. `tone="warning"` durum uyarısıdır. */
 export function IconTile({ icon, size = 32, tone = 'primary' }: { icon: IconName; size?: number; tone?: 'primary' | 'warning' }) {
   const c = useColors();
+  const color = tone === 'warning' ? c.warning : topicColor(c, icon);
   return (
     <View
       style={{
         width: size,
         height: size,
         borderRadius: size / 4,
-        backgroundColor: tone === 'warning' ? c.warning + '2E' : c.primaryTint,
+        backgroundColor: color + '2B',
         alignItems: 'center',
         justifyContent: 'center',
       }}>
-      <Icon name={icon} size={Math.round(size * 0.53)} color={tone === 'warning' ? c.warning : c.primary} />
+      <Icon name={icon} size={Math.round(size * 0.53)} color={color} />
     </View>
   );
 }
@@ -572,7 +606,7 @@ export function StatTile({ icon, value, label }: { icon: IconName; value: string
   const c = useColors();
   return (
     <Card style={{ flex: 1, gap: 6, padding: 12 }}>
-      <Icon name={icon} size={18} color={c.primary} />
+      <Icon name={icon} size={18} color={topicColor(c, icon)} />
       {/* Üç kutu yan yana gelince uzun değerler (ör. "104,5 kg") kesilmesin diye küçülür. */}
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ color: c.text, fontSize: 22, fontWeight: '600' }}>
         {value}
