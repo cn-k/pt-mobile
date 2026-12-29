@@ -34,7 +34,8 @@ export default function NewSessionScreen() {
   const [slot, setSlot] = useState<number | null>(null); // gün başından itibaren dakika
   const [duration, setDuration] = useState(60);
   const [locationType, setLocationType] = useState<LocationType>('gym');
-  const [locationText, setLocationText] = useState('');
+  // null: elle yazılmadı; salonda öğrencinin şubesi kendiliğinden gelir.
+  const [typedLocation, setTypedLocation] = useState<string | null>(null);
   const [repeat, setRepeat] = useState(false);
   const [repeatWeeks, setRepeatWeeks] = useState<number | null>(8);
 
@@ -42,6 +43,11 @@ export default function NewSessionScreen() {
   const selected = chosen.length > 0 ? chosen : active.length === 1 ? active : [];
   const selectedRel = selected[0];
   const isGroup = selected.length > 1;
+  // Çalışmanın bağlı olduğu şube; ortak derste ancak hepsinin şubesi aynıysa.
+  const branch = selected.every((r) => r.gym?.id === selectedRel?.gym?.id) ? selectedRel?.gym : null;
+  // Hocanın seçili öğrencilerin hepsiyle ortak şubeleri; birden fazlaysa seçim çıkar.
+  const branches = (selectedRel?.sharedGyms ?? []).filter((g) => selected.every((r) => r.sharedGyms?.some((x) => x.id === g.id)));
+  const locationText = typedLocation ?? (locationType === 'gym' ? (branch?.name ?? '') : '');
   // Öğrenci sadece hocanın çalışma saatleri içinde ders isteyebilir; hoca her saate koyabilir.
   const isStudent = selectedRel?.myRole === 'student';
   const availability = useRelationshipAvailability(isStudent ? selectedRel?.id : undefined);
@@ -160,12 +166,27 @@ export default function NewSessionScreen() {
             <Txt bold>Yer</Txt>
             <Wrap>
               {LOCATIONS.map((l) => (
-                <Chip key={l.type} label={l.label} selected={locationType === l.type} onPress={() => setLocationType(l.type)} />
+                <Chip
+                  key={l.type}
+                  label={l.label}
+                  selected={locationType === l.type}
+                  onPress={() => {
+                    setLocationType(l.type);
+                    setTypedLocation(null);
+                  }}
+                />
               ))}
             </Wrap>
+            {locationType === 'gym' && branches.length > 1 ? (
+              <Wrap>
+                {branches.map((g) => (
+                  <Chip key={g.id} label={g.name} selected={locationText === g.name} onPress={() => setTypedLocation(g.name)} />
+                ))}
+              </Wrap>
+            ) : null}
             <Field
               value={locationText}
-              onChangeText={setLocationText}
+              onChangeText={setTypedLocation}
               placeholder={locationType === 'online' ? 'Görüşme linki' : locationType === 'gym' ? 'Salon / şube adı' : 'Adres veya not'}
             />
           </Card>
