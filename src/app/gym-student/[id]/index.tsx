@@ -1,7 +1,8 @@
 import { type Href, router, useLocalSearchParams } from 'expo-router';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Alert } from '@/components/alert';
+import { ContactActions, ContactLines } from '@/components/contact';
 import { unpaid } from '@/components/gym-students';
 import { ActionButton, Avatar, Button, Card, ErrorText, ListGroup, ListRow, Loading, Row, Screen, StatTile, Txt } from '@/components/ui';
 import { visitSummary } from '@/components/visit-list';
@@ -23,7 +24,7 @@ export default function GymStudentScreen() {
   if (!query.data) {
     return <Screen withTopInset={false}>{query.error ? <ErrorText error={query.error} /> : <Loading />}</Screen>;
   }
-  const { student: s, phone, attended, attendedThisMonth, noShow, lessons, classes } = query.data;
+  const { student: s, phone, email, attended, attendedThisMonth, noShow, lessons, classes } = query.data;
   const name = s.student.displayName;
   const credits = s.work.flatMap((w) => (w.remaining === null ? [] : [w.remaining]));
   const remaining = credits.length > 0 ? credits.reduce((a, b) => a + b, 0) : null;
@@ -66,14 +67,13 @@ export default function GymStudentScreen() {
                 Hocası: {linked.map((w) => w.trainer.displayName).join(', ')}
               </Txt>
             ) : null}
+            {s.former ? null : <ContactLines phone={phone} email={email} />}
           </View>
         </Row>
-        {phone || canSell ? (
+        {!s.former || canSell ? (
           <Row style={{ marginTop: 4 }}>
             {canSell ? <ActionButton icon="package" label="Paket ekle" onPress={() => go('packages', { add: '1' })} /> : null}
-            {phone ? (
-              <ActionButton icon="phone" label="Ara" onPress={() => Linking.openURL(`tel:${phone.replace(/[^+0-9]/g, '')}`)} />
-            ) : null}
+            {s.former ? null : <ContactActions phone={phone} email={email} />}
           </Row>
         ) : null}
       </Card>

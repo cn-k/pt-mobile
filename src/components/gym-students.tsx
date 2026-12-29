@@ -2,10 +2,11 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { type Gym, type GymStudent, useGymStudents } from '@/lib/api';
+import { type Gym, type GymStudent, useGymDetail, useGymStudents } from '@/lib/api';
 import { daysBetween } from '@/lib/dates';
 
 import { BranchChips } from './branch-chips';
+import { InviteToggle, MemberInvite } from './gym-invites';
 import { Icon } from './icon';
 import { Avatar, Card, Chip, ErrorText, Field, Loading, Row, Screen, Txt, useColors } from './ui';
 
@@ -36,6 +37,8 @@ export function GymStudents({ gyms }: { gyms: Gym[] }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const gym = gyms.find((g) => g.id === selectedId) ?? gyms[0];
   const students = useGymStudents(gym.id);
+  const detail = useGymDetail(gym.id);
+  const [inviting, setInviting] = useState(false);
   const [search, setSearch] = useState('');
   const [filterKey, setFilterKey] = useState<(typeof FILTERS)[number]['key'] | null>(null);
 
@@ -47,7 +50,14 @@ export function GymStudents({ gyms }: { gyms: Gym[] }) {
   );
 
   return (
-    <Screen title="Öğrenciler" refreshing={students.isRefetching} onRefresh={() => students.refetch()}>
+    <Screen
+      title="Öğrenciler"
+      right={<InviteToggle label="Üye davet et" open={inviting} onChange={setInviting} />}
+      refreshing={students.isRefetching}
+      onRefresh={() => {
+        students.refetch();
+        detail.refetch();
+      }}>
       <BranchChips
         gyms={gyms}
         value={gym.id}
@@ -57,6 +67,7 @@ export function GymStudents({ gyms }: { gyms: Gym[] }) {
           setFilterKey(null);
         }}
       />
+      {inviting ? detail.data ? <MemberInvite detail={detail.data} /> : detail.error ? <ErrorText error={detail.error} /> : <Loading /> : null}
       <ErrorText error={students.error} />
       {students.isLoading ? <Loading /> : null}
       {members.length > SEARCH_FROM ? (
@@ -81,7 +92,7 @@ export function GymStudents({ gyms }: { gyms: Gym[] }) {
           </Txt>
           {members.length === 0 ? (
             <Txt muted size={14}>
-              Üyeler, Salon sekmesindeki üye koduyla katılır.
+              Üyeler, &quot;Üye davet et&quot; ile paylaşacağın kodla katılır.
             </Txt>
           ) : null}
           <View>

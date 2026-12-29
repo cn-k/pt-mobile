@@ -17,6 +17,7 @@ import {
   useRefreshUpcomingWorkouts,
   useSaveProgram,
 } from '@/lib/api';
+import { headerRight } from '@/lib/header';
 import { kg, parseNumber, takesWeight } from '@/lib/workout-format';
 
 type DraftExercise = {
@@ -159,12 +160,13 @@ function ProgramEditor({ programId, initial }: { programId: string | null; initi
       <Stack.Screen
         options={{
           title: programId ? 'Programı düzenle' : 'Yeni program',
-          headerRight: () =>
+          ...headerRight(
             save.isPending ? (
               <ActivityIndicator color={c.primary} />
             ) : (
               <IconButton icon="check" label="Kaydet" accessibilityLabel="Kaydet" onPress={submit} />
             ),
+          ),
         }}
       />
       <Screen withTopInset={false}>

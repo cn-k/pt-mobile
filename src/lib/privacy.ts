@@ -17,7 +17,7 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   {
     title: 'Hangi verileri işliyoruz?',
     body:
-      '• Kimlik ve iletişim: ad soyad, e-posta adresi, isteğe bağlı olarak telefon numarası.\n' +
+      '• Kimlik ve iletişim: ad soyad, e-posta adresi, telefon numarası (isteğe bağlı; bir salona bağlanırken zorunlu).\n' +
       '• Profil: isteğe bağlı olarak doğum tarihi ve cinsiyet.\n' +
       '• Ders ve takvim: ders istekleri, saatleri, yeri, katılım ve iptal bilgileri.\n' +
       '• Paket bilgileri: ders hakları, geçerlilik süresi ve hocanın ya da salonun girdiği paket ücreti.\n' +
@@ -46,9 +46,9 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
       've ölçüm bilgilerini görür; iletişim ve profil bilgileri yalnızca çalışma sürerken görünür.\n' +
       '• Birden fazla hocayla çalışıyorsanız: vücut ölçümleriniz ve sağlık formunuz (PAR-Q+) size aittir; çalışması süren her ' +
       'hocanız, başka bir hocanın girdiği ölçümler dahil, bunların tümünü görür. Paketler ve dersler hocaya göre ayrıdır.\n' +
-      '• Salon yönetimi (bir salona üyeyseniz): salonun yöneticileri adınızı, telefon numaranızı, üyelik tarihinizi ve grup derslerine katılımınızı görür. Hocanız da aynı salondaysa, bundan sonraki birebir ve ortak derslerinizin zamanını ve durumunu, o sırada süren ve sonradan eklenen paketlerinizi, kalan hakkınızı, paket ücretini ve ödeme durumunu da görür. Paketinizi salon da satıp yönetebilir. Hocanız bu görünürlüğü sizin için kapatabilir; salonun sattığı paket bitmeden kapatamaz. Ölçümleriniz, sağlık formunuz ve antrenmanlarınız salon yönetimine gösterilmez. Salondan ayrılırsanız bu bilgiler artık görünmez; yalnızca geçmiş grup derslerinin kaydında adınız kalır ve salonun size sattığı paket, bitene kadar görünür.\n' +
+      '• Salon yönetimi (bir salona üyeyseniz): salonun yöneticileri adınızı, telefon numaranızı, e-posta adresinizi, üyelik tarihinizi ve grup derslerine katılımınızı görür. Hocanız da aynı salondaysa, bundan sonraki birebir ve ortak derslerinizin zamanını ve durumunu, o sırada süren ve sonradan eklenen paketlerinizi, kalan hakkınızı, paket ücretini ve ödeme durumunu da görür. Paketinizi salon da satıp yönetebilir. Hocanız bu görünürlüğü sizin için kapatabilir; salonun sattığı paket bitmeden kapatamaz. Ölçümleriniz, sağlık formunuz ve antrenmanlarınız salon yönetimine gösterilmez. Salondan ayrılırsanız bu bilgiler artık görünmez; yalnızca geçmiş grup derslerinin kaydında adınız kalır ve salonun size sattığı paket, bitene kadar görünür.\n' +
       '• Grup dersleri: dersin hocası ve salonun yöneticileri adınızı ve katılım durumunuzu görür; diğer üyeler yalnızca katılan sayısını görür. Aynı salonda birlikte çalıştığınız hocanız da o salondaki grup derslerine katılımınızı görür. Salondan ayrılsanız da yapılmış dersleriniz salonun aylık toplam sayılarında adınız olmadan kalır.\n' +
-      '• Bir salonda hocaysanız: salonun yöneticileri adınızı, salona görünen derslerinizi, öğrencilerinizi ve aylık ders sayılarınızı görür. Salona görünmeyen derslerinizin yalnızca saatleri görünür. Salonun üyeleri, verdiğiniz grup derslerinde adınızı görür.\n' +
+      '• Bir salonda hocaysanız: salonun yöneticileri adınızı, telefon numaranızı, e-posta adresinizi, salona görünen derslerinizi, öğrencilerinizi ve aylık ders sayılarınızı görür. Salona görünmeyen derslerinizin yalnızca saatleri görünür. Salonun üyeleri, verdiğiniz grup derslerinde adınızı görür.\n' +
       '• Hizmet sağlayıcılar: sunucu barındırma (Railway, Hollanda), kimlik doğrulama (Google Firebase), bildirim gönderimi ' +
       '(Expo, Apple ve Google bildirim servisleri), hata izleme (Sentry) ve şifreli yedeklerin saklanması (Google Drive). ' +
       'Bu sağlayıcıların sunucuları yurt dışında olabilir; yurt dışına aktarım KVKK m. 9 kapsamındaki şartlara göre yapılır.\n' +

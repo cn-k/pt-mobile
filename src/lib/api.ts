@@ -53,7 +53,18 @@ export type AppNotification = {
 export type GymRole = 'manager' | 'trainer' | 'student';
 
 /** Bağlı olduğum salon (şube). `roles`: oradaki rollerim, birden fazla olabilir. */
-export type Gym = { id: string; name: string; organizationName: string | null; roles: GymRole[] };
+export type Gym = {
+  id: string;
+  name: string;
+  organizationName: string | null;
+  roles: GymRole[];
+  /** Eski sunucuda yoktur. */
+  address?: string | null;
+  phone?: string | null;
+};
+
+export type GymInfo = { name: string; phone: string; address: string };
+
 
 /** Yönetici ve hocanın gördüğü salon ayrıntısı. `students` sadece yöneticiye dolu gelir. */
 /** Yeni paketi kim ekler ve yönetir. */
@@ -73,6 +84,8 @@ export type GymDetail = {
   packagesBy?: PackagesBy;
   /** Hoca kimliği -> o hocanın paketlerini kim girer; hocaya boş gelir. */
   packagesByTrainer?: Record<string, PackagesBy>;
+  /** Hoca kimliği -> iletişim bilgisi; hocaya boş gelir. */
+  trainerContacts?: Record<string, { phone: string | null; email: string | null }>;
 };
 
 /** Hocanın salona görünen birebir ya da ortak dersi; yönetici sadece görür. */
@@ -175,6 +188,8 @@ export type GymReport = {
 export type GymStudentDetail = {
   student: GymStudent;
   phone: string | null;
+  /** Eski sunucuda yoktur. */
+  email?: string | null;
   attendedThisMonth: number;
   attended: number;
   noShow: number;
@@ -1655,11 +1670,26 @@ export function useGymTrainers(gymIds: string[]): UserRef[] {
   return [...byId.values()].sort((a, b) => a.displayName.localeCompare(b.displayName, 'tr'));
 }
 
-/** Bağlanılan şubeleri döndürür; hoca kodu birden fazla şube için olabilir. */
+/** Yöneticinin aynı kuruma yeni şube açması. */
+export function useCreateGym() {
+  return useInvalidating(
+    (body: GymInfo & { fromGymId: string }) => api<Gym>('/api/gyms', { method: 'POST', body }),
+    [keys.gyms, keys.classes],
+  );
+}
+
+export function useUpdateGym(gymId: string) {
+  return useInvalidating(
+    (body: GymInfo) => api<Gym>(`/api/gyms/${gymId}`, { method: 'PUT', body }),
+    [keys.gyms, keys.classes, keys.relationships],
+  );
+}
+
+/** Bağlanılan şubeleri döndürür; hoca kodu birden fazla şube için olabilir. Telefon profile de yazılır. */
 export function useJoinGym() {
   return useInvalidating(
-    (code: string) => api<Gym[]>('/api/gyms/join', { method: 'POST', body: { code } }),
-    [keys.gyms, keys.classes, keys.relationships],
+    (body: { code: string; phone: string }) => api<Gym[]>('/api/gyms/join', { method: 'POST', body }),
+    [keys.gyms, keys.classes, keys.relationships, keys.me],
   );
 }
 

@@ -43,6 +43,7 @@ export default function GymReportsScreen() {
 
   return (
     <Screen
+      title="Raporlar"
       withTopInset={false}
       refreshing={months.isRefetching || report.isRefetching}
       onRefresh={() => {

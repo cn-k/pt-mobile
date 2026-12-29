@@ -87,8 +87,14 @@ function RootNavigator() {
           <Stack.Screen name="class/new" options={modalOptions('Grup dersi ekle')} />
           <Stack.Screen name="class/edit/[id]" options={modalOptions('Dersi düzenle')} />
           <Stack.Screen name="class/[id]" options={{ title: 'Grup dersi' }} />
-          <Stack.Screen name="gym/[id]" options={{ title: 'Salon' }} />
-          <Stack.Screen name="gym-reports" options={{ title: 'Raporlar' }} />
+          {/* Salon ekranları başlığı ve düğmesini geri butonunun altında, sekmelerdeki gibi `Screen` ile çizer. */}
+          <Stack.Screen name="gym/[id]/index" options={{ title: '' }} />
+          <Stack.Screen name="gym/[id]/classes" options={{ title: '' }} />
+          <Stack.Screen name="gym/[id]/trainers" options={{ title: '' }} />
+          <Stack.Screen name="gym/[id]/permissions" options={{ title: '' }} />
+          <Stack.Screen name="gym/[id]/info" options={{ title: '' }} />
+          <Stack.Screen name="gym/new" options={modalOptions('Yeni şube')} />
+          <Stack.Screen name="gym-reports" options={{ title: '' }} />
           <Stack.Screen name="gym-trainer/[id]" options={{ title: 'Hoca' }} />
           <Stack.Screen name="gym-student/[id]/index" options={{ title: 'Öğrenci' }} />
           <Stack.Screen name="gym-student/[id]/packages" options={{ title: 'Paketler' }} />

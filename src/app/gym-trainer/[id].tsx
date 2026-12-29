@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Alert } from '@/components/alert';
+import { ContactActions, ContactLines } from '@/components/contact';
 import { BusyTrainers, GymDay } from '@/components/gym-calendar';
 import { TrainerPackagesCard } from '@/components/gym-packages';
 import { CountTiles, MonthPicker } from '@/components/gym-stats';
@@ -27,6 +28,7 @@ export default function GymTrainerScreen() {
   const students = useGymStudents(gymId);
   const detail = useGymDetail(gymId).data;
   const packagesBy = detail?.packagesByTrainer?.[id];
+  const contact = detail?.trainerContacts?.[id];
   const remove = useRemoveGymMember(gymId);
   const [allStudents, setAllStudents] = useState(false);
 
@@ -81,8 +83,14 @@ export default function GymTrainerScreen() {
                 {own.length > 0 ? `${own.length} öğrencisi salona görünüyor` : 'Salona görünen öğrencisi yok'}
               </Txt>
             ) : null}
+            {contact ? <ContactLines {...contact} /> : null}
           </View>
         </Row>
+        {contact ? (
+          <Row style={{ marginTop: 4 }}>
+            <ContactActions {...contact} />
+          </Row>
+        ) : null}
       </Card>
 
       <MonthPicker month={month} onChange={setMonth} />

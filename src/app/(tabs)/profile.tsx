@@ -171,6 +171,8 @@ export default function ProfileScreen() {
 function PersonalInfoCard({ me, onSaved }: { me: Me; onSaved: () => void }) {
   const update = useUpdateMe();
   const c = useColors();
+  // Salonun üyesi ya da hocası telefonunu silemez (sunucudaki kuralla aynı).
+  const inGym = (useGyms().data ?? []).some((g) => g.roles.some((r) => r !== 'manager'));
   const initial = {
     name: me.displayName,
     birthDate: me.birthDate ? formatBirthDate(me.birthDate) : '',
@@ -229,7 +231,7 @@ function PersonalInfoCard({ me, onSaved }: { me: Me; onSaved: () => void }) {
         ))}
       </Wrap>
       <Field
-        label="Telefon (isteğe bağlı)"
+        label={inGym ? 'Telefon' : 'Telefon (isteğe bağlı)'}
         value={v.phone}
         onChangeText={(phone) => set({ phone })}
         placeholder="0532 123 45 67"
@@ -240,6 +242,7 @@ function PersonalInfoCard({ me, onSaved }: { me: Me; onSaved: () => void }) {
       />
       <Txt muted size={13}>
         Bu bilgileri sadece hocanız veya öğrencileriniz, birlikte çalıştığınız sürece görür.
+        {inGym ? ' Telefonunuzu ve e-postanızı salonunuzun yöneticisi de görür.' : ''}
       </Txt>
       {error ? <Txt color={c.danger}>{error}</Txt> : null}
       <ErrorText error={update.error} />
