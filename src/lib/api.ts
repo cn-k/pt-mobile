@@ -128,9 +128,19 @@ export type GymClass = {
   canManage: boolean;
   canCancel: boolean;
   canMarkAttendance: boolean;
+  /** Her hafta tekrarlayan bir serinin dersi. */
+  repeats: boolean;
+  canEdit: boolean;
+  /** Üyeyi elle ekleme ve çıkarma; ders bitene kadar. */
+  canEditParticipants: boolean;
+  /** Sadece ekleme yanıtında: hocanın başka dersi olduğu için eklenmeyen haftalar. */
+  skipped?: string[];
   /** Sadece `canManage` ise dolu. */
   participants: { userId: string; displayName: string; status: 'confirmed' | 'attended' | 'no_show' }[];
 };
+
+/** Tekrarlayan derste değişikliğin kapsamı. */
+export type ClassScope = 'one' | 'following';
 
 /** Bir bağlantının ders metrikleri (mevcut derslerden hesaplanır). */
 export type RelationshipMetrics = {
@@ -1597,7 +1607,7 @@ export function useClass(id: string) {
 
 export function useCreateClass() {
   return useInvalidating(
-    (vars: { gymId: string; title: string; description?: string; startsAt: string; durationMinutes: number; capacity: number; trainerId?: string }) => {
+    (vars: { gymId: string; title: string; description?: string; startsAt: string; durationMinutes: number; capacity: number; trainerId?: string; repeat?: { weekdays: number[]; until?: string } }) => {
       const { gymId, ...body } = vars;
       return api<GymClass>(`/api/gyms/${gymId}/classes`, { method: 'POST', body });
     },
@@ -1605,15 +1615,44 @@ export function useCreateClass() {
   );
 }
 
-/** Derse katılma, ayrılma, iptal ve yoklama. Hata olsa da liste yenilenir (ör. kontenjan bu arada dolduysa). */
+/** Başlamamış dersi değiştirir; bütün alanlar gönderilir. */
+export function useUpdateClass(id: string) {
+  return useInvalidating(
+    (body: {
+      title: string;
+      description: string;
+      startsAt: string;
+      durationMinutes: number;
+      capacity: number;
+      trainerId: string;
+      scope: ClassScope;
+    }) => api<GymClass>(`/api/classes/${id}`, { method: 'PUT', body }),
+    [keys.classes],
+  );
+}
+
+/** Derse elle eklenebilecek üyeler: yöneticiye hepsi, hocaya kendi öğrencileri ve daha önce dersine katılanlar. */
+export function useClassCandidates(id: string) {
+  return useQuery({
+    queryKey: [...keys.classes, 'one', id, 'candidates'],
+    queryFn: () => api<UserRef[]>(`/api/classes/${id}/candidates`),
+  });
+}
+
+/** Derse katılma, ayrılma, iptal, yoklama, üye ekleme ve çıkarma. Hata olsa da liste yenilenir (ör. kontenjan bu arada dolduysa). */
 export function useClassAction() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (
       vars:
-        | { id: string; action: 'join' | 'leave' | 'cancel' }
+        | { id: string; action: 'join' | 'leave' }
+        | { id: string; action: 'cancel'; scope: ClassScope }
+        | { id: string; action: 'participants' | 'remove'; studentId: string }
         | { id: string; action: 'attendance'; studentId: string; attended: boolean },
     ) => {
+      if (vars.action === 'remove') {
+        return api<GymClass>(`/api/classes/${vars.id}/participants/${vars.studentId}`, { method: 'DELETE' });
+      }
       const { id, action, ...body } = vars;
       return api<GymClass>(`/api/classes/${id}/${action}`, { method: 'POST', body });
     },
