@@ -4,14 +4,15 @@ import { Alert } from '@/components/alert';
 import { callPhone } from '@/components/contact';
 import { GymForm } from '@/components/gym-form';
 import { Button, ErrorText, ListGroup, ListRow, Loading, Screen, Txt } from '@/components/ui';
-import { useGyms, useLeaveGym, useUpdateGym } from '@/lib/api';
+import { useCloseGym, useGyms, useLeaveGym, useUpdateGym } from '@/lib/api';
 
-/** Şubenin adı, telefonu ve adresi: yönetici düzenler ve yeni şube açar, hoca ve üye görür; üye buradan ayrılır. */
+/** Şubenin adı, telefonu ve adresi: yönetici düzenler, hoca ve üye görür. Kurum yöneticisi şubeyi buradan kapatır, üye buradan ayrılır. */
 export default function GymInfoScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const gyms = useGyms();
   const update = useUpdateGym(id);
   const leave = useLeaveGym();
+  const close = useCloseGym();
   const gym = gyms.data?.find((g) => g.id === id);
 
   if (!gym) {
@@ -34,25 +35,28 @@ export default function GymInfoScreen() {
     ]);
   }
 
+  function confirmClose() {
+    Alert.alert(
+      `${name} kapatılsın mı?`,
+      'Şube listelerden ve takvimden kalkar, üyeleri ve hocaları artık göremez. Geçmiş dersler ve tahsilat raporlarda kalır. Sonra "+ Şube" ekranından geri açabilirsin.',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'Şubeyi kapat', style: 'destructive', onPress: () => close.mutate(id, { onSuccess: () => router.back() }) },
+      ],
+    );
+  }
+
   return (
     <Screen title="Salon bilgileri" withTopInset={false} refreshing={gyms.isRefetching} onRefresh={() => gyms.refetch()}>
       {roles.includes('manager') ? (
-        <>
-          <GymForm
-            key={id}
-            initial={gym}
-            submitTitle="Kaydet"
-            pending={update.isPending}
-            error={update.error}
-            onSubmit={(info) => update.mutate(info, { onSuccess: () => router.back() })}
-          />
-          <Button
-            title="Yeni şube aç"
-            icon="plus"
-            variant="secondary"
-            onPress={() => router.push({ pathname: '/gym/new', params: { from: id } })}
-          />
-        </>
+        <GymForm
+          key={id}
+          initial={gym}
+          submitTitle="Kaydet"
+          pending={update.isPending}
+          error={update.error}
+          onSubmit={(info) => update.mutate(info, { onSuccess: () => router.back() })}
+        />
       ) : (
         <ListGroup>
           <ListRow first icon="building" title={name} subtitle={organizationName ?? undefined} />
@@ -66,7 +70,8 @@ export default function GymInfoScreen() {
           <ListRow icon="location" accent="orange" title="Adres" subtitle={address ?? 'Girilmemiş'} subtitleLines={5} />
         </ListGroup>
       )}
-      <ErrorText error={leave.error} />
+      <ErrorText error={leave.error ?? close.error} />
+      {gym.admin ? <Button title="Şubeyi kapat" variant="danger" loading={close.isPending} onPress={confirmClose} /> : null}
       {roles.includes('student') ? (
         <Button title="Salondan ayrıl" variant="danger" loading={leave.isPending} onPress={confirmLeave} />
       ) : null}

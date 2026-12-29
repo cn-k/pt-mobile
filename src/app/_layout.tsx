@@ -91,6 +91,7 @@ function RootNavigator() {
           <Stack.Screen name="gym/[id]/index" options={{ title: '' }} />
           <Stack.Screen name="gym/[id]/classes" options={{ title: '' }} />
           <Stack.Screen name="gym/[id]/trainers" options={{ title: '' }} />
+          <Stack.Screen name="gym/[id]/managers" options={{ title: '' }} />
           <Stack.Screen name="gym/[id]/permissions" options={{ title: '' }} />
           <Stack.Screen name="gym/[id]/info" options={{ title: '' }} />
           <Stack.Screen name="gym/new" options={modalOptions('Yeni şube')} />

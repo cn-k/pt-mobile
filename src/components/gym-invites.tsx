@@ -6,10 +6,12 @@ import {
   type UserRef,
   useAddGymTrainer,
   useInviteGymTrainer,
+  useInviteManager,
   useRenewStudentCode,
 } from '@/lib/api';
 
 import { Alert } from './alert';
+import { type ManagerAccess, ManagerAccessPicker } from './manager-access';
 import { Avatar, Button, Card, Chip, ErrorText, IconButton, Row, Txt, useColors, Wrap } from './ui';
 
 /** Davet düğmesi: listenin olduğu ekranın sağ üstünde durur, davet kartını açıp kapatır. */
@@ -165,6 +167,40 @@ export function TrainerInvite({ detail: { gym, branches, otherTrainers } }: { de
       />
       <ErrorText error={invite.error} />
       <OtherBranchTrainers gymId={gym.id} trainers={otherTrainers} />
+    </Card>
+  );
+}
+
+/** Yönetici daveti (sadece kurum yöneticisi): seviye ve şubeler seçilir, tek kullanımlık kod çıkar. */
+export function ManagerInvite({ gymId, branches }: { gymId: string; branches: { id: string; name: string }[] }) {
+  const invite = useInviteManager(gymId);
+  const [access, setAccess] = useState<ManagerAccess>({ admin: false, gymIds: [gymId] });
+  const code = invite.data?.code ?? null;
+  const names = branches.filter((b) => access.gymIds.includes(b.id)).map((b) => b.name).join(', ');
+  const ready = access.admin || access.gymIds.length > 0;
+
+  function change(next: ManagerAccess) {
+    // Gösterilen kod önceki seçime ait.
+    invite.reset();
+    setAccess(next);
+  }
+
+  return (
+    <Card>
+      <Txt bold>Yönetici kodu</Txt>
+      <Txt muted size={14}>
+        Davet ettiğin kişi bu kodu Profil &gt; Salonum bölümüne girer. Tek kullanımlık, 7 gün geçerli. Öğrenci ya da üye olan hesap yönetici olamaz.
+      </Txt>
+      <ManagerAccessPicker branches={branches} value={access} onChange={change} disabled={invite.isPending} />
+      {ready ? (
+        <InviteCode
+          code={code}
+          message={`Seni Fitle'da ${access.admin ? 'kurum' : names} yöneticisi olarak davet ediyorum. Profil > Salonum bölümüne bu kodu gir: ${code}`}
+          pending={invite.isPending}
+          onCreate={() => invite.mutate(access)}
+        />
+      ) : null}
+      <ErrorText error={invite.error} />
     </Card>
   );
 }

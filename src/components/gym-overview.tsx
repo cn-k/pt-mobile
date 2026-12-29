@@ -32,8 +32,8 @@ function todaySummary(classes: GymClass[]): string {
 }
 
 /**
- * Salonun yönetimi (yönetici ve hoca): kartta grup dersi ekleme, altında kendi ekranlarına giden liste
- * (Raporlar ve İzinler sadece yöneticiye). Üyeler yöneticinin Öğrenciler sekmesindedir.
+ * Salonun yönetimi (yönetici ve hoca): kartta şubenin adı ve sayıları, altında kendi ekranlarına giden liste
+ * (Raporlar ve İzinler sadece yöneticiye, Yöneticiler sadece kurum yöneticisine). Üyeler yöneticinin Öğrenciler sekmesindedir.
  * Yöneticide Salon sekmesi (`title` ve şube seçimi `top` ile), diğerlerinde yığın ekranı.
  */
 export function GymOverview({ id, title, top }: { id: string; title?: string; top?: ReactNode }) {
@@ -90,7 +90,6 @@ export function GymOverview({ id, title, top }: { id: string; title?: string; to
         <Txt muted size={14}>
           {[gym.organizationName, `${trainers.length} hoca`, `${studentCount} üye`].filter(Boolean).join(' · ')}
         </Txt>
-        <Button title="Grup dersi ekle" icon="plus" onPress={() => router.push({ pathname: '/class/new', params: { gymId: id } })} />
       </Card>
 
       <ListGroup>
@@ -123,6 +122,15 @@ export function GymOverview({ id, title, top }: { id: string; title?: string; to
           subtitle={trainers.length > 0 ? `${trainers.length} hoca` : 'Henüz hoca yok'}
           onPress={() => router.push({ pathname: '/gym/[id]/trainers', params: { id } })}
         />
+        {gym.admin ? (
+          <ListRow
+            icon="shield"
+            accent="purple"
+            title="Yöneticiler"
+            subtitle="Kurum ve şube yöneticileri"
+            onPress={() => router.push({ pathname: '/gym/[id]/managers', params: { id } })}
+          />
+        ) : null}
         {isManager && packagesBy ? (
           <ListRow
             icon="key"

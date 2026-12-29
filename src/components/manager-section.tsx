@@ -20,7 +20,7 @@ export function ManagerSection() {
       <Card>
         {[...organizations].map(([name, branches]) => (
           <Txt key={name}>
-            <Txt bold>{name}</Txt> · Yönetici · {branches.length} şube
+            <Txt bold>{name}</Txt> · {branches.some((g) => g.admin) ? 'Kurum yöneticisi' : 'Şube yöneticisi'} · {branches.length} şube
           </Txt>
         ))}
       </Card>

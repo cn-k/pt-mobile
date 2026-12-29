@@ -61,7 +61,21 @@ export type Gym = {
   /** Eski sunucuda yoktur. */
   address?: string | null;
   phone?: string | null;
+  /** Kurumun yöneticisiyim: şube açar, kapatır ve yönetici eklerim. Eski sunucuda yoktur. */
+  admin?: boolean;
 };
+
+export type ClosedGym = { id: string; name: string; closedAt: string };
+
+/** admin: kurum yöneticisi. gyms: yönettiği açık şubeler. */
+export type GymManager = {
+  user: UserRef;
+  phone: string | null;
+  email: string | null;
+  admin: boolean;
+  gyms: { id: string; name: string }[];
+};
+export type GymManagers = { managers: GymManager[]; branches: { id: string; name: string }[] };
 
 export type GymInfo = { name: string; phone: string; address: string };
 
@@ -158,7 +172,8 @@ export type GymStats = {
 };
 
 /** student: salonda kaydı kalmamış eski üyede null. */
-export type ReportPerson = { student: UserRef | null; gymId: string; trainer: string; amount: number | null };
+/** gymId: üyenin sayfasının açılacağı şube; şube kapalıysa null. */
+export type ReportPerson = { student: UserRef | null; gymId: string | null; trainer: string; amount: number | null };
 
 /** Bir ayın raporu; alanların kuralları sunucuda `GymReportService`. */
 export type GymReport = {
@@ -1683,6 +1698,57 @@ export function useUpdateGym(gymId: string) {
     (body: GymInfo) => api<Gym>(`/api/gyms/${gymId}`, { method: 'PUT', body }),
     [keys.gyms, keys.classes, keys.relationships],
   );
+}
+
+/** Kurumun yöneticileri; sadece kurum yöneticisi açabilir. */
+export function useGymManagers(gymId: string) {
+  return useQuery({
+    queryKey: [...keys.gyms, gymId, 'managers'],
+    queryFn: () => api<GymManagers>(`/api/gyms/${gymId}/managers`),
+  });
+}
+
+export function useInviteManager(gymId: string) {
+  return useMutation({
+    mutationFn: (body: { admin: boolean; gymIds: string[] }) =>
+      api<GymInvite>(`/api/gyms/${gymId}/manager-invites`, { method: 'POST', body }),
+  });
+}
+
+export function useSetManager(gymId: string) {
+  return useInvalidating(
+    ({ userId, ...body }: { userId: string; admin: boolean; gymIds: string[] }) =>
+      api<void>(`/api/gyms/${gymId}/managers/${userId}`, { method: 'PUT', body }),
+    [keys.gyms, keys.classes],
+  );
+}
+
+export function useRemoveManager(gymId: string) {
+  return useInvalidating(
+    (userId: string) => api<void>(`/api/gyms/${gymId}/managers/${userId}`, { method: 'DELETE' }),
+    [keys.gyms, keys.classes],
+  );
+}
+
+/** Kurum yöneticisinin kapalı şubeleri; geri açılabilir, raporlarda da seçilebilir. */
+export function useClosedGyms() {
+  return useQuery({ queryKey: [...keys.gyms, 'closed'], queryFn: () => api<ClosedGym[]>('/api/gyms/closed') });
+}
+
+export function useCloseGym() {
+  return useInvalidating((id: string) => api<void>(`/api/gyms/${id}/close`, { method: 'POST' }), [
+    keys.gyms,
+    keys.classes,
+    keys.relationships,
+  ]);
+}
+
+export function useReopenGym() {
+  return useInvalidating((id: string) => api<Gym>(`/api/gyms/${id}/reopen`, { method: 'POST' }), [
+    keys.gyms,
+    keys.classes,
+    keys.relationships,
+  ]);
 }
 
 /** Bağlanılan şubeleri döndürür; hoca kodu birden fazla şube için olabilir. Telefon profile de yazılır. */

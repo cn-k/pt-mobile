@@ -123,6 +123,9 @@ function JoinGym() {
               close();
               const names = gyms.map((g) => g.name).join(', ');
               const teaches = gyms.some((g) => g.roles.includes('trainer'));
+              if (gyms.some((g) => g.roles.includes('manager'))) {
+                return Alert.alert('Yönetici oldun', `${names}: şubeyi Salon sekmesinden yönetirsin.`);
+              }
               Alert.alert('Salona bağlandın', `${names}: grup derslerini Takvim'de ${teaches ? 'açabilirsin' : 'görebilirsin'}.`);
             },
           })

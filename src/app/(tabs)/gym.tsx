@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { BranchChips } from '@/components/branch-chips';
@@ -8,7 +9,7 @@ import { useRefreshOnFocus } from '@/lib/refresh';
 
 const TITLE = 'Salon';
 
-/** Yöneticinin sekmesi. Birden fazla şubesi varsa üstte şube seçimi çıkar. */
+/** Yöneticinin sekmesi. Birden fazla şubesi varsa üstte şube seçimi çıkar; kurum yöneticisi sonundaki "+ Şube" ile şube açar. */
 export default function GymTab() {
   useRefreshOnFocus();
   const gyms = useGyms();
@@ -29,7 +30,14 @@ export default function GymTab() {
       key={current.id}
       id={current.id}
       title={TITLE}
-      top={<BranchChips gyms={managed} value={current.id} onChange={setSelectedId} />}
+      top={
+        <BranchChips
+          gyms={managed}
+          value={current.id}
+          onChange={setSelectedId}
+          onAdd={current.admin ? () => router.push({ pathname: '/gym/new', params: { from: current.id } }) : undefined}
+        />
+      }
     />
   );
 }

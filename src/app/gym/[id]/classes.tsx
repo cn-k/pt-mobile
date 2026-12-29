@@ -1,8 +1,8 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { ClassRow } from '@/components/class-row';
-import { Card, ErrorText, Loading, Screen, SectionTitle, Txt } from '@/components/ui';
+import { Card, ErrorText, IconButton, Loading, Screen, SectionTitle, Txt } from '@/components/ui';
 import { type GymClass, useClasses } from '@/lib/api';
 import { addDays, formatDayLong, isSameDay, startOfDay } from '@/lib/dates';
 
@@ -24,7 +24,19 @@ export default function GymClassesScreen() {
     if (list.length > 0) days.push({ title: i === 0 ? 'Bugün' : i === 1 ? 'Yarın' : formatDayLong(day), classes: list });
   }
   return (
-    <Screen title="Grup dersleri" withTopInset={false} refreshing={query.isRefetching} onRefresh={() => query.refetch()}>
+    <Screen
+      title="Grup dersleri"
+      right={
+        <IconButton
+          icon="plus"
+          label="Ders ekle"
+          accessibilityLabel="Grup dersi ekle"
+          onPress={() => router.push({ pathname: '/class/new', params: { gymId: id } })}
+        />
+      }
+      withTopInset={false}
+      refreshing={query.isRefetching}
+      onRefresh={() => query.refetch()}>
       <ErrorText error={query.error} />
       {query.isLoading ? <Loading /> : null}
       {query.data && days.length === 0 ? <Txt muted>Önümüzdeki {DAYS} günde grup dersi yok.</Txt> : null}

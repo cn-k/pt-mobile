@@ -19,7 +19,7 @@ import {
   Txt,
   useColors,
 } from '@/components/ui';
-import { type GymReport, type ReportPerson, useGymReport, useGymReportMonths, useGyms } from '@/lib/api';
+import { type GymReport, type ReportPerson, useGymReport, useClosedGyms, useGymReportMonths, useGyms } from '@/lib/api';
 import { formatPrice } from '@/lib/credits';
 import { addMonths, currentMonth, formatMonth } from '@/lib/dates';
 
@@ -36,6 +36,7 @@ const percent = (part: number, whole: number) => (whole > 0 ? `%${Math.round((pa
 export default function GymReportsScreen() {
   const params = useLocalSearchParams<{ gymId?: string }>();
   const managed = (useGyms().data ?? []).filter((g) => g.roles.includes('manager'));
+  const closed = useClosedGyms().data ?? [];
   const [gymId, setGymId] = useState<string | null>(params.gymId ?? null);
   const [month, setMonth] = useState(currentMonth);
   const months = useGymReportMonths(gymId);
@@ -51,7 +52,7 @@ export default function GymReportsScreen() {
         report.refetch();
       }}>
       <BranchChips
-        gyms={managed}
+        gyms={[...managed, ...closed.map((g) => ({ id: g.id, name: `${g.name} (kapalı)` }))]}
         value={gymId}
         allLabel="Tüm şubeler"
         onChange={(id) => {
@@ -315,9 +316,9 @@ function People({ title, people }: { title: string; people: ReportPerson[] }) {
         ? people.map((p, i) => (
             <Pressable
               key={i}
-              disabled={!p.student}
-              accessibilityRole={p.student ? 'button' : undefined}
-              onPress={() => router.push({ pathname: '/gym-student/[id]', params: { id: p.student!.id, gymId: p.gymId } } as Href)}
+              disabled={!p.student || !p.gymId}
+              accessibilityRole={p.student && p.gymId ? 'button' : undefined}
+              onPress={() => router.push({ pathname: '/gym-student/[id]', params: { id: p.student!.id, gymId: p.gymId! } } as Href)}
               style={({ pressed }) => ({ paddingVertical: 4, opacity: pressed ? 0.6 : 1 })}>
               <Row style={{ gap: 12 }}>
                 <View style={{ flex: 1, gap: 2 }}>
@@ -327,7 +328,7 @@ function People({ title, people }: { title: string; people: ReportPerson[] }) {
                   </Txt>
                 </View>
                 {p.amount !== null ? <Txt>{formatPrice(p.amount)}</Txt> : null}
-                {p.student ? <Icon name="chevron" size={14} color={c.muted} /> : null}
+                {p.student && p.gymId ? <Icon name="chevron" size={14} color={c.muted} /> : null}
               </Row>
             </Pressable>
           ))
