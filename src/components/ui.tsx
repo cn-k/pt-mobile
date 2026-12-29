@@ -33,6 +33,8 @@ const light = {
   success: '#2E9E5B',
   warning: '#B7791F',
   chip: '#E9EBEF',
+  // Seçicide (`Segmented`) seçili öğe; koyu temada zeminden açık olmalı.
+  segment: '#FFFFFF',
   // Liste ve özet simgelerinin renkleri.
   accent: { blue: '#2F7FE6', green: '#2E9E5B', orange: '#E8833A', purple: '#8A5CF6', pink: '#E0497A', teal: '#1C9AA8' },
 };
@@ -49,6 +51,7 @@ const dark: typeof light = {
   success: '#45C27A',
   warning: '#E0A43A',
   chip: '#262A2F',
+  segment: '#434A52',
   primaryTint: 'rgba(74, 157, 248, 0.18)',
   accent: { blue: '#3B9CF5', green: '#45C27A', orange: '#F09A55', purple: '#A07CF8', pink: '#F06C98', teal: '#3BB7C4' },
 };
@@ -385,7 +388,7 @@ export function Segmented<T extends string>({
             accessibilityState={{ selected }}
             style={[
               { flex: 1, alignItems: 'center', paddingVertical: 7, borderRadius: 8 },
-              selected && { backgroundColor: c.card },
+              selected && { backgroundColor: c.segment },
               selected && styles.shadow,
             ]}>
             <Text numberOfLines={1} style={{ color: c.text, fontSize: 13, fontWeight: selected ? '600' : '400' }}>
