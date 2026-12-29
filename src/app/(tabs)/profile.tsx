@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, Switch } from 'react-native';
 
 import { Alert } from '@/components/alert';
+import { TabScreen } from '@/components/tab-screen';
 import {
   Avatar,
   Button,
@@ -13,7 +14,6 @@ import {
   ListGroup,
   ListRow,
   Loading,
-  Screen,
   SectionTitle,
   Segmented,
   Txt,
@@ -61,7 +61,7 @@ export default function ProfileScreen() {
   const m = me.data;
 
   return (
-    <Screen title="Profil" refreshing={me.isRefetching} onRefresh={() => me.refetch()}>
+    <TabScreen title="Profil" refreshing={me.isRefetching} onRefresh={() => me.refetch()}>
       {me.isLoading ? <Loading /> : null}
       <ErrorText error={me.error} />
       <VerifyEmailBanner />
@@ -160,7 +160,7 @@ export default function ProfileScreen() {
       <Txt muted size={12} style={{ textAlign: 'center' }}>
         Sunucu: {config.apiUrl} · {config.authMode === 'dev' ? 'Geliştirme girişi' : 'Firebase'}
       </Txt>
-    </Screen>
+    </TabScreen>
   );
 }
 

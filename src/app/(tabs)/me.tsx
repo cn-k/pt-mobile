@@ -2,7 +2,8 @@ import { useState } from 'react';
 
 import { JoinWithCode, PendingItem } from '@/components/connect-parts';
 import { RelationshipOverview } from '@/components/relationship-overview';
-import { Card, ErrorText, Loading, Screen, SectionTitle, Txt } from '@/components/ui';
+import { TabScreen } from '@/components/tab-screen';
+import { Card, ErrorText, Loading, SectionTitle, Txt } from '@/components/ui';
 import { useRelationships } from '@/lib/api';
 import { useRefreshOnFocus } from '@/lib/refresh';
 
@@ -39,7 +40,7 @@ export default function MeScreen() {
 
   if (!current) {
     return (
-      <Screen title={TITLE} refreshing={rels.isRefetching} onRefresh={() => rels.refetch()}>
+      <TabScreen title={TITLE} refreshing={rels.isRefetching} onRefresh={() => rels.refetch()}>
         {rels.isLoading ? <Loading /> : null}
         <ErrorText error={rels.error} />
         {pendingList}
@@ -54,7 +55,7 @@ export default function MeScreen() {
             <JoinWithCode />
           </>
         ) : null}
-      </Screen>
+      </TabScreen>
     );
   }
 

@@ -12,6 +12,7 @@ import { addDays, currentMonth, formatMonth, formatTime, startOfDay } from '@/li
 
 import { Alert } from './alert';
 import { InviteToggle, MemberInvite } from './gym-invites';
+import { TabScreen } from './tab-screen';
 import {
   Button,
   Card,
@@ -19,7 +20,6 @@ import {
   ListGroup,
   ListRow,
   Loading,
-  Screen,
   Txt,
 } from './ui';
 
@@ -37,7 +37,7 @@ function todaySummary(classes: GymClass[]): string {
  * Yöneticide Salon sekmesi (`title` ve şube seçimi `top` ile), diğerlerinde yığın ekranı.
  */
 export function GymOverview({ id, title, top }: { id: string; title?: string; top?: ReactNode }) {
-  const screen = { title: title ?? 'Salon', withTopInset: title !== undefined };
+  const screen = { title: title ?? 'Salon', stacked: title === undefined };
   const query = useGymDetail(id);
   const leave = useLeaveGym();
   const manages = query.data?.gym.roles.includes('manager') === true;
@@ -50,10 +50,10 @@ export function GymOverview({ id, title, top }: { id: string; title?: string; to
 
   if (!query.data) {
     return (
-      <Screen {...screen} refreshing={query.isRefetching} onRefresh={() => query.refetch()}>
+      <TabScreen {...screen} refreshing={query.isRefetching} onRefresh={() => query.refetch()}>
         {top}
         {query.isLoading ? <Loading /> : <ErrorText error={query.error} />}
-      </Screen>
+      </TabScreen>
     );
   }
   const { gym, trainers, studentCount } = query.data;
@@ -76,7 +76,7 @@ export function GymOverview({ id, title, top }: { id: string; title?: string; to
   const invitesHere = title === undefined && (isManager || query.data.studentCode !== null);
 
   return (
-    <Screen
+    <TabScreen
       {...screen}
       right={invitesHere ? <InviteToggle label="Üye davet et" open={inviting} onChange={setInviting} /> : null}
       refreshing={query.isRefetching}
@@ -153,6 +153,6 @@ export function GymOverview({ id, title, top }: { id: string; title?: string; to
       {gym.roles.includes('trainer') && !isManager ? (
         <Button title="Hocalıktan ayrıl" variant="danger" loading={leave.isPending} onPress={confirmLeave} />
       ) : null}
-    </Screen>
+    </TabScreen>
   );
 }

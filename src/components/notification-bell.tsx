@@ -6,7 +6,7 @@ import { useProfileMode } from '@/lib/profile-mode';
 
 import { IconButton, useColors } from './ui';
 
-/** Takvim başlığındaki zil; okunmamış bildirim sayısını gösterir, dokununca liste açılır. */
+/** Sekme başlığındaki zil; okunmamış bildirim sayısını gösterir, dokununca liste açılır. */
 export function NotificationBell() {
   const c = useColors();
   const { mode } = useProfileMode();

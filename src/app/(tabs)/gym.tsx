@@ -3,7 +3,8 @@ import { useState } from 'react';
 
 import { BranchChips } from '@/components/branch-chips';
 import { GymOverview } from '@/components/gym-overview';
-import { ErrorText, Loading, Screen } from '@/components/ui';
+import { TabScreen } from '@/components/tab-screen';
+import { ErrorText, Loading } from '@/components/ui';
 import { useGyms } from '@/lib/api';
 import { useRefreshOnFocus } from '@/lib/refresh';
 
@@ -19,10 +20,10 @@ export default function GymTab() {
 
   if (!current) {
     return (
-      <Screen title={TITLE} refreshing={gyms.isRefetching} onRefresh={() => gyms.refetch()}>
+      <TabScreen title={TITLE} refreshing={gyms.isRefetching} onRefresh={() => gyms.refetch()}>
         {gyms.isLoading ? <Loading /> : null}
         <ErrorText error={gyms.error} />
-      </Screen>
+      </TabScreen>
     );
   }
   return (

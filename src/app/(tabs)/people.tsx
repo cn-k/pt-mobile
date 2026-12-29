@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { TabScreen } from '@/components/tab-screen';
 import {
   Avatar,
   Card,
@@ -12,7 +13,6 @@ import {
   ListRow,
   Loading,
   Row,
-  Screen,
   SectionTitle,
   Segmented,
   StatTile,
@@ -47,7 +47,7 @@ function MyStudents() {
   const pastStudents = endedStudents(list);
 
   return (
-    <Screen
+    <TabScreen
       title="Öğrenciler"
       right={<IconButton icon="personAdd" label="Davet et" accessibilityLabel="Öğrenci davet et" onPress={() => router.push('/invite-student')} />}
       refreshing={rels.isRefetching}
@@ -66,7 +66,7 @@ function MyStudents() {
 
       <SummarySection />
       <StudentList active={students} past={pastStudents} />
-    </Screen>
+    </TabScreen>
   );
 }
 

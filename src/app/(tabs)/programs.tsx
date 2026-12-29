@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Button, Card, ErrorText, IconButton, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
+import { TabScreen } from '@/components/tab-screen';
+import { Button, Card, ErrorText, IconButton, Loading, Row, Txt, useColors } from '@/components/ui';
 import { type ProgramSummary, usePrograms } from '@/lib/api';
 import { useRefreshOnFocus } from '@/lib/refresh';
 
@@ -15,7 +16,7 @@ export default function ProgramsScreen() {
   const list = programs.data ?? [];
 
   return (
-    <Screen
+    <TabScreen
       title="Programlar"
       right={<IconButton icon="plus" label="Yeni" accessibilityLabel="Yeni program" onPress={() => openProgram('new')} />}
       refreshing={programs.isRefetching}
@@ -42,7 +43,7 @@ export default function ProgramsScreen() {
       {list.map((p) => (
         <ProgramCard key={p.id} p={p} />
       ))}
-    </Screen>
+    </TabScreen>
   );
 }
 

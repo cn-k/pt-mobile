@@ -5,10 +5,10 @@ import { Pressable, View } from 'react-native';
 import { Alert } from '@/components/alert';
 import { ClassRow } from '@/components/class-row';
 import { GymCalendar } from '@/components/gym-calendar';
-import { NotificationBell } from '@/components/notification-bell';
 import { RescheduleRequestCard } from '@/components/reschedule-request';
 import { counterpartName, SessionRow } from '@/components/session-row';
-import { Avatar, Button, Card, ErrorText, IconButton, Loading, Row, Screen, SectionTitle, Txt, useColors } from '@/components/ui';
+import { TabScreen } from '@/components/tab-screen';
+import { Avatar, Button, Card, ErrorText, IconButton, Loading, Row, SectionTitle, Txt, useColors } from '@/components/ui';
 import { VerifyEmailBanner } from '@/components/verify-email-banner';
 import { WeekStrip } from '@/components/week-strip';
 import {
@@ -78,18 +78,15 @@ function MyCalendar({
   const gymClasses = classes.filter((g) => !isMine(g) && onDay(g));
 
   return (
-    <Screen
+    <TabScreen
       title="Takvim"
       tag={tag}
       right={
-        <Row style={{ gap: 10 }}>
-          <NotificationBell />
-          {canAddClass ? (
-            <IconButton icon="plus" label="Ders ekle" accessibilityLabel="Ders ekle" onPress={chooseLessonType} />
-          ) : (
-            <IconButton icon="plus" label="Ders iste" accessibilityLabel="Ders iste" onPress={() => router.push('/session/new')} />
-          )}
-        </Row>
+        canAddClass ? (
+          <IconButton icon="plus" label="Ders ekle" accessibilityLabel="Ders ekle" onPress={chooseLessonType} />
+        ) : (
+          <IconButton icon="plus" label="Ders iste" accessibilityLabel="Ders iste" onPress={() => router.push('/session/new')} />
+        )
       }
       refreshing={week.isRefetching || pending.isRefetching}
       onRefresh={() => {
@@ -163,7 +160,7 @@ function MyCalendar({
           </Card>
         </>
       ) : null}
-    </Screen>
+    </TabScreen>
   );
 }
 

@@ -8,7 +8,8 @@ import { daysBetween } from '@/lib/dates';
 import { BranchChips } from './branch-chips';
 import { InviteToggle, MemberInvite } from './gym-invites';
 import { Icon } from './icon';
-import { Avatar, Card, Chip, ErrorText, Field, Loading, Row, Screen, Txt, useColors } from './ui';
+import { TabScreen } from './tab-screen';
+import { Avatar, Card, Chip, ErrorText, Field, Loading, Row, Txt, useColors } from './ui';
 
 /** Bu sayıdan kalabalık listede arama kutusu çıkar. */
 const SEARCH_FROM = 8;
@@ -50,7 +51,7 @@ export function GymStudents({ gyms }: { gyms: Gym[] }) {
   );
 
   return (
-    <Screen
+    <TabScreen
       title="Öğrenciler"
       right={<InviteToggle label="Üye davet et" open={inviting} onChange={setInviting} />}
       refreshing={students.isRefetching}
@@ -104,7 +105,7 @@ export function GymStudents({ gyms }: { gyms: Gym[] }) {
           </View>
         </Card>
       ) : null}
-    </Screen>
+    </TabScreen>
   );
 }
 

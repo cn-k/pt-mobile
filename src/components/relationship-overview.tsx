@@ -3,7 +3,8 @@ import { type ReactNode, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
 import { AssignedProgramCard, canSeeBodyData, EndRelationshipLink, usePageRelationship } from '@/components/relationship-parts';
-import { ActionButton, Avatar, Card, ErrorText, ListGroup, ListRow, Loading, Row, Screen, StatTile, Txt, useColors } from '@/components/ui';
+import { TabScreen } from '@/components/tab-screen';
+import { ActionButton, Avatar, Card, ErrorText, ListGroup, ListRow, Loading, Row, StatTile, Txt, useColors } from '@/components/ui';
 import { Icon } from '@/components/icon';
 import { ParqAlert } from '@/components/parq-section';
 import { visitSummary } from '@/components/visit-list';
@@ -87,15 +88,15 @@ export function RelationshipOverview({
   }
 
   const shell = (children: ReactNode) => (
-    <Screen
+    <TabScreen
       title={title}
-      withTopInset={withTopInset}
+      stacked={!withTopInset}
       refreshing={rels.isRefetching || credits.isRefetching}
       onRefresh={refresh}>
       {top}
       {children}
       {bottom}
-    </Screen>
+    </TabScreen>
   );
 
   if (rels.isLoading || credits.isLoading) return shell(<Loading />);
