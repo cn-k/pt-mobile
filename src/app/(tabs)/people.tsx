@@ -235,7 +235,7 @@ function PersonRow({ r, first, sessions }: { r: Relationship; first: boolean; se
         </Txt>
         {r.status === 'active' ? (
           <Txt muted={!next} size={13} numberOfLines={1}>
-            {!sessions ? ' ' : next ? `Sonraki ders: ${lessonWhen(next.startsAt)}` : 'Planlı ders yok'}
+            {!sessions ? ' ' : next ? `Sonraki ders: ${lessonWhen(next.startsAt)}` : 'Planlı birebir ders yok'}
           </Txt>
         ) : null}
         <Txt size={13} color={low ? c.warning : c.muted} numberOfLines={1}>
