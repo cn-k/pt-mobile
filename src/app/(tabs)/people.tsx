@@ -20,18 +20,26 @@ import {
   useColors,
 } from '@/components/ui';
 import { PendingItem } from '@/components/connect-parts';
+import { GymStudents } from '@/components/gym-students';
 import { type Relationship, useRelationships, useTrainerSummary } from '@/lib/api';
 import { formatDate, formatPrice } from '@/lib/credits';
 import { toLocalDateString } from '@/lib/dates';
+import { useProfileMode } from '@/lib/profile-mode';
 import { useRefreshOnFocus } from '@/lib/refresh';
 
 function other(r: Relationship) {
   return r.myRole === 'trainer' ? r.student : r.trainer;
 }
 
-/** Hocanın öğrencileri: özet, aktif ve pasif öğrenciler, öğrencilerden gelen istekler. */
+/** Yönetici profilinde salonun bütün öğrencileri, hocada kendi öğrencileri. */
 export default function PeopleScreen() {
   useRefreshOnFocus();
+  const { mode, managed } = useProfileMode();
+  return mode === 'manager' ? <GymStudents gyms={managed} /> : <MyStudents />;
+}
+
+/** Hocanın öğrencileri: özet, aktif ve pasif öğrenciler, öğrencilerden gelen istekler. */
+function MyStudents() {
   const rels = useRelationships();
   const list = rels.data ?? [];
   const pending = list.filter((r) => r.status === 'pending' && r.myRole === 'trainer');

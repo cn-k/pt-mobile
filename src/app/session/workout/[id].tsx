@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams, useNavigation, usePreventRemove } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
+import { Alert } from '@/components/alert';
 import { ExercisePicker } from '@/components/exercise-picker';
 import { Icon, type IconName } from '@/components/icon';
 import { SaveBar } from '@/components/save-bar';

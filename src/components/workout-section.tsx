@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Modal, Pressable, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 
 import {
   errorMessage,
@@ -14,6 +14,7 @@ import {
   useWorkout,
 } from '@/lib/api';
 
+import { Alert } from './alert';
 import { Icon } from './icon';
 import { activeParticipants } from './session-row';
 import { Button, Card, Chip, ErrorText, IconButton, ListGroup, ListRow, Row, Screen, SectionTitle, Txt, useColors, Wrap } from './ui';

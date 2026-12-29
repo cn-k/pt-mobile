@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Alert, Pressable, Share, View } from 'react-native';
+import { Pressable, Share, View } from 'react-native';
 
+import { Alert } from '@/components/alert';
 import { Icon, type IconName } from '@/components/icon';
 import { type Accent, Button, Card, ErrorText, Field, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
 import { VerifyEmailBanner } from '@/components/verify-email-banner';

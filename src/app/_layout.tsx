@@ -4,11 +4,13 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { Platform, useColorScheme } from 'react-native';
 
+import { AlertHost } from '@/components/alert';
 import { UpgradeRequired } from '@/components/upgrade-required';
 import { IconButton } from '@/components/ui';
 
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { takePendingInvite } from '@/lib/pending-invite';
+import { loadProfileMode } from '@/lib/profile-mode';
 import { registerForPush } from '@/lib/push';
 import { useAppRefresh } from '@/lib/refresh';
 import { initSentry, Sentry } from '@/lib/sentry';
@@ -35,6 +37,7 @@ function RootLayout() {
   // çalıştırılır ve AsyncStorage orada `window` bulamayıp derlemeyi düşürür.
   useEffect(() => {
     loadThemePreference();
+    loadProfileMode();
   }, []);
   return (
     <QueryClientProvider client={queryClient}>
@@ -79,6 +82,9 @@ function RootNavigator() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="session/new" options={modalOptions('Ders iste')} />
           <Stack.Screen name="session/[id]" options={{ title: 'Ders' }} />
+          <Stack.Screen name="class/new" options={modalOptions('Grup dersi ekle')} />
+          <Stack.Screen name="class/[id]" options={{ title: 'Grup dersi' }} />
+          <Stack.Screen name="gym/[id]" options={{ title: 'Salon' }} />
           <Stack.Screen name="program/[id]" options={{ title: 'Program' }} />
           <Stack.Screen name="relationship/[id]/index" options={{ title: 'Öğrenci' }} />
           <Stack.Screen name="relationship/[id]/progress" options={{ title: 'Antrenman gelişimi' }} />
@@ -102,6 +108,7 @@ function RootNavigator() {
         <Stack.Screen name="invite/[code]" options={{ title: 'Davet' }} />
         <Stack.Screen name="privacy" options={{ title: 'Gizlilik politikası' }} />
       </Stack>
+      <AlertHost />
     </ThemeProvider>
   );
 }

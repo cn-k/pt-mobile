@@ -25,6 +25,7 @@ const ICONS = {
   list: { ios: 'list.bullet.rectangle', android: 'list_alt' },
   chevron: { ios: 'chevron.right', android: 'chevron_right' },
   chevronDown: { ios: 'chevron.down', android: 'keyboard_arrow_down' },
+  chevronUp: { ios: 'chevron.up', android: 'keyboard_arrow_up' },
   chevronLeft: { ios: 'chevron.left', android: 'chevron_left' },
   check: { ios: 'checkmark', android: 'check' },
   xmark: { ios: 'xmark', android: 'close' },
@@ -43,6 +44,7 @@ const ICONS = {
   pencil: { ios: 'pencil', android: 'edit' },
   share: { ios: 'square.and.arrow.up', android: 'share' },
   key: { ios: 'key.fill', android: 'key' },
+  building: { ios: 'building.2.fill', android: 'apartment' },
   plus: { ios: 'plus', android: 'add' },
 } as const;
 

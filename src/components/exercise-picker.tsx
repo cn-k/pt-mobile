@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, FlatList, Modal, Pressable, ScrollView, View } from 'react-native';
+import { FlatList, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -17,6 +17,7 @@ import {
 import { foldForSearch } from '@/lib/search';
 import { MEASURE_LABELS } from '@/lib/workout-format';
 
+import { Alert } from './alert';
 import { TagChips } from './tag-chips';
 import { Button, Card, Chip, ErrorText, Field, Loading, Row, Txt, useColors, Wrap } from './ui';
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { Alert } from '@/components/alert';
 import { Avatar, Button, Card, ErrorText, Field, Row, Txt, useColors } from '@/components/ui';
 import { type Relationship, useAcceptInvite, useRespondRelationship } from '@/lib/api';
 

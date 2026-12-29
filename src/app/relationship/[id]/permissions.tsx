@@ -1,10 +1,19 @@
 import { useLocalSearchParams } from 'expo-router';
-import { Alert, Switch, View } from 'react-native';
+import { Switch, View } from 'react-native';
 
+import { Alert } from '@/components/alert';
 import { usePageRelationship } from '@/components/relationship-parts';
 import { SetPermissionCard } from '@/components/set-permission';
-import { Card, Loading, Row, Screen, Txt } from '@/components/ui';
-import { errorMessage, type Relationship, useSetCalendarSharing, useSetMeasurementEvaluation, useSetProgramSharing } from '@/lib/api';
+import { Card, Chip, Loading, Row, Screen, Txt, Wrap } from '@/components/ui';
+import {
+  errorMessage,
+  type Relationship,
+  useGyms,
+  useSetCalendarSharing,
+  useSetMeasurementEvaluation,
+  useSetProgramSharing,
+  useSetRelationshipGym,
+} from '@/lib/api';
 
 /** Hocanın bu öğrenciye özel izinleri. Yeni bir izin buraya kart olarak eklenir. */
 export default function PermissionsScreen() {
@@ -25,6 +34,7 @@ export default function PermissionsScreen() {
       <ProgramSharingCard rel={rel} />
       <CalendarSharingCard rel={rel} />
       <MeasurementEvaluationCard rel={rel} />
+      <GymVisibilityCard rel={rel} />
     </Screen>
   );
 }
@@ -96,6 +106,52 @@ function MeasurementEvaluationCard({ rel }: { rel: Relationship }) {
           onValueChange={(v) => sharing.mutate(v, { onError: (e) => Alert.alert('Hata', errorMessage(e)) })}
         />
       </Row>
+    </Card>
+  );
+}
+
+/** Salona bağlı hocaya: öğrenciyle çalışması salonun yönetimine görünsün mü, birden fazla ortak şubede hangisine. */
+function GymVisibilityCard({ rel }: { rel: Relationship }) {
+  const setGym = useSetRelationshipGym(rel.id);
+  const teaches = useGyms().data?.some((g) => g.roles.includes('trainer')) ?? false;
+  const shared = rel.sharedGyms ?? [];
+  const isPrivate = rel.gymPrivate === true;
+  if (!teaches && !isPrivate) return null;
+  const change = (body: { private: boolean; gymId?: string }) =>
+    setGym.mutate(body, { onError: (e) => Alert.alert('Hata', errorMessage(e)) });
+  return (
+    <Card>
+      <Row style={{ gap: 12 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt>Özel öğrencim</Txt>
+          <Txt muted size={13}>
+            {isPrivate
+              ? 'Salon yönetimi bu öğrenciyi, derslerini ve paketini görmez; ders saatlerinde seni sadece dolu görür.'
+              : rel.gym
+                ? `${rel.gym.name} yönetimi bu öğrencinin derslerini, paketini ve ücretini görür, değiştiremez. Ölçümler, sağlık formu ve antrenmanlar görünmez.`
+                : 'Öğrenci salonuna üye olursa dersleri, paketi ve ücreti salon yönetimine görünür. Görünmesin istiyorsan aç.'}
+          </Txt>
+        </View>
+        <Switch value={isPrivate} disabled={setGym.isPending} onValueChange={(v) => change({ private: v })} />
+      </Row>
+      {!isPrivate && shared.length > 1 ? (
+        <>
+          <Txt muted size={13}>
+            Hangi şubede çalışıyorsunuz?
+          </Txt>
+          <Wrap>
+            {shared.map((g) => (
+              <Chip
+                key={g.id}
+                label={g.name}
+                selected={g.id === rel.gym?.id}
+                disabled={setGym.isPending}
+                onPress={() => change({ private: false, gymId: g.id })}
+              />
+            ))}
+          </Wrap>
+        </>
+      ) : null}
     </Card>
   );
 }

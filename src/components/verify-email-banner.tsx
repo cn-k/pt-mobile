@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, AppState } from 'react-native';
+import { AppState } from 'react-native';
 
+import { Alert } from '@/components/alert';
 import { Button, Card, Row, Txt, useColors } from '@/components/ui';
 import { useMe } from '@/lib/api';
 import { useAuth } from '@/lib/auth';

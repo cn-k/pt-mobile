@@ -257,6 +257,11 @@ export function RelationshipOverview({
               <ActionButton icon="mail" label="E-posta" disabled={!email} onPress={mail} />
             </Row>
           ) : null}
+          {active && rel.gym ? (
+            <Txt muted size={13}>
+              Derslerini, paketini ve ücretini {rel.gym.name} salonunun yönetimi de görür.
+            </Txt>
+          ) : null}
         </Card>
         {trainers ? (
           <TrainerSheet

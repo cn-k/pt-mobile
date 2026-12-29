@@ -1,7 +1,8 @@
 import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import { KeyboardAvoidingView, Platform } from 'react-native';
 
+import { Alert } from '@/components/alert';
 import { Button, Card, CheckRow, Chip, ErrorText, Field, Screen, Txt, useColors, Wrap } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { config } from '@/lib/config';

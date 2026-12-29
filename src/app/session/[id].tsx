@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Fragment, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { Alert } from '@/components/alert';
 import { Icon } from '@/components/icon';
 import { Participants } from '@/components/participants';
 import { RescheduleSection } from '@/components/reschedule-section';
@@ -55,7 +56,7 @@ export default function SessionDetailScreen() {
         ? leaving
           ? 'Bu dersten ayrılacaksın; ders diğerleriyle devam eder.'
           : groupTrainer
-            ? 'Grup dersi herkes için iptal edilecek.'
+            ? 'Ortak ders herkes için iptal edilecek.'
             : 'Sadece bu ders iptal edilecek.'
         : 'Bu ders ve serideki sonraki tüm dersler iptal edilecek, tekrar burada sona erecek.') +
         (s.lateCancelBurnsCredit ? '\n\nGeç iptal: hocanızın kuralı gereği bu dersin hakkı yanacak.' : ''),
@@ -83,7 +84,7 @@ export default function SessionDetailScreen() {
   const details = [
     LOCATION_LABELS[s.location.type] + (s.location.text ? ` · ${s.location.text}` : ''),
     s.seriesId ? 'Her hafta' : null,
-    s.isGroup && s.myRole === 'student' ? 'Grup dersi' : null,
+    s.isGroup && s.myRole === 'student' ? 'Ortak ders' : null,
   ].filter(Boolean);
 
   return (
@@ -192,8 +193,8 @@ export default function SessionDetailScreen() {
         {s.canRespond && s.isGroup ? (
           <Txt muted size={13} style={{ textAlign: 'center' }}>
             {rels.data?.some((r) => r.id === s.relationshipId && lacksCredit(r))
-              ? 'Grup dersi daveti. Paketinde hak kalmadı; ücreti hocanla konuş.'
-              : 'Grup dersi daveti. Kabul edersen paketinden 1 hak ayrılır.'}
+              ? 'Ortak ders daveti. Paketinde hak kalmadı; ücreti hocanla konuş.'
+              : 'Ortak ders daveti. Kabul edersen paketinden 1 hak ayrılır.'}
           </Txt>
         ) : null}
         {s.canRespond && s.isSeriesRequest ? (

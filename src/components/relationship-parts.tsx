@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, Switch, View } from 'react-native';
+import { Pressable, Switch, View } from 'react-native';
 
+import { Alert } from '@/components/alert';
 import { Icon } from '@/components/icon';
 import { Button, Card, Chip, ErrorText, Field, Loading, Row, SectionTitle, Txt, useColors, Wrap } from '@/components/ui';
 import {

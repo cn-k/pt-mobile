@@ -36,6 +36,77 @@ export type Me = {
   autoWorkout?: boolean;
 };
 
+export type GymRole = 'manager' | 'trainer' | 'student';
+
+/** Bağlı olduğum salon (şube). `roles`: oradaki rollerim, birden fazla olabilir. */
+export type Gym = { id: string; name: string; organizationName: string | null; roles: GymRole[] };
+
+/** Yönetici ve hocanın gördüğü salon ayrıntısı. `students` sadece yöneticiye dolu gelir. */
+export type GymDetail = {
+  gym: Gym;
+  trainers: UserRef[];
+  studentCount: number;
+  students: UserRef[];
+  studentCode: string | null;
+  /** Aynı kurumda yönettiğim şubeler, bu şube dahil; hocaya boş gelir. */
+  branches: { id: string; name: string }[];
+  /** Yönettiğim diğer şubelerde olup burada olmayan hocalar; hocaya boş gelir. */
+  otherTrainers: UserRef[];
+};
+
+/** Hocanın salona görünen birebir ya da ortak dersi; yönetici sadece görür. */
+export type GymLesson = {
+  id: string;
+  gym: { id: string; name: string };
+  trainer: UserRef;
+  /** Yalnızca o salona görünen öğrenciler. */
+  students: UserRef[];
+  startsAt: string;
+  endsAt: string;
+  status: 'scheduled' | 'completed' | 'cancelled' | 'no_show';
+};
+
+/** Hocanın salona görünmeyen bir dersi: sadece saati. */
+export type GymBusy = { trainer: UserRef; gymIds: string[]; startsAt: string; endsAt: string };
+
+/** Salona görünen öğrenci ve paketleri; yöneticiye. */
+export type GymSharedStudent = {
+  relationshipId: string;
+  trainer: UserRef;
+  student: UserRef;
+  sharedFrom: string;
+  /** Hiç paket yoksa null. */
+  remaining: number | null;
+  packages: Package[];
+};
+
+export type GymInvite = { code: string; expiresAt: string | null };
+
+/** Salonun kontenjanlı grup dersi; üyeler kendileri katılır, paketten hak düşmez. */
+export type GymClass = {
+  id: string;
+  title: string;
+  description: string | null;
+  gym: { id: string; name: string };
+  trainer: UserRef;
+  startsAt: string;
+  endsAt: string;
+  status: 'scheduled' | 'completed' | 'cancelled';
+  capacity: number;
+  enrolled: number;
+  /** Benim katılımım; katılmıyorsam null. */
+  myStatus: 'confirmed' | 'attended' | 'no_show' | null;
+  isTrainer: boolean;
+  canJoin: boolean;
+  canLeave: boolean;
+  /** Dersin hocası ya da salon yöneticisi. */
+  canManage: boolean;
+  canCancel: boolean;
+  canMarkAttendance: boolean;
+  /** Sadece `canManage` ise dolu. */
+  participants: { userId: string; displayName: string; status: 'confirmed' | 'attended' | 'no_show' }[];
+};
+
 /** Bir bağlantının ders metrikleri (mevcut derslerden hesaplanır). */
 export type RelationshipMetrics = {
   completedTotal: number;
@@ -111,6 +182,12 @@ export type Relationship = {
   setPermission?: SetPermission;
   /** Hocaya: öğrencinin set girdiği, henüz bakılmamış dersler; en yenisi ilk. */
   unseenWorkoutSessionIds?: string[];
+  /** Dersler, paket ve ücret bu salonun yönetimine görünür; görünmüyorsa null. */
+  gym?: { id: string; name: string } | null;
+  /** Hocaya: "Özel öğrencim" seçili, hiçbir salona görünmez. */
+  gymPrivate?: boolean;
+  /** Hocaya: öğrenciyle ortak salonları. */
+  sharedGyms?: { id: string; name: string }[];
 };
 
 /** Hakkı bitmiş, ya da hocası paket kullandığı halde hiç paketi olmayan öğrenci. */
@@ -425,6 +502,8 @@ const keys = {
   policy: ['policy'] as const,
   measurements: ['measurements'] as const,
   availability: ['availability'] as const,
+  gyms: ['gyms'] as const,
+  classes: ['classes'] as const,
 };
 
 export function useMe() {
@@ -638,6 +717,15 @@ export function useSetCalendarSharing(relationshipId: string) {
         method: 'PUT',
         body: { shared },
       }),
+    [keys.relationships],
+  );
+}
+
+/** Hoca, öğrencinin hangi ortak salona görüneceğini seçer ya da onu özel öğrencisi yapar. */
+export function useSetRelationshipGym(relationshipId: string) {
+  return useInvalidating(
+    (body: { private: boolean; gymId?: string }) =>
+      api<Relationship>(`/api/relationships/${relationshipId}/gym`, { method: 'PUT', body }),
     [keys.relationships],
   );
 }
@@ -1360,4 +1448,143 @@ export function useDeleteSet(sessionId: string, studentId?: string) {
       method: 'DELETE',
     }),
   );
+}
+
+// ---- Salon ve grup dersleri ----
+
+export function useGyms() {
+  return useQuery({ queryKey: keys.gyms, queryFn: () => api<Gym[]>('/api/gyms') });
+}
+
+/** Grup dersi açabildiğim salonlar: yöneticisi ya da hocası olduklarım. */
+export function useStaffGyms(): Gym[] {
+  return (useGyms().data ?? []).filter((g) => g.roles.some((r) => r !== 'student'));
+}
+
+/** Sadece salonun yöneticisi ve hocası açabilir. */
+export function useGymDetail(id: string | undefined) {
+  return useQuery({
+    queryKey: [...keys.gyms, id],
+    queryFn: () => api<GymDetail>(`/api/gyms/${id}`),
+    enabled: !!id,
+  });
+}
+
+/** Bağlanılan şubeleri döndürür; hoca kodu birden fazla şube için olabilir. */
+export function useJoinGym() {
+  return useInvalidating(
+    (code: string) => api<Gym[]>('/api/gyms/join', { method: 'POST', body: { code } }),
+    [keys.gyms, keys.classes, keys.relationships],
+  );
+}
+
+export function useLeaveGym() {
+  return useInvalidating(
+    (vars: { id: string; role: GymRole }) => api<void>(`/api/gyms/${vars.id}/leave`, { method: 'POST', body: { role: vars.role } }),
+    [keys.gyms, keys.classes, keys.relationships],
+  );
+}
+
+/** Yöneticinin "Ders de veriyorum" seçimi; `gymIds` verilmezse yönettiği bütün şubeler. */
+export function useSetTeaching() {
+  return useInvalidating(
+    (body: { teaching: boolean; gymIds?: string[] }) => api<Gym[]>('/api/gyms/teaching', { method: 'PUT', body }),
+    [keys.gyms, keys.me, keys.classes, keys.relationships],
+  );
+}
+
+/** Hoca için tek kullanımlık, 7 gün geçerli kod; `otherGymIds` ile aynı kod başka şubelere de bağlar. */
+export function useInviteGymTrainer(gymId: string) {
+  return useMutation({
+    mutationFn: (otherGymIds: string[]) =>
+      api<GymInvite>(`/api/gyms/${gymId}/trainer-invites`, { method: 'POST', body: { otherGymIds } }),
+  });
+}
+
+/** Yönettiğim başka bir şubenin hocasını kodsuz ekler. */
+export function useAddGymTrainer(gymId: string) {
+  return useInvalidating(
+    (userId: string) => api<void>(`/api/gyms/${gymId}/trainers`, { method: 'POST', body: { userId } }),
+    [keys.gyms],
+  );
+}
+
+/** Öğrencilerin ortak kodunu oluşturur ya da yeniler; eski kod çalışmaz olur. */
+export function useRenewStudentCode(gymId: string) {
+  return useInvalidating(
+    () => api<GymInvite>(`/api/gyms/${gymId}/student-code`, { method: 'POST', body: {} }),
+    [keys.gyms],
+  );
+}
+
+export function useRemoveGymMember(gymId: string) {
+  return useInvalidating(
+    (vars: { userId: string; role: 'trainer' | 'student' }) =>
+      api<void>(`/api/gyms/${gymId}/members/${vars.userId}?role=${vars.role}`, { method: 'DELETE' }),
+    [keys.gyms, keys.classes],
+  );
+}
+
+/** Salonlarımdaki ve benim katıldığım / verdiğim grup dersleri. Salonu olmayanda istek atılmaz. */
+export function useClasses(from: Date, to: Date) {
+  const gyms = useGyms();
+  const q = `from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`;
+  return useQuery({
+    refetchInterval: LIVE_REFETCH_MS,
+    queryKey: [...keys.classes, 'range', from.toISOString(), to.toISOString()],
+    queryFn: () => api<GymClass[]>(`/api/classes?${q}`),
+    enabled: (gyms.data?.length ?? 0) > 0,
+  });
+}
+
+/** Yöneticiye: yönettiği bütün şubelerde hocaların salona görünen dersleri ve diğer dolu saatleri. */
+export function useGymSchedule(from: Date, to: Date) {
+  const q = `from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`;
+  return useQuery({
+    refetchInterval: LIVE_REFETCH_MS,
+    queryKey: [...keys.classes, 'schedule', from.toISOString(), to.toISOString()],
+    queryFn: () => api<{ lessons: GymLesson[]; busy: GymBusy[] }>(`/api/gym-schedule?${q}`),
+  });
+}
+
+/** Yöneticiye: salona görünen öğrenciler, paket ve ücretleriyle. */
+export function useGymSharedStudents(gymId: string) {
+  return useQuery({
+    queryKey: [...keys.gyms, gymId, 'shared-students'],
+    queryFn: () => api<GymSharedStudent[]>(`/api/gyms/${gymId}/shared-students`),
+  });
+}
+
+export function useClass(id: string) {
+  return useQuery({
+    refetchInterval: LIVE_REFETCH_MS,
+    queryKey: [...keys.classes, 'one', id],
+    queryFn: () => api<GymClass>(`/api/classes/${id}`),
+  });
+}
+
+export function useCreateClass() {
+  return useInvalidating(
+    (vars: { gymId: string; title: string; description?: string; startsAt: string; durationMinutes: number; capacity: number; trainerId?: string }) => {
+      const { gymId, ...body } = vars;
+      return api<GymClass>(`/api/gyms/${gymId}/classes`, { method: 'POST', body });
+    },
+    [keys.classes],
+  );
+}
+
+/** Derse katılma, ayrılma, iptal ve yoklama. Hata olsa da liste yenilenir (ör. kontenjan bu arada dolduysa). */
+export function useClassAction() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      vars:
+        | { id: string; action: 'join' | 'leave' | 'cancel' }
+        | { id: string; action: 'attendance'; studentId: string; attended: boolean },
+    ) => {
+      const { id, action, ...body } = vars;
+      return api<GymClass>(`/api/classes/${id}/${action}`, { method: 'POST', body });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.classes }),
+  });
 }

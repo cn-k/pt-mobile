@@ -1,0 +1,199 @@
+import { router } from 'expo-router';
+import type { ReactNode } from 'react';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { type Gym, type GymBusy, type GymClass, type GymLesson, useClasses, useGymSchedule, useMe } from '@/lib/api';
+import { addDays, formatDayLong, formatTime, isSameDay, startOfDay, startOfWeek } from '@/lib/dates';
+
+import { BranchChips } from './branch-chips';
+import { ClassRow } from './class-row';
+import { Avatar, Card, ErrorText, IconButton, Loading, Row, Screen, SectionTitle, StatusBadge, Txt, useColors } from './ui';
+import { VerifyEmailBanner } from './verify-email-banner';
+import { WeekStrip } from './week-strip';
+
+/**
+ * Yöneticinin takvimi: yönettiği şubelerin grup dersleri, hocaların salona görünen birebir dersleri (salt okunur) ve
+ * hocaların bunların dışındaki dolu saatleri.
+ */
+export function GymCalendar({
+  gyms,
+  day,
+  onDay,
+  top,
+}: {
+  /** Yönetilen şubeler. */
+  gyms: Gym[];
+  day: Date;
+  onDay: (day: Date) => void;
+  top?: ReactNode;
+}) {
+  const c = useColors();
+  const myId = useMe().data?.id;
+  const [gymId, setGymId] = useState<string | null>(null);
+  const weekStart = startOfWeek(day);
+  const weekEnd = addDays(weekStart, 7);
+  const classesQuery = useClasses(weekStart, weekEnd);
+  const schedule = useGymSchedule(weekStart, weekEnd);
+
+  const visible = (id: string) => (gymId ? id === gymId : gyms.some((g) => g.id === id));
+  const classes = (classesQuery.data ?? []).filter((g) => visible(g.gym.id));
+  const lessons = (schedule.data?.lessons ?? []).filter((l) => visible(l.gym.id));
+  const onSelected = (item: { startsAt: string }) => isSameDay(new Date(item.startsAt), day);
+  const busy = (schedule.data?.busy ?? []).filter((b) => b.gymIds.some(visible) && onSelected(b));
+  const items: { startsAt: string; lesson: GymLesson | null; gymClass: GymClass | null }[] = [
+    ...lessons.filter(onSelected).map((lesson) => ({ startsAt: lesson.startsAt, lesson, gymClass: null })),
+    ...classes.filter(onSelected).map((gymClass) => ({ startsAt: gymClass.startsAt, lesson: null, gymClass })),
+  ].sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
+  const count = (d: Date) =>
+    [...lessons, ...classes].filter((x) => x.status !== 'cancelled' && isSameDay(new Date(x.startsAt), d)).length;
+
+  const today = startOfDay(new Date());
+  const isToday = isSameDay(day, today);
+  const error = classesQuery.error ?? schedule.error;
+
+  return (
+    <Screen
+      title="Takvim"
+      right={
+        <IconButton
+          icon="plus"
+          label="Grup dersi ekle"
+          accessibilityLabel="Grup dersi ekle"
+          onPress={() => router.push({ pathname: '/class/new', params: gymId ? { gymId } : {} })}
+        />
+      }
+      refreshing={classesQuery.isRefetching || schedule.isRefetching}
+      onRefresh={() => {
+        classesQuery.refetch();
+        schedule.refetch();
+      }}>
+      <VerifyEmailBanner />
+      {top}
+      <BranchChips gyms={gyms} value={gymId} onChange={setGymId} allLabel="Tümü" />
+      <WeekStrip
+        weekStart={weekStart}
+        selected={day}
+        onSelect={onDay}
+        onPrevWeek={() => onDay(addDays(day, -7))}
+        onNextWeek={() => onDay(addDays(day, 7))}
+        marks={(d) => (
+          <View style={{ flexDirection: 'row', gap: 3, height: 6 }}>
+            {Array.from({ length: Math.min(count(d), 3) }, (_, i) => (
+              <View key={i} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: c.primary }} />
+            ))}
+          </View>
+        )}
+        describe={(d) => `${formatDayLong(d)}, ${count(d) === 0 ? 'ders yok' : `${count(d)} ders`}`}
+      />
+      <ErrorText error={error} />
+      {classesQuery.isLoading || schedule.isLoading ? (
+        <Loading />
+      ) : (
+        <Card>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <Txt bold color={isToday ? c.primary : undefined}>
+              {formatDayLong(day)}
+              {isToday ? ' · Bugün' : ''}
+            </Txt>
+            {!isToday ? (
+              <Pressable onPress={() => onDay(today)} hitSlop={8}>
+                <Txt size={14} color={c.primary}>
+                  Bugün
+                </Txt>
+              </Pressable>
+            ) : null}
+          </Row>
+          {items.length === 0 ? (
+            error ? null : (
+              <Txt muted size={13}>
+                Salonda ders yok
+              </Txt>
+            )
+          ) : (
+            <View>
+              {items.map((item, i) =>
+                item.lesson ? (
+                  <LessonRow
+                    key={`${item.lesson.id}-${item.lesson.gym.id}`}
+                    lesson={item.lesson}
+                    first={i === 0}
+                    mine={item.lesson.trainer.id === myId}
+                  />
+                ) : (
+                  <ClassRow key={item.gymClass!.id} gymClass={item.gymClass!} first={i === 0} showSelf />
+                ),
+              )}
+            </View>
+          )}
+        </Card>
+      )}
+      <BusyTrainers busy={busy} myId={myId} />
+    </Screen>
+  );
+}
+
+/** Hocanın birebir ya da ortak dersi. Ayrıntısı açılmaz: değiştirmek ve iptal etmek hocadadır. */
+function LessonRow({ lesson: l, first, mine }: { lesson: GymLesson; first: boolean; mine: boolean }) {
+  const c = useColors();
+  const cancelled = l.status === 'cancelled';
+  const names = l.students.map((s) => s.displayName).join(', ');
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        paddingVertical: 10,
+        borderTopWidth: first ? 0 : StyleSheet.hairlineWidth,
+        borderTopColor: c.border,
+        opacity: cancelled ? 0.5 : 1,
+      }}>
+      <View style={{ width: 50 }}>
+        <Txt bold>{formatTime(l.startsAt)}</Txt>
+        <Txt muted size={12}>
+          {formatTime(l.endsAt)}
+        </Txt>
+      </View>
+      <Avatar name={names} size={36} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Txt bold numberOfLines={1} style={cancelled ? { textDecorationLine: 'line-through' } : undefined}>
+          {names}
+        </Txt>
+        <Txt muted size={14} numberOfLines={1}>
+          {mine ? 'Sen' : l.trainer.displayName} · {l.gym.name}
+        </Txt>
+        {l.status !== 'scheduled' ? (
+          <View style={{ marginTop: 2 }}>
+            <StatusBadge status={l.status} />
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+/** Hocaların salona görünmeyen dersleri: yalnızca saatleri. */
+function BusyTrainers({ busy, myId }: { busy: GymBusy[]; myId?: string }) {
+  if (busy.length === 0) return null;
+  const byTrainer = new Map<string, GymBusy[]>();
+  for (const b of busy) byTrainer.set(b.trainer.id, [...(byTrainer.get(b.trainer.id) ?? []), b]);
+  return (
+    <>
+      <SectionTitle>Hocaların diğer dolu saatleri</SectionTitle>
+      <Card>
+        {[...byTrainer.values()].map((list) => (
+          <Row key={list[0].trainer.id} style={{ gap: 12 }}>
+            <Avatar name={list[0].trainer.displayName} size={36} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt bold>{list[0].trainer.id === myId ? 'Sen' : list[0].trainer.displayName}</Txt>
+              <Txt muted size={14}>
+                {list.map((b) => `${formatTime(b.startsAt)}-${formatTime(b.endsAt)}`).join(', ')}
+              </Txt>
+            </View>
+          </Row>
+        ))}
+      </Card>
+    </>
+  );
+}

@@ -1,8 +1,9 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Platform } from 'react-native';
+import { Platform } from 'react-native';
 
+import { Alert } from '@/components/alert';
 import { Button, ErrorText, Field, Screen, Txt } from '@/components/ui';
 import { useSendFeedback } from '@/lib/api';
 

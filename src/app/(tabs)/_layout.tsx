@@ -1,18 +1,26 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
 import { PrivacyGate } from '@/components/privacy-gate';
-import { useIsTrainer, useMe, useRelationships } from '@/lib/api';
+import { Loading } from '@/components/ui';
+import { useGyms, useIsTrainer, useMe, useRelationships } from '@/lib/api';
 import { PRIVACY_VERSION } from '@/lib/privacy';
+import { useProfileMode } from '@/lib/profile-mode';
 
 export default function TabsLayout() {
   const me = useMe();
-  const isTrainer = useIsTrainer();
-  // Özetim: öğrencinin kendi sekmesi. Hocalar ancak kendileri de bir hocanın öğrencisiyse görür.
+  const hasTrainerTabs = useIsTrainer();
+  const gyms = useGyms();
+  const { mode } = useProfileMode();
+  // Yönetici hesabında sekmeler profile göre: yönetici Takvim/Öğrenciler/Salon/Profil, hoca Takvim/Programlar/Öğrenciler/Profil.
+  const isTrainer = mode === null ? hasTrainerTabs : mode === 'trainer';
+  // Özetim: öğrencinin kendi sekmesi. Hocalar ancak kendileri de bir hocanın öğrencisiyse görür, yönetici hiç görmez.
   const hasTrainer = useRelationships().data?.some((r) => r.myRole === 'student') ?? false;
   // Gizlilik metninin güncel sürümü onaylanmadan sekmeler açılmaz.
   if (me.data && me.data.privacyAcceptedVersion !== PRIVACY_VERSION) {
     return <PrivacyGate healthDataConsent={me.data.healthDataConsent} />;
   }
+  // Sekmeler değişince gezinme sıfırlanır; açılışta yanlış sekmeler görünüp değişmesin.
+  if (me.isLoading || gyms.isLoading) return <Loading />;
   return (
     <NativeTabs>
       <NativeTabs.Trigger name="index">
@@ -23,11 +31,15 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>Programlar</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="dumbbell" md="fitness_center" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="people" hidden={!isTrainer}>
+      <NativeTabs.Trigger name="people" hidden={!isTrainer && mode !== 'manager'}>
         <NativeTabs.Trigger.Label>Öğrenciler</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="person.2" md="group" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="me" hidden={isTrainer && !hasTrainer}>
+      <NativeTabs.Trigger name="gym" hidden={mode !== 'manager'}>
+        <NativeTabs.Trigger.Label>Salon</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="building.2" md="apartment" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="me" hidden={mode !== null || (isTrainer && !hasTrainer)}>
         <NativeTabs.Trigger.Label>Özetim</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="chart.line.uptrend.xyaxis" md="trending_up" />
       </NativeTabs.Trigger>

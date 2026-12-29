@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Switch } from 'react-native';
+import { Switch } from 'react-native';
 
+import { Alert } from '@/components/alert';
 import { isSlotOpen, SlotPicker, slotStart } from '@/components/slot-picker';
 import { Button, Card, Chip, ErrorText, Field, Loading, Row, Screen, Txt, useColors, Wrap } from '@/components/ui';
 import { type LocationType, useCreateSession, useRelationshipAvailability, useRelationships, useTrainerBusy, lacksCredit } from '@/lib/api';
@@ -127,8 +128,8 @@ export default function NewSessionScreen() {
             {active.filter((r) => r.myRole === 'trainer').length > 1 ? (
               <Txt muted size={13}>
                 {isGroup
-                  ? `Grup dersi: ${selected.length} öğrenci. Her biri ayrı onaylar; kabul edenin paketinden 1 hak düşer.`
-                  : 'Grup dersi için birden fazla öğrenci seçin.'}
+                  ? `Ortak ders: ${selected.length} öğrenci. Her biri ayrı onaylar; kabul edenin paketinden 1 hak düşer.`
+                  : 'Ortak ders için birden fazla öğrenci seçin.'}
               </Txt>
             ) : null}
           </Card>
@@ -196,7 +197,7 @@ export default function NewSessionScreen() {
           ) : null}
           {noCredit ? <Txt color={c.warning}>Paketinde ders hakkı kalmadı. Hocanla iletişime geç.</Txt> : null}
           {!selectedRel ? <Txt color={c.warning}>Kiminle ders yapacağınızı seçin.</Txt> : null}
-          <Button title={isGroup ? 'Grup dersini ekle' : 'İstek gönder'} disabled={!selectedRel || !slotOk || noCredit} loading={create.isPending} onPress={submit} />
+          <Button title={isGroup ? 'Dersi ekle' : 'İstek gönder'} disabled={!selectedRel || !slotOk || noCredit} loading={create.isPending} onPress={submit} />
         </>
       )}
     </Screen>

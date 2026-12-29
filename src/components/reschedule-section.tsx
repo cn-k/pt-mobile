@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Alert } from 'react-native';
 
 import { errorMessage, type Session, useRelationshipAvailability, useReschedule, useRelationships, useTrainerBusy } from '@/lib/api';
 import { daysBetween, formatDayLong, formatTime, startOfDay } from '@/lib/dates';
 
+import { Alert } from './alert';
 import { isSlotOpen, SlotPicker, slotStart } from './slot-picker';
 import { Button, ErrorText, Txt } from './ui';
 

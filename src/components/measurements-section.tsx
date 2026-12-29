@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { Alert } from '@/components/alert';
 import { MeasurementCharts } from '@/components/measurement-charts';
 import { MeasurementOverview, toneColor } from '@/components/measurement-overview';
 import { HealthConsentNotice, useHealthConsentMissing } from '@/components/relationship-parts';

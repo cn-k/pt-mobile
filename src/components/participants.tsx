@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { lacksCredit, type Session, useAddParticipant, useAttendance, useRelationships, useRemoveParticipant } from '@/lib/api';
 
+import { Alert } from './alert';
 import { Avatar, Button, Card, Chip, ErrorText, Row, Txt, useColors, Wrap } from './ui';
 
 /** Grup dersinin katılımcıları (hocaya): kim geliyor, yoklama, hakkı olmayanlar. Ada dokununca öğrenci sayfası açılır. */

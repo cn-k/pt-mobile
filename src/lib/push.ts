@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Platform } from 'react-native';
 
 import { api } from './api';
+import { setProfileMode } from './profile-mode';
 
 /**
  * Push bildirimleri. Expo Go'da uzaktan bildirim desteklenmediği için hiçbir şey yapılmaz; paket de yüklenmez
@@ -35,8 +36,12 @@ async function setUpHandlers() {
   });
   const open = (response: { notification: { request: { content: { data?: Record<string, unknown> } } } } | null) => {
     const id = response?.notification.request.content.data?.sessionId;
-    if (typeof id === 'string') router.push({ pathname: '/session/[id]', params: { id } });
+    // Birebir ders ve sağlık formu yönetici hesabında hoca profiline aittir.
     const rel = response?.notification.request.content.data?.parqRelationshipId;
+    if (typeof id === 'string' || typeof rel === 'string') setProfileMode('trainer');
+    if (typeof id === 'string') router.push({ pathname: '/session/[id]', params: { id } });
+    const classId = response?.notification.request.content.data?.classId;
+    if (typeof classId === 'string') router.push({ pathname: '/class/[id]', params: { id: classId } });
     if (typeof rel === 'string') router.push({ pathname: '/relationship/[id]/parq', params: { id: rel } });
   };
   N.addNotificationResponseReceivedListener(open);

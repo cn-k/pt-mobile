@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Alert } from '@/components/alert';
 import { Button, Card, Chip, ErrorText, Loading, Row, Screen, Txt, useColors, Wrap } from '@/components/ui';
 import { WeekStrip } from '@/components/week-strip';
 import {

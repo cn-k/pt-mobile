@@ -14,7 +14,7 @@ export function activeParticipants(s: Session): Participant[] {
 /** Karşı tarafın adı: hocaysam öğrenci(ler), öğrenciysem hoca. */
 export function counterpartName(s: Session): string {
   if (s.myRole !== 'trainer') return s.trainer.displayName;
-  return s.isGroup ? `Grup dersi (${activeParticipants(s).length} kişi)` : s.students.map((st) => st.displayName).join(', ');
+  return s.isGroup ? `Ortak ders (${activeParticipants(s).length} kişi)` : s.students.map((st) => st.displayName).join(', ');
 }
 
 /** Bir ders satırı: saat, kişinin profil simgesi, adı ve ayrıntılar. Listede ilk satır değilse üstünde ince çizgi olur. */
@@ -26,7 +26,7 @@ export function SessionRow({ session, first = true }: { session: Session; first?
     session.isGroup
       ? session.myRole === 'trainer'
         ? activeParticipants(session).map((p) => p.displayName.split(' ')[0]).join(', ')
-        : 'Grup dersi'
+        : 'Ortak ders'
       : null,
     session.seriesId ? 'Her hafta' : null,
     session.location.text ?? (session.location.type === 'online' ? 'Online' : null),

@@ -1,7 +1,8 @@
 import { type Href, router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, Switch } from 'react-native';
+import { Pressable, Switch } from 'react-native';
 
+import { Alert } from '@/components/alert';
 import {
   Avatar,
   Button,
@@ -20,6 +21,9 @@ import {
   Wrap,
 } from '@/components/ui';
 import { JoinWithCode } from '@/components/connect-parts';
+import { GymSection } from '@/components/gym-section';
+import { ManagerSection } from '@/components/manager-section';
+import { ProfileSwitch } from '@/components/profile-switch';
 import { VerifyEmailBanner } from '@/components/verify-email-banner';
 import {
   type CreditPolicy,
@@ -41,12 +45,16 @@ import { setThemePreference, useThemePreference } from '@/lib/theme';
 import { useAuth } from '@/lib/auth';
 import { summarize } from '@/lib/availability';
 import { config } from '@/lib/config';
+import { useProfileMode } from '@/lib/profile-mode';
 import { ageFrom, formatBirthDate, type Gender, GENDER_LABELS, normalizePhone, parseBirthDate } from '@/lib/profile';
 
 export default function ProfileScreen() {
   const me = useMe();
   const { signOut } = useAuth();
-  const isTrainer = useIsTrainer();
+  const hasTrainerScreens = useIsTrainer();
+  // Yönetici hesabında ayarlar profile göre ayrılır; öğrenci bölümleri (hocam, sağlık verisi, e-postayla istek) hiç çıkmaz.
+  const { mode } = useProfileMode();
+  const isTrainer = mode === null ? hasTrainerScreens : mode === 'trainer';
   const c = useColors();
   const [editing, setEditing] = useState(false);
   const m = me.data;
@@ -56,6 +64,7 @@ export default function ProfileScreen() {
       {me.isLoading ? <Loading /> : null}
       <ErrorText error={me.error} />
       <VerifyEmailBanner />
+      <ProfileSwitch />
       {m ? (
         <Card style={{ alignItems: 'center', gap: 6, paddingTop: 20 }}>
           <Avatar name={m.displayName} size={72} />
@@ -64,7 +73,7 @@ export default function ProfileScreen() {
           </Txt>
           <Txt muted size={13}>
             {[
-              isTrainer ? 'Hoca' : null,
+              mode === 'manager' ? 'Yönetici' : isTrainer ? 'Hoca' : null,
               m.birthDate ? `${ageFrom(m.birthDate)} yaş` : null,
               m.gender ? GENDER_LABELS[m.gender] : null,
               m.phone,
@@ -86,7 +95,17 @@ export default function ProfileScreen() {
       ) : null}
       {m && editing ? <PersonalInfoCard me={m} onSaved={() => setEditing(false)} /> : null}
 
-      {m ? (
+      {mode === 'manager' ? <ManagerSection /> : null}
+
+      {m && mode === 'trainer' ? (
+        <>
+          <SectionTitle>Ayarlar</SectionTitle>
+          <ListGroup>
+            <AutoWorkoutRow first enabled={m.autoWorkout === true} />
+          </ListGroup>
+        </>
+      ) : null}
+      {m && mode === null ? (
         <>
           <SectionTitle>Ayarlar</SectionTitle>
           <ListGroup>
@@ -99,11 +118,17 @@ export default function ProfileScreen() {
       ) : null}
       {isTrainer ? <PolicySection /> : null}
 
-      <SectionTitle>Hocam</SectionTitle>
-      <Txt muted size={13}>
-        Bir hocanın öğrencisiysen, hocanın verdiği davet kodunu buradan girebilirsin. Birden fazla hocaya bağlanabilirsin; Özetim sekmesinde hocalar arasında geçiş yaparsın.
-      </Txt>
-      <JoinWithCode collapsed label="Davet kodu gir" />
+      {mode === null ? (
+        <>
+          <SectionTitle>Hocam</SectionTitle>
+          <Txt muted size={13}>
+            Bir hocanın öğrencisiysen, hocanın verdiği davet kodunu buradan girebilirsin. Birden fazla hocaya bağlanabilirsin; Özetim sekmesinde hocalar arasında geçiş yaparsın.
+          </Txt>
+          <JoinWithCode collapsed label="Davet kodu gir" />
+
+          <GymSection />
+        </>
+      ) : null}
 
       <SectionTitle>Görünüm</SectionTitle>
       <AppearanceCard />
@@ -378,10 +403,11 @@ function HealthConsentRow({ enabled }: { enabled: boolean }) {
 }
 
 /** Hoca: programı atanmış öğrencilerin derslerine sıradaki antrenman dersten ~24 saat önce kendiliğinden eklenir; varsayılan kapalıdır. */
-function AutoWorkoutRow({ enabled }: { enabled: boolean }) {
+function AutoWorkoutRow({ enabled, first }: { enabled: boolean; first?: boolean }) {
   const update = useUpdateMe();
   return (
     <ListRow
+      first={first}
       icon="checklist"
       accent="purple"
       title="Sıradaki antrenmanı otomatik ekle"
