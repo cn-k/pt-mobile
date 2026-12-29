@@ -409,6 +409,8 @@ export type Package = {
   note: string | null;
   /** Eski sunucuda bu alan yoktur. */
   paid?: boolean;
+  /** Ödemenin alındığı gün (YYYY-MM-DD); tahsilat raporda bu aya yazılır. Eski sunucuda yoktur. */
+  paidOn?: string | null;
   /** Hakları biten pakette son hareketin günü; eski sunucuda yoktur. */
   finishedOn?: string | null;
   createdAt: string;
@@ -1325,7 +1327,7 @@ export function usePackageHistory(relationshipId: string, packageId: string, ena
 
 /** gymId: paketi salon adına yönetici ekliyor. */
 export function useCreatePackage(relationshipId: string, gymId?: string) {
-  return useCreditMutation(relationshipId, (body: { credits: number; expiresOn?: string; price?: number; note?: string; paid: boolean }) =>
+  return useCreditMutation(relationshipId, (body: { credits: number; expiresOn?: string; price?: number; note?: string; paid: boolean; paidOn?: string }) =>
     api<CreditSummary | null>(`/api/${gymId ? `gyms/${gymId}/` : ''}relationships/${relationshipId}/packages`, {
       method: 'POST',
       body,
@@ -1334,8 +1336,8 @@ export function useCreatePackage(relationshipId: string, gymId?: string) {
 }
 
 export function usePackagePayment(relationshipId: string) {
-  return useCreditMutation(relationshipId, (vars: { packageId: string; paid: boolean }) =>
-    api<CreditSummary | null>(`/api/packages/${vars.packageId}/payment`, { method: 'PUT', body: { paid: vars.paid } }),
+  return useCreditMutation(relationshipId, (vars: { packageId: string; paid: boolean; paidOn?: string }) =>
+    api<CreditSummary | null>(`/api/packages/${vars.packageId}/payment`, { method: 'PUT', body: { paid: vars.paid, paidOn: vars.paidOn } }),
   );
 }
 
