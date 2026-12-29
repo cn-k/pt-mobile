@@ -43,6 +43,20 @@ export function formatDayLong(d: Date | string): string {
   return `${DAYS[date.getDay()]}, ${date.getDate()} ${MONTHS[date.getMonth()]}`;
 }
 
+/** Ay "YYYY-MM" metniyle taşınır; metin sırası zaman sırasıdır. */
+export const currentMonth = (): string => toLocalDateString(new Date()).slice(0, 7);
+
+export function addMonths(month: string, n: number): string {
+  const [y, m] = month.split('-').map(Number);
+  return toLocalDateString(new Date(y, m - 1 + n, 1)).slice(0, 7);
+}
+
+/** "Aralık 2026" */
+export function formatMonth(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  return `${MONTHS[m - 1]} ${y}`;
+}
+
 /** "Pzt 5" */
 export function formatDayShort(d: Date): string {
   return `${DAYS_SHORT[d.getDay()]} ${d.getDate()}`;

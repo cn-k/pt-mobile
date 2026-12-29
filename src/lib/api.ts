@@ -108,6 +108,25 @@ export type GymVisit = {
   status: 'scheduled' | 'attended' | 'no_show' | 'cancelled';
 };
 
+/** Bir ayın sayıları; yalnızca yapılmış ve salona görünen dersler. `classSeats` / `classCapacity`: grup dersi doluluğu. */
+export type GymCounts = {
+  lessons: number;
+  classes: number;
+  cancelled: number;
+  noShow: number;
+  classSeats: number;
+  classCapacity: number;
+};
+
+/** Şubenin aylık sayıları; `trainers` şu anki hocalar, ada göre. */
+export type GymStats = {
+  /** "YYYY-MM" */
+  month: string;
+  total: GymCounts;
+  newMembers: number;
+  trainers: { trainer: UserRef; counts: GymCounts }[];
+};
+
 /** Yöneticinin öğrenci sayfası; ölçüm, sağlık formu ve antrenman sunucudan hiç gelmez. */
 export type GymStudentDetail = {
   student: GymStudent;
@@ -1627,9 +1646,19 @@ export function useGymSchedule(from: Date, to: Date) {
   });
 }
 
-/** Yöneticiye: şubenin bütün üyeleri. */
-export function useGymStudents(gymId: string) {
+/** Yöneticiye: şubenin ve hocalarının aylık sayıları. */
+export function useGymStats(gymId: string, month: string, enabled = true) {
   return useQuery({
+    queryKey: [...keys.gyms, gymId, 'stats', month],
+    queryFn: () => api<GymStats>(`/api/gyms/${gymId}/stats?month=${month}`),
+    enabled,
+  });
+}
+
+/** Yöneticiye: şubenin bütün üyeleri. */
+export function useGymStudents(gymId: string, enabled = true) {
+  return useQuery({
+    enabled,
     queryKey: [...keys.gyms, gymId, 'students'],
     queryFn: () => api<GymStudent[]>(`/api/gyms/${gymId}/students`),
   });

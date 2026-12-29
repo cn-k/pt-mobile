@@ -41,15 +41,9 @@ export function GymCalendar({
   const lessons = (schedule.data?.lessons ?? []).filter((l) => visible(l.gym.id));
   const onSelected = (item: { startsAt: string }) => isSameDay(new Date(item.startsAt), day);
   const busy = (schedule.data?.busy ?? []).filter((b) => b.gymIds.some(visible) && onSelected(b));
-  const items: { startsAt: string; lesson: GymLesson | null; gymClass: GymClass | null }[] = [
-    ...lessons.filter(onSelected).map((lesson) => ({ startsAt: lesson.startsAt, lesson, gymClass: null })),
-    ...classes.filter(onSelected).map((gymClass) => ({ startsAt: gymClass.startsAt, lesson: null, gymClass })),
-  ].sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
   const count = (d: Date) =>
     [...lessons, ...classes].filter((x) => x.status !== 'cancelled' && isSameDay(new Date(x.startsAt), d)).length;
 
-  const today = startOfDay(new Date());
-  const isToday = isSameDay(day, today);
   const error = classesQuery.error ?? schedule.error;
 
   return (
@@ -93,46 +87,76 @@ export function GymCalendar({
       {classesQuery.isLoading || schedule.isLoading ? (
         <Loading />
       ) : (
-        <Card>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Txt bold color={isToday ? c.primary : undefined}>
-              {formatDayLong(day)}
-              {isToday ? ' · Bugün' : ''}
-            </Txt>
-            {!isToday ? (
-              <Pressable onPress={() => onDay(today)} hitSlop={8}>
-                <Txt size={14} color={c.primary}>
-                  Bugün
-                </Txt>
-              </Pressable>
-            ) : null}
-          </Row>
-          {items.length === 0 ? (
-            error ? null : (
-              <Txt muted size={13}>
-                Salonda ders yok
-              </Txt>
-            )
-          ) : (
-            <View>
-              {items.map((item, i) =>
-                item.lesson ? (
-                  <LessonRow
-                    key={`${item.lesson.id}-${item.lesson.gym.id}`}
-                    lesson={item.lesson}
-                    first={i === 0}
-                    mine={item.lesson.trainer.id === myId}
-                  />
-                ) : (
-                  <ClassRow key={item.gymClass!.id} gymClass={item.gymClass!} first={i === 0} showSelf />
-                ),
-              )}
-            </View>
-          )}
-        </Card>
+        <GymDay day={day} onToday={onDay} classes={classes.filter(onSelected)} lessons={lessons.filter(onSelected)} myId={myId} failed={!!error} />
       )}
       <BusyTrainers busy={busy} myId={myId} />
     </Screen>
+  );
+}
+
+/** Seçili günün salondaki dersleri; `classes` ve `lessons` o güne ait olmalı. */
+export function GymDay({
+  day,
+  onToday,
+  classes,
+  lessons,
+  myId,
+  failed,
+}: {
+  day: Date;
+  onToday: (today: Date) => void;
+  classes: GymClass[];
+  lessons: GymLesson[];
+  myId?: string;
+  /** Veri alınamadı: "ders yok" yazılmaz. */
+  failed?: boolean;
+}) {
+  const c = useColors();
+  const items: { startsAt: string; lesson: GymLesson | null; gymClass: GymClass | null }[] = [
+    ...lessons.map((lesson) => ({ startsAt: lesson.startsAt, lesson, gymClass: null })),
+    ...classes.map((gymClass) => ({ startsAt: gymClass.startsAt, lesson: null, gymClass })),
+  ].sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
+  const today = startOfDay(new Date());
+  const isToday = isSameDay(day, today);
+
+  return (
+    <Card>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Txt bold color={isToday ? c.primary : undefined}>
+          {formatDayLong(day)}
+          {isToday ? ' · Bugün' : ''}
+        </Txt>
+        {!isToday ? (
+          <Pressable onPress={() => onToday(today)} hitSlop={8}>
+            <Txt size={14} color={c.primary}>
+              Bugün
+            </Txt>
+          </Pressable>
+        ) : null}
+      </Row>
+      {items.length === 0 ? (
+        failed ? null : (
+          <Txt muted size={13}>
+            Salonda ders yok
+          </Txt>
+        )
+      ) : (
+        <View>
+          {items.map((item, i) =>
+            item.lesson ? (
+              <LessonRow
+                key={`${item.lesson.id}-${item.lesson.gym.id}`}
+                lesson={item.lesson}
+                first={i === 0}
+                mine={item.lesson.trainer.id === myId}
+              />
+            ) : (
+              <ClassRow key={item.gymClass!.id} gymClass={item.gymClass!} first={i === 0} showSelf />
+            ),
+          )}
+        </View>
+      )}
+    </Card>
   );
 }
 
@@ -177,13 +201,21 @@ function LessonRow({ lesson: l, first, mine }: { lesson: GymLesson; first: boole
 }
 
 /** Hocaların salona görünmeyen dersleri: yalnızca saatleri. */
-function BusyTrainers({ busy, myId }: { busy: GymBusy[]; myId?: string }) {
+export function BusyTrainers({
+  busy,
+  myId,
+  title = 'Hocaların diğer dolu saatleri',
+}: {
+  busy: GymBusy[];
+  myId?: string;
+  title?: string;
+}) {
   if (busy.length === 0) return null;
   const byTrainer = new Map<string, GymBusy[]>();
   for (const b of busy) byTrainer.set(b.trainer.id, [...(byTrainer.get(b.trainer.id) ?? []), b]);
   return (
     <>
-      <SectionTitle>Hocaların diğer dolu saatleri</SectionTitle>
+      <SectionTitle>{title}</SectionTitle>
       <Card>
         {[...byTrainer.values()].map((list) => (
           <Row key={list[0].trainer.id} style={{ gap: 12 }}>

@@ -1,29 +1,34 @@
 import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { Pressable, Share, View } from 'react-native';
+import { Pressable, Share, StyleSheet, View } from 'react-native';
 
 import {
   type GymDetail,
+  type GymStats,
   type UserRef,
   useAddGymTrainer,
   useClasses,
   useGymDetail,
   useInviteGymTrainer,
   useLeaveGym,
-  useRemoveGymMember,
+  useGymStats,
+  useGymStudents,
   useRenewStudentCode,
 } from '@/lib/api';
-import { addDays, startOfDay } from '@/lib/dates';
+import { addDays, currentMonth, formatMonth, startOfDay } from '@/lib/dates';
 
 import { Alert } from './alert';
 import { ClassRow } from './class-row';
+import { GymSummary } from './gym-stats';
+import { lowCredits } from './gym-students';
+import { Icon } from './icon';
 import {
   Avatar,
   Button,
   Card,
   Chip,
   ErrorText,
-  IconButton,
+  Field,
   Loading,
   Row,
   Screen,
@@ -33,15 +38,21 @@ import {
   Wrap,
 } from './ui';
 
+/** Hoca listesi ilk açılışta bu kadar satır gösterir; arama hepsine bakar. */
+const FIRST_TRAINERS = 8;
+
 /**
- * Salonun yönetimi (yönetici ve hoca): bugünkü grup dersleri, ders ekleme, davet kodları ve hocalar.
+ * Salonun yönetimi (yönetici ve hoca): aylık özet (sadece yöneticiye), bugünkü grup dersleri, ders ekleme, davet kodları ve hocalar.
  * Üyeler yöneticinin Öğrenciler sekmesindedir. Yöneticide Salon sekmesi (`title` ve şube seçimi `top` ile), diğerlerinde yığın ekranı.
  */
 export function GymOverview({ id, title, top }: { id: string; title?: string; top?: ReactNode }) {
   const screen = { title, withTopInset: title !== undefined };
   const query = useGymDetail(id);
   const leave = useLeaveGym();
-  const remove = useRemoveGymMember(id);
+  const manages = query.data?.gym.roles.includes('manager') === true;
+  const [month, setMonth] = useState(currentMonth);
+  const stats = useGymStats(id, month, manages);
+  const students = useGymStudents(id, manages);
 
   if (!query.data) {
     return (
@@ -53,14 +64,6 @@ export function GymOverview({ id, title, top }: { id: string; title?: string; to
   }
   const { gym, trainers, studentCount } = query.data;
   const isManager = gym.roles.includes('manager');
-
-  function confirmRemove(user: UserRef) {
-    const detail = 'Kendi öğrencileri ve dersleri etkilenmez; salon artık onları görmez.';
-    Alert.alert('Salondan çıkar', `${user.displayName} salondan çıkarılacak. ${detail}`, [
-      { text: 'Vazgeç', style: 'cancel' },
-      { text: 'Çıkar', style: 'destructive', onPress: () => remove.mutate({ userId: user.id, role: 'trainer' }) },
-    ]);
-  }
 
   function confirmLeave() {
     Alert.alert('Salondan ayrıl', 'Kendi öğrencilerin ve derslerin etkilenmez; salon artık onları görmez.', [
@@ -86,18 +89,26 @@ export function GymOverview({ id, title, top }: { id: string; title?: string; to
         <Button title="Grup dersi ekle" icon="plus" onPress={() => router.push({ pathname: '/class/new', params: { gymId: id } })} />
       </Card>
 
+      {isManager ? (
+        stats.error ? (
+          <ErrorText error={stats.error} />
+        ) : (
+          <GymSummary month={month} onMonth={setMonth} stats={stats.data} lowCredits={students.data?.filter(lowCredits).length} />
+        )
+      ) : null}
+
       <TodayClasses gymId={id} />
 
       <StudentCode detail={query.data} />
 
-      <SectionTitle>Hocalar</SectionTitle>
+      <SectionTitle>{isManager ? `Hocalar · ${formatMonth(month)}` : 'Hocalar'}</SectionTitle>
       <Card>
-        <People people={trainers} empty="Henüz hoca yok" onRemove={isManager ? confirmRemove : undefined} />
+        <Trainers gymId={id} trainers={trainers} stats={stats.data} month={month} canOpen={isManager} />
         {isManager ? <OtherBranchTrainers gymId={id} trainers={query.data.otherTrainers} /> : null}
         {isManager ? <TrainerInvite detail={query.data} /> : null}
       </Card>
 
-      <ErrorText error={remove.error ?? leave.error} />
+      <ErrorText error={leave.error} />
       {gym.roles.includes('trainer') && !isManager ? (
         <Button title="Hocalıktan ayrıl" variant="danger" loading={leave.isPending} onPress={confirmLeave} />
       ) : null}
@@ -134,21 +145,65 @@ function TodayClasses({ gymId }: { gymId: string }) {
   );
 }
 
-function People({ people, empty, onRemove }: { people: UserRef[]; empty: string; onRemove?: (user: UserRef) => void }) {
-  if (people.length === 0) {
+/** Hocalar ada göre; yönetici arar ve hocanın sayfasını açar, alt satırda seçili ayın ders sayıları yazar. */
+function Trainers({ gymId, trainers, stats, month, canOpen }: { gymId: string; trainers: UserRef[]; stats?: GymStats; month: string; canOpen: boolean }) {
+  const c = useColors();
+  const [search, setSearch] = useState('');
+  const [all, setAll] = useState(false);
+  if (trainers.length === 0) {
     return (
       <Txt muted size={14}>
-        {empty}
+        Henüz hoca yok
       </Txt>
     );
   }
-  return people.map((p) => (
-    <Row key={p.id} style={{ gap: 12 }}>
-      <Avatar name={p.displayName} size={36} />
-      <Txt style={{ flex: 1 }}>{p.displayName}</Txt>
-      {onRemove ? <IconButton icon="xmark" accessibilityLabel={`${p.displayName} salondan çıkar`} onPress={() => onRemove(p)} /> : null}
-    </Row>
-  ));
+  const text = search.trim().toLocaleLowerCase('tr');
+  const found = trainers.filter((t) => t.displayName.toLocaleLowerCase('tr').includes(text));
+  const shown = all || text ? found : found.slice(0, FIRST_TRAINERS);
+  return (
+    <>
+      {trainers.length > 1 ? <Field value={search} onChangeText={setSearch} placeholder="Hoca ara" autoCorrect={false} /> : null}
+      {found.length === 0 ? (
+        <Txt muted size={14}>
+          Bu adla hoca yok
+        </Txt>
+      ) : null}
+      <View>
+        {shown.map((t, i) => {
+          const counts = stats?.trainers.find((s) => s.trainer.id === t.id)?.counts;
+          return (
+            <Pressable
+              key={t.id}
+              disabled={!canOpen}
+              accessibilityRole={canOpen ? 'button' : undefined}
+              onPress={() => router.push({ pathname: '/gym-trainer/[id]', params: { id: t.id, gymId, month } })}
+              style={({ pressed }) => ({
+                paddingVertical: 8,
+                opacity: pressed ? 0.6 : 1,
+                borderTopWidth: i === 0 ? 0 : StyleSheet.hairlineWidth,
+                borderTopColor: c.border,
+              })}>
+              <Row style={{ gap: 12 }}>
+                <Avatar name={t.displayName} size={36} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Txt bold={canOpen}>{t.displayName}</Txt>
+                  {counts ? (
+                    <Txt muted size={14}>
+                      {counts.lessons} özel ders · {counts.classes} grup dersi
+                    </Txt>
+                  ) : null}
+                </View>
+                {canOpen ? <Icon name="chevron" size={14} color={c.muted} /> : null}
+              </Row>
+            </Pressable>
+          );
+        })}
+      </View>
+      {!text && found.length > FIRST_TRAINERS ? (
+        <Button title={all ? 'Daha az göster' : `Tümünü göster (${found.length})`} variant="secondary" onPress={() => setAll(!all)} />
+      ) : null}
+    </>
+  );
 }
 
 /** Üyelerin ortak kodu: hoca paylaşabilir, sadece yönetici oluşturur ve yeniler. */

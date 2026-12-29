@@ -12,10 +12,10 @@ import { Avatar, Card, Chip, ErrorText, Field, Loading, Row, Screen, Txt, useCol
 /** Bu sayıdan kalabalık listede arama kutusu çıkar. */
 const SEARCH_FROM = 8;
 /** Kalan hak bu sayıya inince "Hakkı bitiyor". */
-const LOW_CREDITS = 2;
+export const LOW_CREDITS = 2;
 const AWAY_DAYS = 14;
 
-const lowCredits = (s: GymStudent) => s.work.some((w) => w.remaining !== null && w.remaining <= LOW_CREDITS);
+export const lowCredits = (s: GymStudent) => s.work.some((w) => w.remaining !== null && w.remaining <= LOW_CREDITS);
 const unpaid = (s: GymStudent) =>
   s.work.some((w) => w.packages.some((p) => p.status === 'active' && !p.expired && p.paid === false));
 /** Hiç gelmemiş üyede süre katıldığı günden sayılır. */
@@ -97,7 +97,7 @@ export function GymStudents({ gyms }: { gyms: Gym[] }) {
   );
 }
 
-function StudentRow({ item, gymId }: { item: GymStudent; gymId: string }) {
+export function StudentRow({ item, gymId }: { item: GymStudent; gymId: string }) {
   const c = useColors();
   const away = daysAway(item);
   return (
