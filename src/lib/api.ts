@@ -34,6 +34,20 @@ export type Me = {
   emailVerified: boolean;
   /** Hoca: atanmış programı olan öğrencilerin derslerine sıradaki antrenman dersten ~24 saat önce otomatik eklensin mi; eski sunucuda yoktur. */
   autoWorkout?: boolean;
+  /** Üye olunan salonların yeni ders duyuruları telefona gelsin mi; eski sunucuda yoktur. */
+  gymAnnouncements?: boolean;
+};
+
+/** Bildirim listesinin satırı; dokununca açılacak yer en fazla bir kimlikle belirtilir. */
+export type AppNotification = {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  read: boolean;
+  sessionId: string | null;
+  classId: string | null;
+  parqRelationshipId: string | null;
 };
 
 export type GymRole = 'manager' | 'trainer' | 'student';
@@ -539,6 +553,7 @@ const keys = {
   availability: ['availability'] as const,
   gyms: ['gyms'] as const,
   classes: ['classes'] as const,
+  notifications: ['notifications'] as const,
 };
 
 export function useMe() {
@@ -547,6 +562,35 @@ export function useMe() {
 
 /** Takvim ve öğrenci listesi ekrandayken bu aralıkla yenilenir (bildirimi olmayan değişiklikler için). */
 const LIVE_REFETCH_MS = 30_000;
+
+/** `profile`: yönetici hesabında seçili profil, diğerlerinde null (bütün bildirimler). */
+type NotificationProfile = 'manager' | 'trainer' | null;
+const profileQuery = (profile: NotificationProfile) => (profile ? `?profile=${profile}` : '');
+
+export function useNotifications(profile: NotificationProfile) {
+  return useQuery({
+    queryKey: [...keys.notifications, 'list', profile],
+    queryFn: () => api<AppNotification[]>(`/api/me/notifications${profileQuery(profile)}`),
+    staleTime: 0,
+  });
+}
+
+export function useUnreadNotifications(profile: NotificationProfile) {
+  return useQuery({
+    queryKey: [...keys.notifications, 'unread', profile],
+    queryFn: () => api<{ count: number }>(`/api/me/notifications/unread${profileQuery(profile)}`),
+    refetchInterval: LIVE_REFETCH_MS,
+  });
+}
+
+/** Yalnızca sayıyı yeniler: açık listede yeni bildirimler belirgin kalsın. */
+export function useMarkNotificationsRead() {
+  return useInvalidating(
+    ({ until, profile }: { until: string; profile: NotificationProfile }) =>
+      api<void>('/api/me/notifications/read', { method: 'POST', body: { until, profile: profile ?? undefined } }),
+    [[...keys.notifications, 'unread']],
+  );
+}
 
 export function useRelationships() {
   return useQuery({
@@ -668,6 +712,7 @@ export function useUpdateMe() {
       /** false: rızayı geri alır, ölçümler silinir. */
       healthDataConsent?: boolean;
       autoWorkout?: boolean;
+      gymAnnouncements?: boolean;
     }) => api<Me>('/api/me', { method: 'PATCH', body: change }),
     [keys.me, keys.relationships, keys.sessions, keys.profiles, keys.measurements],
   );
@@ -1607,7 +1652,7 @@ export function useClass(id: string) {
 
 export function useCreateClass() {
   return useInvalidating(
-    (vars: { gymId: string; title: string; description?: string; startsAt: string; durationMinutes: number; capacity: number; trainerId?: string; repeat?: { weekdays: number[]; until?: string } }) => {
+    (vars: { gymId: string; title: string; description?: string; startsAt: string; durationMinutes: number; capacity: number; trainerId?: string; repeat?: { weekdays: number[]; until?: string }; announce?: boolean }) => {
       const { gymId, ...body } = vars;
       return api<GymClass>(`/api/gyms/${gymId}/classes`, { method: 'POST', body });
     },

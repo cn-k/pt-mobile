@@ -26,6 +26,16 @@ async function notifications() {
   return import('expo-notifications');
 }
 
+/** Bildirimin ilgili ekranını açar; telefondaki bildirim ve uygulamadaki liste ortak kullanır. */
+export function openNotification(data: { sessionId?: unknown; classId?: unknown; parqRelationshipId?: unknown }) {
+  const { sessionId: id, classId, parqRelationshipId: rel } = data;
+  // Birebir ders ve sağlık formu yönetici hesabında hoca profiline aittir.
+  if (typeof id === 'string' || typeof rel === 'string') setProfileMode('trainer');
+  if (typeof id === 'string') router.push({ pathname: '/session/[id]', params: { id } });
+  if (typeof classId === 'string') router.push({ pathname: '/class/[id]', params: { id: classId } });
+  if (typeof rel === 'string') router.push({ pathname: '/relationship/[id]/parq', params: { id: rel } });
+}
+
 /** Ön planda gelen bildirimi göster; bildirime dokununca ilgili ders açılsın. */
 async function setUpHandlers() {
   if (handlersReady) return;
@@ -35,14 +45,8 @@ async function setUpHandlers() {
     handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
   });
   const open = (response: { notification: { request: { content: { data?: Record<string, unknown> } } } } | null) => {
-    const id = response?.notification.request.content.data?.sessionId;
-    // Birebir ders ve sağlık formu yönetici hesabında hoca profiline aittir.
-    const rel = response?.notification.request.content.data?.parqRelationshipId;
-    if (typeof id === 'string' || typeof rel === 'string') setProfileMode('trainer');
-    if (typeof id === 'string') router.push({ pathname: '/session/[id]', params: { id } });
-    const classId = response?.notification.request.content.data?.classId;
-    if (typeof classId === 'string') router.push({ pathname: '/class/[id]', params: { id: classId } });
-    if (typeof rel === 'string') router.push({ pathname: '/relationship/[id]/parq', params: { id: rel } });
+    const data = response?.notification.request.content.data;
+    if (data) openNotification(data);
   };
   N.addNotificationResponseReceivedListener(open);
   N.addNotificationReceivedListener(() => received?.());

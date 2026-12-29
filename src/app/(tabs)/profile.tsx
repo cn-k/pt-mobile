@@ -30,6 +30,7 @@ import {
   type Me,
   errorMessage,
   useDeleteAccount,
+  useGyms,
   useHasTrainerRelationship,
   useIsTrainer,
   useMe,
@@ -112,6 +113,7 @@ export default function ProfileScreen() {
             <TrainerRow isTrainer={m.isTrainer} />
             {isTrainer ? <AutoWorkoutRow enabled={m.autoWorkout === true} /> : null}
             <EmailRequestsRow enabled={m.acceptsEmailRequests} />
+            <GymAnnouncementsRow enabled={m.gymAnnouncements !== false} />
             <HealthConsentRow enabled={m.healthDataConsent} />
           </ListGroup>
         </>
@@ -425,6 +427,27 @@ function AutoWorkoutRow({ enabled, first }: { enabled: boolean; first?: boolean 
 }
 
 /** E-postayla bağlantı isteği almak isteğe bağlıdır; varsayılan kapalıdır. */
+/** Yalnızca bir salonun üyesine görünür. */
+function GymAnnouncementsRow({ enabled }: { enabled: boolean }) {
+  const update = useUpdateMe();
+  const member = (useGyms().data ?? []).some((g) => g.roles.includes('student'));
+  if (!member) return null;
+  return (
+    <ListRow
+      icon="bell"
+      accent="orange"
+      title="Salon duyuruları"
+      subtitleLines={3}
+      subtitle={
+        update.error
+          ? String((update.error as Error).message)
+          : 'Salonun yeni grup dersleri bildirim olarak gelsin. Kapalıyken de Bildirimler listesinde görünür.'
+      }
+      right={<Switch value={enabled} disabled={update.isPending} onValueChange={(v) => update.mutate({ gymAnnouncements: v })} />}
+    />
+  );
+}
+
 function EmailRequestsRow({ enabled }: { enabled: boolean }) {
   const update = useUpdateMe();
   return (

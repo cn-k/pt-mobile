@@ -39,7 +39,7 @@ export default function EditClassScreen() {
         submitTitle="Kaydet"
         submitting={update.isPending}
         error={update.error}
-        onSubmit={({ startsAt, repeat: _, ...values }) => {
+        onSubmit={({ startsAt, repeat: _repeat, announce: _announce, ...values }) => {
           const save = (scope: ClassScope) =>
             update.mutate({ ...values, startsAt: startsAt.toISOString(), scope }, { onSuccess: () => router.back() });
           if (!g.repeats) return save('one');

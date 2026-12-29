@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { Alert } from '@/components/alert';
 import { ClassRow } from '@/components/class-row';
 import { GymCalendar } from '@/components/gym-calendar';
+import { NotificationBell } from '@/components/notification-bell';
 import { RescheduleRequestCard } from '@/components/reschedule-request';
 import { counterpartName, SessionRow } from '@/components/session-row';
 import { Avatar, Button, Card, ErrorText, IconButton, Loading, Row, Screen, SectionTitle, Txt, useColors } from '@/components/ui';
@@ -81,11 +82,14 @@ function MyCalendar({
       title="Takvim"
       tag={tag}
       right={
-        canAddClass ? (
-          <IconButton icon="plus" label="Ders ekle" accessibilityLabel="Ders ekle" onPress={chooseLessonType} />
-        ) : (
-          <IconButton icon="plus" label="Ders iste" accessibilityLabel="Ders iste" onPress={() => router.push('/session/new')} />
-        )
+        <Row style={{ gap: 10 }}>
+          <NotificationBell />
+          {canAddClass ? (
+            <IconButton icon="plus" label="Ders ekle" accessibilityLabel="Ders ekle" onPress={chooseLessonType} />
+          ) : (
+            <IconButton icon="plus" label="Ders iste" accessibilityLabel="Ders iste" onPress={() => router.push('/session/new')} />
+          )}
+        </Row>
       }
       refreshing={week.isRefetching || pending.isRefetching}
       onRefresh={() => {

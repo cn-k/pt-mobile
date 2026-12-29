@@ -7,6 +7,7 @@ import { addDays, formatDayLong, formatTime, isSameDay, startOfDay, startOfWeek 
 
 import { BranchChips } from './branch-chips';
 import { ClassRow } from './class-row';
+import { NotificationBell } from './notification-bell';
 import { Avatar, Card, ErrorText, IconButton, Loading, Row, Screen, SectionTitle, StatusBadge, Txt, useColors } from './ui';
 import { VerifyEmailBanner } from './verify-email-banner';
 import { WeekStrip } from './week-strip';
@@ -56,12 +57,15 @@ export function GymCalendar({
       title="Takvim"
       tag={tag}
       right={
-        <IconButton
-          icon="plus"
-          label="Grup dersi ekle"
-          accessibilityLabel="Grup dersi ekle"
-          onPress={() => router.push({ pathname: '/class/new', params: gymId ? { gymId } : {} })}
-        />
+        <Row style={{ gap: 10 }}>
+          <NotificationBell />
+          <IconButton
+            icon="plus"
+            label="Grup dersi ekle"
+            accessibilityLabel="Grup dersi ekle"
+            onPress={() => router.push({ pathname: '/class/new', params: gymId ? { gymId } : {} })}
+          />
+        </Row>
       }
       refreshing={classesQuery.isRefetching || schedule.isRefetching}
       onRefresh={() => {

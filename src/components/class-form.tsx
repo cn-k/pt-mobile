@@ -27,13 +27,13 @@ export type ClassValues = {
   durationMinutes: number;
 };
 
-/** Grup dersi ekleme ve düzenleme formu. `initial` düzenlemede doludur; `canRepeat` haftalık tekrar kartını gösterir. */
+/** Grup dersi ekleme ve düzenleme formu. `initial` düzenlemede doludur; `isNew` haftalık tekrar ve duyuru kartlarını gösterir. */
 export function ClassForm({
   initial,
   trainers,
   defaultTrainerId,
   canPickTrainer,
-  canRepeat,
+  isNew,
   heading,
   submitTitle,
   submitting,
@@ -44,12 +44,12 @@ export function ClassForm({
   trainers: UserRef[];
   defaultTrainerId: string | null;
   canPickTrainer: boolean;
-  canRepeat?: boolean;
+  isNew?: boolean;
   heading?: string;
   submitTitle: string;
   submitting: boolean;
   error: unknown;
-  onSubmit: (values: ClassValues & { trainerId: string; repeat?: { weekdays: number[]; until?: string } }) => void;
+  onSubmit: (values: ClassValues & { trainerId: string; repeat?: { weekdays: number[]; until?: string }; announce: boolean }) => void;
 }) {
   const [title, setTitle] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
@@ -60,6 +60,7 @@ export function ClassForm({
     initial ? initial.startsAt.getHours() * 60 + initial.startsAt.getMinutes() : null,
   );
   const [duration, setDuration] = useState(initial?.durationMinutes ?? 60);
+  const [announce, setAnnounce] = useState(true);
   const [repeat, setRepeat] = useState(false);
   const [extraDays, setExtraDays] = useState<number[]>([]);
   const [weeks, setWeeks] = useState<number | null>(null);
@@ -82,12 +83,13 @@ export function ClassForm({
       startsAt: slotStart(day, slot),
       durationMinutes: duration,
       repeat:
-        canRepeat && repeat
+        isNew && repeat
           ? {
               weekdays: [...new Set([weekdayOf(day), ...extraDays])],
               until: weeks === null ? undefined : toLocalDateString(addDays(day, weeks * 7 - 1)),
             }
           : undefined,
+      announce,
     });
   }
 
@@ -150,7 +152,7 @@ export function ClassForm({
         </Wrap>
       </Card>
 
-      {canRepeat ? (
+      {isNew ? (
         <Card>
           <Row style={{ justifyContent: 'space-between' }}>
             <Txt bold>Her hafta tekrarla</Txt>
@@ -191,6 +193,18 @@ export function ClassForm({
               </Txt>
             </>
           ) : null}
+        </Card>
+      ) : null}
+
+      {isNew ? (
+        <Card>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <Txt bold>Üyelere duyur</Txt>
+            <Switch accessibilityLabel="Üyelere duyur" value={announce} onValueChange={setAnnounce} />
+          </Row>
+          <Txt muted size={14}>
+            Şubenin bütün üyelerine {repeat ? 'tek bir ' : ''}bildirim gider.
+          </Txt>
         </Card>
       ) : null}
 

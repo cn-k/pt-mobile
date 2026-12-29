@@ -83,6 +83,7 @@ function RootNavigator() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="session/new" options={modalOptions('Ders iste')} />
           <Stack.Screen name="session/[id]" options={{ title: 'Ders' }} />
+          <Stack.Screen name="notifications" options={{ title: 'Bildirimler' }} />
           <Stack.Screen name="class/new" options={modalOptions('Grup dersi ekle')} />
           <Stack.Screen name="class/edit/[id]" options={modalOptions('Dersi düzenle')} />
           <Stack.Screen name="class/[id]" options={{ title: 'Grup dersi' }} />

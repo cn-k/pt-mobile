@@ -74,7 +74,7 @@ export default function NewClassScreen() {
         trainers={trainers}
         defaultTrainerId={defaultTrainerId}
         canPickTrainer={isManager}
-        canRepeat
+        isNew
         heading={branchPicker ? undefined : gym.name}
         submitTitle="Grup dersini ekle"
         submitting={create.isPending}
