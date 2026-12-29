@@ -19,7 +19,7 @@ export function UpgradeRequired() {
         <Txt muted size={13}>
           Kurulu sürüm: {APP_VERSION}
         </Txt>
-        <Button title="Güncelle" icon="share" onPress={() => Linking.openURL(`${config.apiUrl}/`)} />
+        <Button title="Güncelle" icon="arrowDown" onPress={() => Linking.openURL(`${config.apiUrl}/`)} />
       </Card>
     </Screen>
   );
