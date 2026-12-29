@@ -36,6 +36,8 @@ const ICONS = {
   location: { ios: 'mappin.and.ellipse', android: 'location_on' },
   repeat: { ios: 'repeat', android: 'repeat' },
   money: { ios: 'turkishlirasign.circle.fill', android: 'payments' },
+  personOff: { ios: 'person.slash.fill', android: 'person_off' },
+  sliders: { ios: 'slider.horizontal.3', android: 'tune' },
   users: { ios: 'person.2.fill', android: 'group' },
   warning: { ios: 'exclamationmark.triangle.fill', android: 'warning' },
   arrowUp: { ios: 'arrow.up', android: 'arrow_upward' },

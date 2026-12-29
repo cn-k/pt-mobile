@@ -8,7 +8,7 @@ import { GymCalendar } from '@/components/gym-calendar';
 import { RescheduleRequestCard } from '@/components/reschedule-request';
 import { counterpartName, SessionRow } from '@/components/session-row';
 import { TabScreen } from '@/components/tab-screen';
-import { Avatar, Button, Card, ErrorText, IconButton, Loading, Row, SectionTitle, Txt, useColors } from '@/components/ui';
+import { Avatar, Button, Card, ErrorText, IconButton, ListSkeleton, Row, SectionTitle, Txt, useColors } from '@/components/ui';
 import { VerifyEmailBanner } from '@/components/verify-email-banner';
 import { WeekStrip } from '@/components/week-strip';
 import {
@@ -112,7 +112,7 @@ function MyCalendar({
         }}
       />
 
-      {week.isLoading ? <Loading /> : null}
+      {week.isLoading ? <ListSkeleton /> : null}
       {week.error ? <ErrorText error={week.error} /> : null}
 
       {week.data ? (

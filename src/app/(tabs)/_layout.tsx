@@ -1,12 +1,13 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
 import { PrivacyGate } from '@/components/privacy-gate';
-import { Loading } from '@/components/ui';
+import { Loading, useColors } from '@/components/ui';
 import { useGyms, useIsTrainer, useMe, useRelationships } from '@/lib/api';
 import { PRIVACY_VERSION } from '@/lib/privacy';
 import { useProfileMode } from '@/lib/profile-mode';
 
 export default function TabsLayout() {
+  const c = useColors();
   const me = useMe();
   const hasTrainerTabs = useIsTrainer();
   const gyms = useGyms();
@@ -22,7 +23,7 @@ export default function TabsLayout() {
   // Sekmeler değişince gezinme sıfırlanır; açılışta yanlış sekmeler görünüp değişmesin.
   if (me.isLoading || gyms.isLoading) return <Loading />;
   return (
-    <NativeTabs>
+    <NativeTabs tintColor={c.primary} indicatorColor={c.primaryTint}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Takvim</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="calendar" md="calendar_month" />

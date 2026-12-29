@@ -19,7 +19,7 @@ import { MEASURE_LABELS } from '@/lib/workout-format';
 
 import { Alert } from './alert';
 import { TagChips } from './tag-chips';
-import { Button, Card, Chip, ErrorText, Field, Loading, Row, Txt, useColors, Wrap } from './ui';
+import { Button, Card, Chip, ErrorText, Field, ListSkeleton, Row, Txt, useColors, Wrap } from './ui';
 
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
@@ -127,7 +127,7 @@ export function ExercisePicker({
           ) : null}
         </>
       )}
-      {exercises.isLoading ? <Loading /> : null}
+      {exercises.isLoading ? <ListSkeleton /> : null}
       <ErrorText error={exercises.error ?? tags.error} />
     </View>
   );

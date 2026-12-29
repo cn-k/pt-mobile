@@ -4,7 +4,7 @@ import { Linking, Pressable, View } from 'react-native';
 
 import { AssignedProgramCard, canSeeBodyData, EndRelationshipLink, usePageRelationship } from '@/components/relationship-parts';
 import { TabScreen } from '@/components/tab-screen';
-import { ActionButton, Avatar, Card, ErrorText, ListGroup, ListRow, Loading, Row, StatTile, Txt, useColors } from '@/components/ui';
+import { ActionButton, Avatar, Card, ErrorText, ListGroup, ListRow, ListSkeleton, Row, StatTile, Txt, useColors } from '@/components/ui';
 import { Icon } from '@/components/icon';
 import { ParqAlert } from '@/components/parq-section';
 import { visitSummary } from '@/components/visit-list';
@@ -99,7 +99,7 @@ export function RelationshipOverview({
     </TabScreen>
   );
 
-  if (rels.isLoading || credits.isLoading) return shell(<Loading />);
+  if (rels.isLoading || credits.isLoading) return shell(<ListSkeleton />);
   if (!rel || !person) return shell(<ErrorText error={rels.error ?? new Error('Bulunamadı')} />);
 
   const isTrainer = rel.myRole === 'trainer';
@@ -205,7 +205,7 @@ export function RelationshipOverview({
       ) : null}
       <ListRow
         first={!bodyVisible}
-        icon="checklist"
+        icon="calendar"
         accent="green"
         title="Dersler"
         subtitle={
@@ -244,7 +244,7 @@ export function RelationshipOverview({
         />
       ) : null}
       {isTrainer && active ? (
-        <ListRow icon="key" accent="blue" title="İzinler" subtitle={permissionSummary(rel)} onPress={() => go('permissions')} />
+        <ListRow icon="sliders" accent="blue" title="İzinler" subtitle={permissionSummary(rel)} onPress={() => go('permissions')} />
       ) : null}
     </ListGroup>
   );

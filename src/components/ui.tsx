@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   Platform,
   Pressable,
   RefreshControl,
@@ -33,6 +34,8 @@ const light = {
   success: '#2E9E5B',
   warning: '#B7791F',
   chip: '#E9EBEF',
+  // Seçicide (`Segmented`) seçili öğe; koyu temada zeminden açık olmalı.
+  segment: '#FFFFFF',
   // Liste ve özet simgelerinin renkleri.
   accent: { blue: '#2F7FE6', green: '#2E9E5B', orange: '#E8833A', purple: '#8A5CF6', pink: '#E0497A', teal: '#1C9AA8' },
 };
@@ -49,6 +52,7 @@ const dark: typeof light = {
   success: '#45C27A',
   warning: '#E0A43A',
   chip: '#262A2F',
+  segment: '#434A52',
   primaryTint: 'rgba(74, 157, 248, 0.18)',
   accent: { blue: '#3B9CF5', green: '#45C27A', orange: '#F09A55', purple: '#A07CF8', pink: '#F06C98', teal: '#3BB7C4' },
 };
@@ -313,6 +317,39 @@ export function Loading() {
   );
 }
 
+/** Liste yüklenirken gösterilen taslak: simge ve iki satırlık gri kutular, hafifçe yanıp söner. */
+export function ListSkeleton({ rows = 3 }: { rows?: number }) {
+  const c = useColors();
+  const [opacity] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 0.45, duration: 700, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 1, duration: 700, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [opacity]);
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel="Yükleniyor">
+      <Card>
+        <Animated.View style={{ opacity, gap: 18, paddingVertical: 4 }}>
+          {Array.from({ length: rows }, (_, i) => (
+            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.chip }} />
+              <View style={{ flex: 1, gap: 8 }}>
+                <View style={{ width: '55%', height: 14, borderRadius: 7, backgroundColor: c.chip }} />
+                <View style={{ width: '35%', height: 12, borderRadius: 6, backgroundColor: c.chip }} />
+              </View>
+            </View>
+          ))}
+        </Animated.View>
+      </Card>
+    </View>
+  );
+}
+
 const STATUS_LABELS: Record<Session['status'], string> = {
   requested: 'Onay bekliyor',
   scheduled: 'Planlandı',
@@ -397,7 +434,7 @@ export function Segmented<T extends string>({
             accessibilityState={{ selected }}
             style={[
               { flex: 1, alignItems: 'center', paddingVertical: 7, borderRadius: 8 },
-              selected && { backgroundColor: c.card },
+              selected && { backgroundColor: c.segment },
               selected && styles.shadow,
             ]}>
             <Text numberOfLines={1} style={{ color: c.text, fontSize: 13, fontWeight: selected ? '600' : '400' }}>
