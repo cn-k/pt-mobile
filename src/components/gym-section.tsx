@@ -77,7 +77,8 @@ function JoinGym() {
     <Card>
       <Txt bold>Salon kodunu gir</Txt>
       <Txt muted size={14}>
-        Kodu salonundan iste. Salonun yöneticisi ve katıldığın dersin hocası adını görür. Hoca ve öğrencisi aynı salondaysa bundan
+        Kodu salonundan iste. Salonun yöneticisi adını, telefonunu ve grup derslerine gelip gelmediğini, katıldığın dersin hocası
+        adını görür. Hoca ve öğrencisi aynı salondaysa bundan
         sonraki dersleri, paketi ve ücreti de salon yönetimine görünür; hoca bunu öğrenci bazında kapatabilir, o zaman sadece
         dolu saatleri görünür. Ölçümler, sağlık formu ve antrenmanlar görünmez.
       </Txt>

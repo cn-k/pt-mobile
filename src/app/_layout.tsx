@@ -85,6 +85,7 @@ function RootNavigator() {
           <Stack.Screen name="class/new" options={modalOptions('Grup dersi ekle')} />
           <Stack.Screen name="class/[id]" options={{ title: 'Grup dersi' }} />
           <Stack.Screen name="gym/[id]" options={{ title: 'Salon' }} />
+          <Stack.Screen name="gym-student/[id]" options={{ title: 'Öğrenci' }} />
           <Stack.Screen name="program/[id]" options={{ title: 'Program' }} />
           <Stack.Screen name="relationship/[id]/index" options={{ title: 'Öğrenci' }} />
           <Stack.Screen name="relationship/[id]/progress" options={{ title: 'Antrenman gelişimi' }} />

@@ -11,7 +11,7 @@ export default function TabsLayout() {
   const hasTrainerTabs = useIsTrainer();
   const gyms = useGyms();
   const { mode } = useProfileMode();
-  // Yönetici hesabında sekmeler profile göre: yönetici Takvim/Öğrenciler/Salon/Profil, hoca Takvim/Programlar/Öğrenciler/Profil.
+  // Yönetici hesabında sekmeler profile göre: yönetici Takvim/Salon/Öğrenciler/Profil, hoca Takvim/Programlar/Öğrenciler/Profil.
   const isTrainer = mode === null ? hasTrainerTabs : mode === 'trainer';
   // Özetim: öğrencinin kendi sekmesi. Hocalar ancak kendileri de bir hocanın öğrencisiyse görür, yönetici hiç görmez.
   const hasTrainer = useRelationships().data?.some((r) => r.myRole === 'student') ?? false;
@@ -31,13 +31,13 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>Programlar</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="dumbbell" md="fitness_center" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="people" hidden={!isTrainer && mode !== 'manager'}>
-        <NativeTabs.Trigger.Label>Öğrenciler</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="person.2" md="group" />
-      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="gym" hidden={mode !== 'manager'}>
         <NativeTabs.Trigger.Label>Salon</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="building.2" md="apartment" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="people" hidden={!isTrainer && mode !== 'manager'}>
+        <NativeTabs.Trigger.Label>Öğrenciler</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="person.2" md="group" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="me" hidden={mode !== null || (isTrainer && !hasTrainer)}>
         <NativeTabs.Trigger.Label>Özetim</NativeTabs.Trigger.Label>

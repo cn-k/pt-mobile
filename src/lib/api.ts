@@ -69,15 +69,40 @@ export type GymLesson = {
 /** Hocanın salona görünmeyen bir dersi: sadece saati. */
 export type GymBusy = { trainer: UserRef; gymIds: string[]; startsAt: string; endsAt: string };
 
-/** Salona görünen öğrenci ve paketleri; yöneticiye. */
-export type GymSharedStudent = {
-  relationshipId: string;
-  trainer: UserRef;
+/** Şubenin üyesi; yöneticiye. `work`: salondaki hocalarla, salona görünen çalışması. */
+export type GymStudent = {
   student: UserRef;
-  sharedFrom: string;
-  /** Hiç paket yoksa null. */
-  remaining: number | null;
-  packages: Package[];
+  joinedAt: string;
+  /** Salona görünen son geldiği ders (birebir ya da grup). */
+  lastVisitAt: string | null;
+  work: {
+    relationshipId: string;
+    trainer: UserRef;
+    /** Hiç paket yoksa null. */
+    remaining: number | null;
+    packages: Package[];
+  }[];
+};
+
+/** `title`: grup dersinin adı, birebir derste null. */
+export type GymVisit = {
+  id: string;
+  title: string | null;
+  trainer: UserRef;
+  startsAt: string;
+  endsAt: string;
+  status: 'scheduled' | 'attended' | 'no_show' | 'cancelled';
+};
+
+/** Yöneticinin öğrenci sayfası; ölçüm, sağlık formu ve antrenman sunucudan hiç gelmez. */
+export type GymStudentDetail = {
+  student: GymStudent;
+  phone: string | null;
+  attendedThisMonth: number;
+  attended: number;
+  noShow: number;
+  lessons: GymVisit[];
+  classes: GymVisit[];
 };
 
 export type GymInvite = { code: string; expiresAt: string | null };
@@ -1547,11 +1572,18 @@ export function useGymSchedule(from: Date, to: Date) {
   });
 }
 
-/** Yöneticiye: salona görünen öğrenciler, paket ve ücretleriyle. */
-export function useGymSharedStudents(gymId: string) {
+/** Yöneticiye: şubenin bütün üyeleri. */
+export function useGymStudents(gymId: string) {
   return useQuery({
-    queryKey: [...keys.gyms, gymId, 'shared-students'],
-    queryFn: () => api<GymSharedStudent[]>(`/api/gyms/${gymId}/shared-students`),
+    queryKey: [...keys.gyms, gymId, 'students'],
+    queryFn: () => api<GymStudent[]>(`/api/gyms/${gymId}/students`),
+  });
+}
+
+export function useGymStudent(gymId: string, studentId: string) {
+  return useQuery({
+    queryKey: [...keys.gyms, gymId, 'students', studentId],
+    queryFn: () => api<GymStudentDetail>(`/api/gyms/${gymId}/students/${studentId}`),
   });
 }
 
