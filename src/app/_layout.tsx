@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Platform, useColorScheme } from 'react-native';
 
 import { AlertHost } from '@/components/alert';
+import { ToastHost } from '@/components/toast';
 import { UpgradeRequired } from '@/components/upgrade-required';
 import { IconButton } from '@/components/ui';
 
@@ -109,6 +110,7 @@ function RootNavigator() {
         <Stack.Screen name="invite/[code]" options={{ title: 'Davet' }} />
         <Stack.Screen name="privacy" options={{ title: 'Gizlilik politikası' }} />
       </Stack>
+      <ToastHost />
       <AlertHost />
     </ThemeProvider>
   );

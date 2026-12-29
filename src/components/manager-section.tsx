@@ -58,7 +58,7 @@ function TeachingCard({ managed, teaches }: { managed: Gym[]; teaches: boolean }
           <Txt bold>Ders de veriyorum</Txt>
           <Txt muted size={14}>
             {teaches
-              ? "Hoca profiline Takvim'in ve Profil'in üstünden geçersin. Kendi öğrencilerin ve derslerin orada durur."
+              ? 'Kendi öğrencilerin ve derslerin hoca profilinde durur; oraya bu sayfanın üstünden geçersin.'
               : 'Açınca ayrı bir hoca profilin olur: kendi öğrencilerin, programların ve derslerin orada durur.'}
           </Txt>
         </View>

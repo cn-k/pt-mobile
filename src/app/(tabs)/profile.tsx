@@ -64,7 +64,6 @@ export default function ProfileScreen() {
       {me.isLoading ? <Loading /> : null}
       <ErrorText error={me.error} />
       <VerifyEmailBanner />
-      <ProfileSwitch />
       {m ? (
         <Card style={{ alignItems: 'center', gap: 6, paddingTop: 20 }}>
           <Avatar name={m.displayName} size={72} />
@@ -94,6 +93,7 @@ export default function ProfileScreen() {
         </Card>
       ) : null}
       {m && editing ? <PersonalInfoCard me={m} onSaved={() => setEditing(false)} /> : null}
+      <ProfileSwitch />
 
       {mode === 'manager' ? <ManagerSection /> : null}
 

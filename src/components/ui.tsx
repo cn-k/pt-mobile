@@ -62,6 +62,7 @@ export function useColors(): Colors {
 
 export function Screen({
   title,
+  tag,
   children,
   right,
   refreshing,
@@ -69,6 +70,8 @@ export function Screen({
   withTopInset = true,
 }: {
   title?: string;
+  /** Başlığın yanındaki küçük, dokunulmayan etiket. */
+  tag?: string;
   children: ReactNode;
   right?: ReactNode;
   refreshing?: boolean;
@@ -99,7 +102,16 @@ export function Screen({
       refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}>
       {title ? (
         <View style={styles.titleRow}>
-          <Text style={[styles.title, { color: c.text }]}>{title}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, flexShrink: 1 }}>
+            <Text style={[styles.title, { color: c.text }]}>{title}</Text>
+            {tag ? (
+              <View style={{ backgroundColor: c.primaryTint, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
+                <Txt bold size={12} color={c.primary} numberOfLines={1}>
+                  {tag}
+                </Txt>
+              </View>
+            ) : null}
+          </View>
           {right}
         </View>
       ) : null}

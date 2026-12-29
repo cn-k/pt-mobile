@@ -5,7 +5,6 @@ import { Pressable, View } from 'react-native';
 import { Alert } from '@/components/alert';
 import { ClassRow } from '@/components/class-row';
 import { GymCalendar } from '@/components/gym-calendar';
-import { ProfileSwitch } from '@/components/profile-switch';
 import { RescheduleRequestCard } from '@/components/reschedule-request';
 import { counterpartName, SessionRow } from '@/components/session-row';
 import { Avatar, Button, Card, ErrorText, IconButton, Loading, Row, Screen, SectionTitle, Txt, useColors } from '@/components/ui';
@@ -27,58 +26,31 @@ import {
   useUnansweredSessions,
 } from '@/lib/api';
 import { addDays, formatDayLong, formatTime, isSameDay, startOfDay, startOfWeek } from '@/lib/dates';
-import { setProfileMode, useProfileMode } from '@/lib/profile-mode';
+import { useProfileMode } from '@/lib/profile-mode';
 import { useRefreshOnFocus } from '@/lib/refresh';
 
 /** Yönetici profilinde salonun takvimi, diğer herkeste kişinin kendi takvimi. */
 export default function CalendarScreen() {
   useRefreshOnFocus();
   const [selectedDay, setSelectedDay] = useState(() => startOfDay(new Date()));
-  const { mode, managed } = useProfileMode();
+  const { mode, teaches, managed } = useProfileMode();
+  // İki profili olan yönetici hangisinde olduğunu görür; geçiş yalnızca Profil'dedir.
+  const tag = mode === null || !teaches ? undefined : mode === 'manager' ? 'Yönetici' : 'Hoca';
   return mode === 'manager' ? (
-    <GymCalendar
-      gyms={managed}
-      day={selectedDay}
-      onDay={setSelectedDay}
-      top={
-        <>
-          <ProfileSwitch />
-          <TrainerRequestsNotice />
-        </>
-      }
-    />
+    <GymCalendar gyms={managed} day={selectedDay} onDay={setSelectedDay} tag={tag} />
   ) : (
-    <MyCalendar selectedDay={selectedDay} setSelectedDay={setSelectedDay} />
-  );
-}
-
-/** Yönetici profilindeyken hoca profilinde yanıt bekleyen istekler gözden kaçmasın. */
-function TrainerRequestsNotice() {
-  const c = useColors();
-  const { teaches } = useProfileMode();
-  const pending = usePendingSessions().data ?? [];
-  const count = new Set(pending.map((s) => (s.isSeriesRequest && s.seriesId ? s.seriesId : s.id))).size;
-  if (!teaches || count === 0) return null;
-  return (
-    <Pressable accessibilityRole="button" onPress={() => setProfileMode('trainer')}>
-      <Card style={{ borderLeftWidth: 4, borderLeftColor: c.warning }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Txt style={{ flex: 1 }}>Hoca profilinde yanıtını bekleyen {count} istek var</Txt>
-          <Txt bold color={c.primary}>
-            Gör
-          </Txt>
-        </Row>
-      </Card>
-    </Pressable>
+    <MyCalendar selectedDay={selectedDay} setSelectedDay={setSelectedDay} tag={tag} />
   );
 }
 
 function MyCalendar({
   selectedDay,
   setSelectedDay,
+  tag,
 }: {
   selectedDay: Date;
   setSelectedDay: (day: Date) => void;
+  tag?: string;
 }) {
   const weekStart = startOfWeek(selectedDay);
   const weekEnd = addDays(weekStart, 7);
@@ -107,6 +79,7 @@ function MyCalendar({
   return (
     <Screen
       title="Takvim"
+      tag={tag}
       right={
         canAddClass ? (
           <IconButton icon="plus" label="Ders ekle" accessibilityLabel="Ders ekle" onPress={chooseLessonType} />
@@ -121,7 +94,6 @@ function MyCalendar({
         if (classesQuery.isEnabled) classesQuery.refetch();
       }}>
       <VerifyEmailBanner />
-      <ProfileSwitch />
       <PendingRequests sessions={pending.data ?? []} />
       <UnansweredRequests sessions={unanswered.data ?? []} />
 

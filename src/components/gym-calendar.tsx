@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -20,13 +19,13 @@ export function GymCalendar({
   gyms,
   day,
   onDay,
-  top,
+  tag,
 }: {
   /** Yönetilen şubeler. */
   gyms: Gym[];
   day: Date;
   onDay: (day: Date) => void;
-  top?: ReactNode;
+  tag?: string;
 }) {
   const c = useColors();
   const myId = useMe().data?.id;
@@ -55,6 +54,7 @@ export function GymCalendar({
   return (
     <Screen
       title="Takvim"
+      tag={tag}
       right={
         <IconButton
           icon="plus"
@@ -69,7 +69,6 @@ export function GymCalendar({
         schedule.refetch();
       }}>
       <VerifyEmailBanner />
-      {top}
       <BranchChips gyms={gyms} value={gymId} onChange={setGymId} allLabel="Tümü" />
       <WeekStrip
         weekStart={weekStart}
