@@ -20,9 +20,9 @@ import {
   useColors,
 } from '@/components/ui';
 import { PendingItem } from '@/components/connect-parts';
-import { type Relationship, useRelationships, useTrainerSummary } from '@/lib/api';
+import { type Relationship, type Session, useRelationships, useSessions, useTrainerSummary } from '@/lib/api';
 import { formatDate, formatPrice } from '@/lib/credits';
-import { toLocalDateString } from '@/lib/dates';
+import { addDays, dayName, daysBetween, formatDayLong, formatTime, startOfDay, toLocalDateString } from '@/lib/dates';
 import { useRefreshOnFocus } from '@/lib/refresh';
 
 function other(r: Relationship) {
@@ -149,9 +149,35 @@ function endedStudents(list: Relationship[]): Relationship[] {
   });
 }
 
+/** Öğrencinin onaylı sıradaki dersi. Grup dersinde öğrencinin kendisi de onaylamış olmalı. */
+function nextLesson(sessions: Session[], studentId: string): Session | undefined {
+  const now = Date.now();
+  return sessions
+    .filter(
+      (s) =>
+        s.myRole === 'trainer' &&
+        s.status === 'scheduled' &&
+        new Date(s.startsAt).getTime() > now &&
+        (s.isGroup
+          ? (s.participants ?? []).some((p) => p.userId === studentId && p.status === 'confirmed')
+          : s.students.some((st) => st.id === studentId)),
+    )
+    .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())[0];
+}
+
+/** "Bugün 15:00", "Yarın 15:00", "Cuma 15:00"; bir haftadan sonrası tarihle. */
+function lessonWhen(startsAt: string): string {
+  const days = daysBetween(new Date(), new Date(startsAt));
+  const day = days === 0 ? 'Bugün' : days === 1 ? 'Yarın' : days < 7 ? dayName(startsAt) : formatDayLong(startsAt);
+  return `${day} ${formatTime(startsAt)}`;
+}
+
 function StudentList({ active, past }: { active: Relationship[]; past: Relationship[] }) {
   const [tab, setTab] = useState<'active' | 'past'>('active');
   const shown = tab === 'active' ? active : past;
+  // Aralık gün başından hesaplanır ki sorgu anahtarı her çizimde değişmesin.
+  const [from] = useState(() => startOfDay(new Date()));
+  const upcoming = useSessions(from, addDays(from, 60));
   return (
     <>
       <SectionTitle>Öğrencilerim</SectionTitle>
@@ -171,7 +197,7 @@ function StudentList({ active, past }: { active: Relationship[]; past: Relations
       {shown.length > 0 ? (
         <Card style={{ paddingVertical: 2 }}>
           {shown.map((r, i) => (
-            <PersonRow key={r.id} r={r} first={i === 0} />
+            <PersonRow key={r.id} r={r} first={i === 0} sessions={upcoming.data} />
           ))}
         </Card>
       ) : null}
@@ -179,8 +205,8 @@ function StudentList({ active, past }: { active: Relationship[]; past: Relations
   );
 }
 
-/** Bir öğrenci ya da hoca satırı: profil simgesi, ad, e-posta, kalan hak; dokununca kişinin sayfası açılır. */
-function PersonRow({ r, first }: { r: Relationship; first: boolean }) {
+/** Bir öğrenci satırı: profil simgesi, ad, sıradaki ders, kalan hak; dokununca kişinin sayfası açılır. `sessions` yüklenmediyse ders satırı boş kalır. */
+function PersonRow({ r, first, sessions }: { r: Relationship; first: boolean; sessions?: Session[] }) {
   const c = useColors();
   const person = other(r);
   const details =
@@ -189,6 +215,7 @@ function PersonRow({ r, first }: { r: Relationship; first: boolean }) {
       : [r.creditsRemaining === null ? 'Paket yok' : `${r.creditsRemaining} hak`, r.assignedProgram ? r.assignedProgram.name : null].filter(
           Boolean,
         );
+  const next = sessions && r.status === 'active' ? nextLesson(sessions, person.id) : undefined;
   const low = r.status === 'active' && r.creditsRemaining !== null && r.creditsRemaining <= 1;
   return (
     <ListLikeRow first={first} onPress={() => router.push({ pathname: '/relationship/[id]', params: { id: r.id } })}>
@@ -197,9 +224,9 @@ function PersonRow({ r, first }: { r: Relationship; first: boolean }) {
         <Txt bold numberOfLines={1}>
           {person.displayName}
         </Txt>
-        {person.email ? (
-          <Txt muted size={13} numberOfLines={1}>
-            {person.email}
+        {r.status === 'active' ? (
+          <Txt muted={!next} size={13} numberOfLines={1}>
+            {!sessions ? ' ' : next ? `Sonraki ders: ${lessonWhen(next.startsAt)}` : 'Planlı ders yok'}
           </Txt>
         ) : null}
         <Txt size={13} color={low ? c.warning : c.muted} numberOfLines={1}>
