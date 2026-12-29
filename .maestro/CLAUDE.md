@@ -120,7 +120,7 @@ Düzeltildi: içeriğin Android durum çubuğunun altına girmesi; egzersiz aram
 - Türkçe karakter yazılamaz ("Test Ogrenci").
 - Ekranın en altına dokunmak sistem gezinme çubuğuna denk gelir: önce kaydır.
 - Anahtarlar (`Switch`) `rightOf` ile bulunamaz (Geri tuşuna ya da zile basar): `accessibilityLabel` ver, adıyla dokun.
-- `run.sh` her testten önce Expo Go'yu kapatır; `sql/` adımları yalnızca en yeni test hocasının derslerini değiştirir (testler veritabanını paylaşır).
+- `run.sh` her testten önce Expo Go'yu kapatır; `sql/` adımları yalnızca dersi olan en yeni test hocasının derslerini değiştirir (testler veritabanını paylaşır; telefonda açık kalan eski oturum sunucuda yeniden hesap olur). Her test adımından önce ekran uyandırılır.
 - `shots.yaml` mağaza görsellerini üretir (`seed:shots` ister), `all.sh` onu çalıştırmaz.
 - Expo Go'nun yüzen "Tools" düğmesi `rightOf` seçicisine takılabilir: `below` ile daralt.
 - Kaydet sonrası ekran geçişi sürerken dokunuş kaybolur: `waitForAnimationToEnd`.
@@ -138,17 +138,17 @@ Düzeltildi: içeriğin Android durum çubuğunun altına girmesi; egzersiz aram
 |---|---|
 | `gym-setup.sh` | Yönetici şube açar, hoca ve üye davet eder, ikisi kodla katılır |
 | `gym-class.sh` | Hoca grup dersi açar, üye katılır, ayrılır, yeniden katılır |
+| `gym-full.sh` | Dolu derse katılınamaz; hoca bir üyeyi çıkarınca katılınır; "Gelmedi" yoklamasını öğrenci görür |
+| `gym-package.sh` | Paket girişi salona alınır; yönetici paket ve ödeme girer; hoca ücreti görmez; ders bitince hak düşer |
 
-Veri `seed:gym` / `seed:gymclass` ile kurulur. Kurum ve ilk şube `pt-server/scripts/create-gym.sql` ile test veritabanında açılır. `seed.py`'nin bütün türleri 2026-12-29'da sunucuya karşı denendi.
+Veri `seed:gym` / `seed:gymclass` / `seed:gymfull` / `seed:gympack` ile kurulur. Biten dersi sayan sunucu işi 10 dakikada bir çalıştığı için `gym-package.sh` SQL adımından sonra sunucuyu yeniden başlatır. Kurum ve ilk şube `pt-server/scripts/create-gym.sql` ile test veritabanında açılır. `seed.py`'nin bütün türleri 2026-12-29'da sunucuya karşı denendi.
 
 ## Sıradaki iş: `feature/grup-dersi` testleri (2026-12-29)
 
 Dal `main`'e alınmadan önce, bu sırayla:
 
 1. `all.sh` ile eski senaryolar: 2026-12-29'da çalıştırıldı; kalanlar senaryo ve test düzeni kaynaklıydı, düzeltilip yeniden çalıştırılınca geçti.
-2. Yeni senaryolar (ilk ikisi yazıldı, yukarıda; kalanlar yazılmadı):
-   - Kontenjan dolunca katılamama; yoklama.
-   - Salon paketi: hak düşme ve ödeme.
+2. Yeni salon senaryoları: dördü de yazıldı ve telefonda geçti (yukarıda).
 3. Raporlar, hoca notu, salon bilgileri ve bildirimler ekranına şimdilik elle bakılır; tasarımları değişebilir.
 
 `group.yaml` salonun grup dersini değil, hocanın birden fazla öğrencisini seçtiği "ortak ders"i dener.

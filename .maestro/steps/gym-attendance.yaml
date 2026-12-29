@@ -1,0 +1,24 @@
+appId: host.exp.exponent
+---
+# The class is now running: the trainer marks the member as absent and the member sees it.
+- runFlow: ../parts/open.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${TRAINER}" }
+- tapOn: ".*Pilates.*"
+- scrollUntilVisible:
+    element: "Gelmedi"
+- tapOn: "Gelmedi"
+- waitForAnimationToEnd
+- back
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml
+
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${STUDENT}" }
+- tapOn: ".*Pilates.*"
+- assertVisible: "Bu derse gelmedin"
+- back
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml

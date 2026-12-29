@@ -88,6 +88,8 @@ run_step() {
   elif [[ "$step" == *.sql ]]; then
     docker exec -i "$DB" psql -q -v ON_ERROR_STOP=1 -U postgres <"$step"
   else
+    # A dozing screen leaves Maestro waiting on a black display.
+    adb shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
     JAVA_HOME="${MAESTRO_JAVA_HOME:-$HOME/.sdkman/candidates/java/17.0.14-tem}" maestro test -e APP_URL="exp://$IP:8082" ${ENVS[@]+"${ENVS[@]}"} "$step"
   fi
 }

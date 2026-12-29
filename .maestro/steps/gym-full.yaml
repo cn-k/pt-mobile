@@ -1,0 +1,40 @@
+appId: host.exp.exponent
+---
+# After seed:gymfull: the member cannot join the full class, the trainer removes the other member,
+# then the member joins.
+- runFlow: ../parts/open.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${STUDENT}" }
+- tapOn: ".*salonda 1 grup dersi"
+- assertVisible: ".*1/1 kişi · Kontenjan dolu.*"
+- assertNotVisible: "Katıl"
+- tapOn: ".*Pilates.*"
+- assertVisible: ".*1/1 kişi · dolu.*"
+- assertNotVisible: "Katıl"
+- back
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml
+
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${TRAINER}" }
+- tapOn: ".*, 1 ders"
+- tapOn: ".*Pilates.*"
+- scrollUntilVisible:
+    element: "Ders dolu.*"
+- tapOn: "Test Diger dersten çıkar"
+- tapOn: "Çıkar"
+- assertVisible: ".*0/1 kişi.*"
+- back
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml
+
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${STUDENT}" }
+- tapOn: ".*salonda 1 grup dersi"
+- tapOn: "Katıl"
+- assertVisible: ".*1/1 kişi · Katılıyorsun.*"
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml

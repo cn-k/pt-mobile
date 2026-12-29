@@ -85,18 +85,34 @@ if KIND == 'shots':
 trainer, student = f'hoca-{run}@test.local', f'ogrenci-{run}@test.local'
 account(trainer, 'Test Hoca', True)
 account(student, 'Test Ogrenci', False)
-if KIND in ('gym', 'gymclass'):
+if KIND in ('gym', 'gymclass', 'gymfull', 'gympack'):
     # A manager with one branch. The trainer and the student are not connected to each other.
     manager = f'yonetici-{run}@test.local'
     account(manager, 'Test Yonetici', False)
     create_gym(f'Test Kurum {run}', 'Merkez', manager)
-    if KIND == 'gymclass':
+    if KIND != 'gym':
         # Trainer and member are already in the branch: the flow is about the class itself.
         gym = call(manager, 'GET', '/api/gyms')[0]['id']
         staff = call(manager, 'POST', f'/api/gyms/{gym}/trainer-invites', {'otherGymIds': []})['code']
         call(trainer, 'POST', '/api/gyms/join', {'code': staff, 'phone': '0532 111 22 33'})
         member = call(manager, 'POST', f'/api/gyms/{gym}/student-code')['code']
         call(student, 'POST', '/api/gyms/join', {'code': member, 'phone': '0532 444 55 66'})
+    tomorrow = (datetime.datetime.now().astimezone() + datetime.timedelta(days=1)).replace(
+        hour=10, minute=0, second=0, microsecond=0)
+    if KIND == 'gymfull':
+        # A class for one person, already taken by another member.
+        other = f'diger-{run}@test.local'
+        account(other, 'Test Diger', False)
+        call(other, 'POST', '/api/gyms/join', {'code': member, 'phone': '0532 777 88 99'})
+        lesson = call(trainer, 'POST', f'/api/gyms/{gym}/classes',
+                      {'title': 'Pilates', 'startsAt': tomorrow.isoformat(), 'capacity': 1})
+        call(other, 'POST', f"/api/classes/{lesson['id']}/join")
+    if KIND == 'gympack':
+        # The member is also the trainer's student, with one confirmed lesson and no package yet.
+        code = call(trainer, 'POST', '/api/invites')['code']
+        rel = call(student, 'POST', '/api/invites/accept', {'code': code})['id']
+        lesson = call(trainer, 'POST', '/api/sessions', {'relationshipId': rel, 'startsAt': tomorrow.isoformat()})[0]
+        call(student, 'POST', f"/api/sessions/{lesson['id']}/respond", {'accept': True})
     print(f'MANAGER={manager}\nTRAINER={trainer}\nSTUDENT={student}')
     sys.exit()
 code = call(trainer, 'POST', '/api/invites')['code']

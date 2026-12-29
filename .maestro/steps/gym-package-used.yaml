@@ -1,0 +1,19 @@
+appId: host.exp.exponent
+---
+# The lesson is over: one of the five credits is used.
+- runFlow: ../parts/open.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${TRAINER}" }
+- tapOn: "Öğrenciler"
+- tapOn: ".*Test Ogrenci.*"
+- scrollUntilVisible:
+    element: "Paketler"
+    speed: 60
+    timeout: 60000
+- tapOn: "Paketler"
+- assertVisible: "4 kaldı.*1 yapıldı.*0 ayrıldı.*"
+- back
+- back
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml

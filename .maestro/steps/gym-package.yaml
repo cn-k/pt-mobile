@@ -1,0 +1,65 @@
+appId: host.exp.exponent
+---
+# After seed:gympack: the manager takes over package entry, adds a package and records the payment;
+# the trainer sees it without the price.
+- runFlow: ../parts/open.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${MANAGER}" }
+- tapOn: "Salon"
+- scrollUntilVisible:
+    element: "İzinler"
+- tapOn: "İzinler"
+- tapOn:
+    text: "Salon"
+    below: "Paketleri kim girer\\?"
+- assertVisible: "Yeni paketleri yalnızca siz eklersiniz.*"
+- back
+- tapOn: "Öğrenciler"
+- tapOn: ".*Test Ogrenci.*"
+- tapOn: "Paket ekle"
+- tapOn: "5 ders"
+- scrollUntilVisible:
+    element: "Fiyat.*"
+    centerElement: true
+- tapOn:
+    below: "Fiyat.*"
+    index: 0
+- inputText: "5000"
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Kaydet"
+- tapOn: "Kaydet"
+- assertVisible: "5 derslik paket"
+- assertVisible: "4 kaldı.*1 ayrıldı.*"
+- assertVisible: ".*5[.]000.*"
+- assertVisible: "Ödeme alınmadı"
+- tapOn: "5 derslik paket"
+- scrollUntilVisible:
+    element: "Ödeme alındı"
+- tapOn: "Ödeme alındı"
+- assertVisible: "Ödeme alındı · .*"
+- back
+- back
+- back
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml
+
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${TRAINER}" }
+- tapOn: "Öğrenciler"
+- tapOn: ".*Test Ogrenci.*"
+- scrollUntilVisible:
+    element: "Paketler"
+    speed: 60
+    timeout: 60000
+- tapOn: "Paketler"
+- assertVisible: "5 derslik paket"
+- assertNotVisible: "Paket ekle"
+- assertNotVisible: ".*5[.]000.*"
+- assertVisible: "Ödeme alındı.*"
+- back
+- back
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml
