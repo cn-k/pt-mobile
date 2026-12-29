@@ -129,6 +129,22 @@ Düzeltildi: içeriğin Android durum çubuğunun altına girmesi; egzersiz aram
 - Davet ekranında hocanın adı yok.
 - Bekleyen davet hesaba bağlı değil: linki açıp giriş yapılmazsa telefonda sonraki giren hesaba davet ekranı açılır.
 
+## Sıradaki iş: `feature/grup-dersi` testleri (2026-12-29)
+
+Dal `main`'e alınmadan önce, bu sırayla:
+
+1. `all.sh` ile eski senaryolar. Dalda henüz çalıştırılmadı. Sekmeler, simgeler ve bazı metinler değişti; metin yüzünden kalan senaryo uygulama hatası değildir, senaryoyu güncelle.
+2. Yeni senaryolar (hiçbiri yazılmadı):
+   - Yönetici salon açar, hoca ve öğrenci ekler.
+   - Hoca salonun grup dersini açar, öğrenci katılır ve ayrılır.
+   - Kontenjan dolunca katılamama; yoklama.
+   - Salon paketi: hak düşme ve ödeme.
+3. Raporlar, hoca notu, salon bilgileri ve bildirimler ekranına şimdilik elle bakılır; tasarımları değişebilir.
+
+`group.yaml` salonun grup dersini değil, hocanın birden fazla öğrencisini seçtiği "ortak ders"i dener.
+`seed.py`'de salon verisi yok; yeni senaryolar için salon, hoca ve üye kuran bir tür eklemek ekrandan kurmaktan hızlıdır.
+Kuralların sunucu testleri var (`pt-server`, `feature/salon-grup-dersi` dalı, `Gym*ApiTest.kt`); telefonda yalnızca akış denenir.
+
 ## Henüz test edilmeyenler (bildirimler hariç)
 
 Ders ve takvim:

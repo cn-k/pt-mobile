@@ -53,7 +53,7 @@ yerel kod içeren paket eklemek development build gerektirir, eklemeden önce ku
 ```bash
 npx expo start -c        # .env değişince -c ile
 ./switch.sh test|prod    # ortam değiştir: .env.test / .env.prod dosyasını .env'e kopyalar (adres + Firebase birlikte); tek başına şu anki ortamı gösterir
-npm run start:prod       # aynısı, ama canlı (Railway) sunucuya bağlanır
+npm run start:prod       # aynısı, ama canlı (Railway) sunucuya bağlanır; yalnızca adresi değiştirir, önce ./switch.sh prod
 npx eas-cli@latest build -p android --profile preview   # A10 için APK (canlı sunucu)
 npx eas-cli@latest update --channel preview --environment preview --message "..."   # kurulu uygulamaya kod güncellemesi
 npx tsc --noEmit
@@ -61,6 +61,7 @@ npx expo lint
 ```
 
 `.env`: `EXPO_PUBLIC_API_URL` boşsa geliştirmede backend adresi Expo sunucusunun adresinden türetilir (`http://<IP>:7070`, `src/lib/config.ts`), ağ değişince elle güncellenmez. `EXPO_PUBLIC_AUTH_MODE` backend'deki `AUTH_MODE` ile aynı olmalı.
+"Oturum geçersiz veya süresi dolmuş": çoğunlukla sunucu ile `.env`'deki Firebase projesi farklıdır (canlı `pt-app-db7aa`, test `pt-app-test-94073`); `./switch.sh` ile ikisini birlikte değiştirin.
 `EXPO_PUBLIC_*` değerleri uygulamaya gömülür, gizli bilgi koymayın.
 
 ## Durum (2026-12-18)
@@ -74,6 +75,8 @@ Sunucu ve veritabanı yedeği hakkında: pt-server/CLAUDE.md "Canlı ortam". Pak
 E-postayla istek almak Profil'de varsayılan kapalı bir ayar; istek yanıtı her durumda aynı mesajdır (bkz. pt-server/CLAUDE.md).
 Henüz yazılmayan: resepsiyon rolü ve yönetici web paneli.
 Park edilen iş: `park/native-tab-headers` dalı (sekmelerde yerel büyük başlık ve + butonu), Android'de denenecek.
+Renk denemesi: `deneme/aqua-renkler` dalı birleştirilmeyecek, uygulama mavi temada kalıyor (karar 2026-12-29). Dalda aqua ana renk, dolu ana düğmeler, konuya göre sabit simge rengi (`TOPIC_ACCENT`) ve altı boyutlu yazı ölçeği (`TextSize`) duruyor; renkten bağımsız kısımları `feature/grup-dersi`'ne alındı.
+Bilinen sınır: Öğrenciler listesindeki "Sonraki ders" yalnızca birebir ve ortak dersleri (`Session`) sayar, salonun grup derslerini (`GymClass`) saymaz; bu yüzden boşken "Planlı birebir ders yok" yazar.
 
 Sıradaki işler:
 - Gerçek logo (şimdilik geçici beyaz "F" simgesi, `assets/images`; simge yeni derleme ister, `eas update` ile gitmez).
