@@ -28,8 +28,9 @@ export function PrivacyGate({ healthDataConsent }: { healthDataConsent: boolean 
       <Card>
         <Txt bold>Verilerin nasıl işleniyor?</Txt>
         <Txt size={14}>
-          Ders, paket ve antrenman bilgilerini sadece birlikte çalıştığın hoca veya öğrencilerle paylaşırız. Verilerin reklam için
-          kullanılmaz, satılmaz. Hesabını istediğin zaman Profil&apos;den silebilirsin.
+          Ders, paket ve antrenman bilgilerini birlikte çalıştığın hoca veya öğrencilerle paylaşırız. Bir salona bağlanırsan salon
+          yönetimi üyeliğini, derslerini ve paketini görebilir; ölçümlerini, sağlık formunu ve antrenmanlarını göremez. Verilerin
+          reklam için kullanılmaz, satılmaz. Hesabını istediğin zaman Profil&apos;den silebilirsin.
         </Txt>
         <Txt size={13} color={c.primary} onPress={() => router.push('/privacy' as Href)}>
           Gizlilik politikası ve aydınlatma metnini oku

@@ -1,10 +1,11 @@
 /**
  * Gizlilik politikası ve KVKK aydınlatma metni.
  * Hukukçu incelemesinden geçmedi (yurt dışına aktarım ve veri sorumlusu adresi teyit edilmeli).
- * Metnin web kopyası: https://cn-k.github.io/fitle/privacy.html (cn-k.github.io deposu); ikisini birlikte güncelleyin.
+ * Metnin iki kopyası daha var, birlikte güncelleyin: https://cn-k.github.io/fitle/privacy.html (cn-k.github.io deposu)
+ * ve pt-server `src/main/resources/privacy.json` (`/privacy` sayfası).
  * Metin değişince PRIVACY_VERSION'ı artırın; kullanıcılardan yeniden onay istenir.
  */
-export const PRIVACY_VERSION = '2026-12-27';
+export const PRIVACY_VERSION = '2026-12-29';
 
 export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   {
@@ -20,6 +21,7 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
       '• Profil: isteğe bağlı olarak doğum tarihi ve cinsiyet.\n' +
       '• Ders ve takvim: ders istekleri, saatleri, yeri, katılım ve iptal bilgileri.\n' +
       '• Paket bilgileri: ders hakları, geçerlilik süresi ve hocanın girdiği paket ücreti.\n' +
+      '• Salon: üye olduğunuz ya da ders verdiğiniz salon, üyelik tarihi ve grup derslerine katılımınız.\n' +
       '• Antrenman: programlar, derslerde girilen setler (ağırlık, tekrar, süre).\n' +
       '• Sağlık verileri: kilo, boy, yağ oranı, çevre ve deri kıvrımı ölçüleri ile sağlık formu (PAR-Q+) yanıtları. Bunlar özel nitelikli kişisel veridir ' +
       've yalnızca açık rızanızla işlenir.\n' +
@@ -30,7 +32,7 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   {
     title: 'Neden işliyoruz ve hukuki sebebi ne?',
     body:
-      '• Hesabınızı oluşturmak, hocalarla öğrencileri eşleştirmek, dersleri, paketleri ve antrenmanları yönetmek: ' +
+      '• Hesabınızı oluşturmak, hocalarla öğrencileri eşleştirmek, salon üyeliğini, dersleri, paketleri ve antrenmanları yönetmek: ' +
       'sözleşmenin kurulması ve ifası (KVKK m. 5/2-c).\n' +
       '• Uygulamanın güvenliği, hataların giderilmesi ve geri bildirimlerin değerlendirilmesi: meşru menfaat (KVKK m. 5/2-f).\n' +
       '• Mevzuattan doğan saklama yükümlülükleri: kanunlarda açıkça öngörülmesi ve hukuki yükümlülük (KVKK m. 5/2-a, 5/2-ç).\n' +
@@ -43,6 +45,9 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
       've ölçüm bilgilerini görür; iletişim ve profil bilgileri yalnızca çalışma sürerken görünür.\n' +
       '• Birden fazla hocayla çalışıyorsanız: vücut ölçümleriniz ve sağlık formunuz (PAR-Q+) size aittir; çalışması süren her ' +
       'hocanız, başka bir hocanın girdiği ölçümler dahil, bunların tümünü görür. Paketler ve dersler hocaya göre ayrıdır.\n' +
+      '• Salon yönetimi (bir salona üyeyseniz): salonun yöneticileri adınızı, telefon numaranızı, üyelik tarihinizi ve grup derslerine katılımınızı görür. Hocanız da aynı salondaysa, bundan sonraki birebir ve ortak derslerinizin zamanını ve durumunu, o sırada süren ve sonradan eklenen paketlerinizi, kalan hakkınızı, paket ücretini ve ödeme durumunu da görür. Hocanız bunu sizin için kapatabilir. Ölçümleriniz, sağlık formunuz ve antrenmanlarınız salon yönetimine gösterilmez. Salondan ayrılırsanız bu bilgiler artık görünmez; yalnızca geçmiş grup derslerinin kaydında adınız kalır.\n' +
+      '• Grup dersleri: dersin hocası ve salonun yöneticileri adınızı ve katılım durumunuzu görür; diğer üyeler yalnızca katılan sayısını görür.\n' +
+      '• Bir salonda hocaysanız: salonun yöneticileri adınızı, salona görünen derslerinizi, öğrencilerinizi ve aylık ders sayılarınızı görür. Salona görünmeyen derslerinizin yalnızca saatleri görünür. Salonun üyeleri, verdiğiniz grup derslerinde adınızı görür.\n' +
       '• Hizmet sağlayıcılar: sunucu barındırma (Railway, Hollanda), kimlik doğrulama (Google Firebase), bildirim gönderimi ' +
       '(Expo, Apple ve Google bildirim servisleri), hata izleme (Sentry) ve şifreli yedeklerin saklanması (Google Drive). ' +
       'Bu sağlayıcıların sunucuları yurt dışında olabilir; yurt dışına aktarım KVKK m. 9 kapsamındaki şartlara göre yapılır.\n' +
