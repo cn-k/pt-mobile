@@ -424,12 +424,15 @@ export type Package = {
 export type LedgerEntry = {
   id: string;
   packageId: string;
-  kind: 'reserve' | 'consume' | 'release' | 'burn' | 'adjust';
+  /** paid/unpaid: ödeme işareti konuldu/kaldırıldı, hakka etkisi yoktur. */
+  kind: 'reserve' | 'consume' | 'release' | 'burn' | 'adjust' | 'paid' | 'unpaid';
   amount: number;
   note: string | null;
   sessionId: string | null;
   sessionStartsAt: string | null;
   createdAt: string;
+  /** Ödemeyi ya da düzeltmeyi yapan kişi; yalnızca paketi yönetene gelir. */
+  actor?: string | null;
 };
 
 export type CreditSummary = {
@@ -1311,9 +1314,10 @@ export function useDismissUncovered(relationshipId: string) {
   );
 }
 
-/** Bir paketin tüm hak hareketleri, eskiden yeniye. */
-export function usePackageHistory(relationshipId: string, packageId: string) {
+/** Bir paketin hak ve ödeme hareketleri, eskiden yeniye. */
+export function usePackageHistory(relationshipId: string, packageId: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: [...keys.credits, relationshipId, 'history', packageId],
     queryFn: () => api<LedgerEntry[]>(`/api/packages/${packageId}/history`),
   });

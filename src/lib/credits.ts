@@ -13,6 +13,8 @@ export const LEDGER_LABELS: Record<LedgerEntry['kind'], string> = {
   release: 'Hak iade edildi',
   burn: 'Hak yandı',
   adjust: 'Düzeltme',
+  paid: 'Ödeme alındı',
+  unpaid: 'Ödeme işareti kaldırıldı',
 };
 
 export function policyText(p: CreditPolicy): string[] {

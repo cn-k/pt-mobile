@@ -99,6 +99,7 @@ function RootNavigator() {
           <Stack.Screen name="gym-trainer/[id]" options={{ title: 'Hoca' }} />
           <Stack.Screen name="gym-student/[id]/index" options={{ title: 'Öğrenci' }} />
           <Stack.Screen name="gym-student/[id]/packages" options={{ title: 'Paketler' }} />
+          <Stack.Screen name="gym-student/[id]/package/[packageId]" options={{ title: 'Paket' }} />
           <Stack.Screen name="gym-student/[id]/lessons" options={{ title: 'Dersler' }} />
           <Stack.Screen name="gym-student/[id]/classes" options={{ title: 'Grup dersleri' }} />
           <Stack.Screen name="program/[id]" options={{ title: 'Program' }} />

@@ -1,14 +1,13 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
-import { TransferPackage } from '@/components/gym-packages';
 import { NewPackageCard, PackageCard } from '@/components/relationship-parts';
 import { Card, ErrorText, Loading, Screen, SectionTitle, Txt } from '@/components/ui';
 import { useGymStudent } from '@/lib/api';
 
 /**
- * Yönetici için üyenin paketleri, hocaya göre. Salonun sattığı paketi yönetici buradan ekler, düzenler ve başka hocaya
- * aktarır; hocanın eklediği salt okunurdur. `add=1`: tek seçenek varsa paket formu açık gelir.
+ * Yönetici için üyenin paketleri, hocaya göre. Salonun sattığı paketi yönetici buradan ekler; dokununca işlemleri ve
+ * geçmişi açılır. Hocanın eklediği salt okunurdur. `add=1`: tek seçenek varsa paket formu açık gelir.
  */
 export default function GymStudentPackagesScreen() {
   const { id, gymId, add } = useLocalSearchParams<{ id: string; gymId: string; add?: string }>();
@@ -39,8 +38,16 @@ export default function GymStudentPackagesScreen() {
                   key={p.id}
                   relationshipId={w.relationshipId}
                   p={p}
-                  canEdit={ours}
-                  footer={ours ? <TransferPackage p={p} from={w.relationshipId} work={work} /> : null}
+                  canEdit={false}
+                  onPress={
+                    ours
+                      ? () =>
+                          router.push({
+                            pathname: '/gym-student/[id]/package/[packageId]',
+                            params: { id, gymId, packageId: p.id },
+                          })
+                      : undefined
+                  }
                 />
               );
             })
