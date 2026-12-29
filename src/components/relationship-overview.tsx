@@ -3,7 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
 import { AssignedProgramCard, canSeeBodyData, EndRelationshipLink, usePageRelationship } from '@/components/relationship-parts';
-import { ActionButton, Avatar, Card, ErrorText, ListGroup, ListRow, Loading, Row, Screen, StatTile, Txt, useColors } from '@/components/ui';
+import { ActionButton, Avatar, Card, ErrorText, ListGroup, ListRow, ListSkeleton, Row, Screen, StatTile, Txt, useColors } from '@/components/ui';
 import { Icon } from '@/components/icon';
 import { ParqAlert } from '@/components/parq-section';
 import { SetsAlert } from '@/components/set-permission';
@@ -91,7 +91,7 @@ export function RelationshipOverview({
     </Screen>
   );
 
-  if (rels.isLoading || credits.isLoading) return shell(<Loading />);
+  if (rels.isLoading || credits.isLoading) return shell(<ListSkeleton />);
   if (!rel || !person) return shell(<ErrorText error={rels.error ?? new Error('Bulunamadı')} />);
 
   const isTrainer = rel.myRole === 'trainer';

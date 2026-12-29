@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   Platform,
   Pressable,
   RefreshControl,
@@ -300,6 +301,39 @@ export function Loading() {
   return (
     <View style={{ padding: 24 }}>
       <ActivityIndicator />
+    </View>
+  );
+}
+
+/** Liste yüklenirken gösterilen taslak: simge ve iki satırlık gri kutular, hafifçe yanıp söner. */
+export function ListSkeleton({ rows = 3 }: { rows?: number }) {
+  const c = useColors();
+  const [opacity] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 0.45, duration: 700, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 1, duration: 700, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [opacity]);
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel="Yükleniyor">
+      <Card>
+        <Animated.View style={{ opacity, gap: 18, paddingVertical: 4 }}>
+          {Array.from({ length: rows }, (_, i) => (
+            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.chip }} />
+              <View style={{ flex: 1, gap: 8 }}>
+                <View style={{ width: '55%', height: 14, borderRadius: 7, backgroundColor: c.chip }} />
+                <View style={{ width: '35%', height: 12, borderRadius: 6, backgroundColor: c.chip }} />
+              </View>
+            </View>
+          ))}
+        </Animated.View>
+      </Card>
     </View>
   );
 }

@@ -10,6 +10,7 @@ import {
   IconButton,
   ListGroup,
   ListRow,
+  ListSkeleton,
   Loading,
   Row,
   Screen,
@@ -44,7 +45,7 @@ export default function PeopleScreen() {
       right={<IconButton icon="personAdd" label="Davet et" accessibilityLabel="Öğrenci davet et" onPress={() => router.push('/invite-student')} />}
       refreshing={rels.isRefetching}
       onRefresh={() => rels.refetch()}>
-      {rels.isLoading ? <Loading /> : null}
+      {rels.isLoading ? <ListSkeleton /> : null}
       <ErrorText error={rels.error} />
 
       {pending.length > 0 ? (

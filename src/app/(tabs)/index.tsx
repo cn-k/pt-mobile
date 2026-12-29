@@ -4,7 +4,7 @@ import { Alert, Pressable, View } from 'react-native';
 
 import { RescheduleRequestCard } from '@/components/reschedule-request';
 import { counterpartName, SessionRow } from '@/components/session-row';
-import { Avatar, Button, Card, ErrorText, IconButton, Loading, Row, Screen, SectionTitle, Txt, useColors } from '@/components/ui';
+import { Avatar, Button, Card, ErrorText, IconButton, ListSkeleton, Row, Screen, SectionTitle, Txt, useColors } from '@/components/ui';
 import { VerifyEmailBanner } from '@/components/verify-email-banner';
 import { WeekStrip } from '@/components/week-strip';
 import {
@@ -62,7 +62,7 @@ export default function CalendarScreen() {
         }}
       />
 
-      {week.isLoading ? <Loading /> : null}
+      {week.isLoading ? <ListSkeleton /> : null}
       {week.error ? <ErrorText error={week.error} /> : null}
 
       {week.data ? (

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Button, Card, ErrorText, IconButton, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
+import { Button, Card, ErrorText, IconButton, ListSkeleton, Row, Screen, Txt, useColors } from '@/components/ui';
 import { type ProgramSummary, usePrograms } from '@/lib/api';
 import { useRefreshOnFocus } from '@/lib/refresh';
 
@@ -20,7 +20,7 @@ export default function ProgramsScreen() {
       right={<IconButton icon="plus" label="Yeni" accessibilityLabel="Yeni program" onPress={() => openProgram('new')} />}
       refreshing={programs.isRefetching}
       onRefresh={() => programs.refetch()}>
-      {programs.isLoading ? <Loading /> : null}
+      {programs.isLoading ? <ListSkeleton /> : null}
       <ErrorText error={programs.error} />
 
       {programs.data && list.length === 0 ? (
