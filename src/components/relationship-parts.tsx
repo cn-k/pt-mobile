@@ -25,6 +25,7 @@ import {
 } from '@/lib/api';
 import { formatDate, formatPrice, policyText } from '@/lib/credits';
 import { addDays, formatDayLong, formatTime, toLocalDateString } from '@/lib/dates';
+import { parseBirthDate } from '@/lib/profile';
 import { parseNumber } from '@/lib/workout-format';
 
 /* Öğrenci sayfasının (relationship/[id]) ekranlarında ortak kullanılan parçalar. */
@@ -343,6 +344,7 @@ export function NewPackageCard({
   const [price, setPrice] = useState('');
   const [note, setNote] = useState('');
   const [paid, setPaid] = useState(false);
+  const [paidOn, setPaidOn] = useState(todayText);
   const [error, setError] = useState<string | null>(null);
 
   if (!open) return <Button variant="secondary" icon="plus" title="Paket ekle" onPress={() => setOpen(true)} />;
@@ -352,6 +354,8 @@ export function NewPackageCard({
     const p = parseNumber(price);
     if (n === undefined || Number.isNaN(n) || !Number.isInteger(n) || n < 1) return setError('Ders sayısını kontrol edin');
     if (p !== undefined && (Number.isNaN(p) || p < 0)) return setError('Fiyatı kontrol edin');
+    const paidDay = paid ? parsePaymentDate(paidOn) : null;
+    if (paidDay?.error) return setError(paidDay.error);
     setError(null);
     create.mutate(
       {
@@ -360,6 +364,7 @@ export function NewPackageCard({
         price: p,
         note: note.trim() || undefined,
         paid,
+        paidOn: paidDay?.day,
       },
       {
         onSuccess: () => {
@@ -367,6 +372,7 @@ export function NewPackageCard({
           setPrice('');
           setNote('');
           setPaid(false);
+          setPaidOn(todayText());
         },
         onError: (e) => setError(errorMessage(e)),
       },
@@ -399,6 +405,7 @@ export function NewPackageCard({
         <Txt>Ödeme alındı</Txt>
         <Switch value={paid} onValueChange={setPaid} />
       </Row>
+      {paid ? <PaymentDateField value={paidOn} onChange={setPaidOn} /> : null}
       {error ? <ErrorText error={new Error(error)} /> : null}
       <Row>
         <View style={{ flex: 1 }}>
@@ -409,6 +416,100 @@ export function NewPackageCard({
         </View>
       </Row>
     </Card>
+  );
+}
+
+const todayText = () => formatDate(toLocalDateString(new Date()));
+
+function parsePaymentDate(text: string): { day?: string; error?: string } {
+  const day = parseBirthDate(text);
+  if (!day) return { error: 'Ödeme tarihini GG.AA.YYYY biçiminde girin' };
+  return day > toLocalDateString(new Date()) ? { error: 'Ödeme tarihi gelecekte olamaz' } : { day };
+}
+
+function PaymentDateField({ value, onChange }: { value: string; onChange: (text: string) => void }) {
+  return (
+    <Field
+      label="Ödeme tarihi (GG.AA.YYYY)"
+      value={value}
+      onChangeText={onChange}
+      keyboardType="numbers-and-punctuation"
+      maxLength={10}
+    />
+  );
+}
+
+/** Paketin ödeme satırı. Tahsilat raporu ödemenin tarihine bakar; tarih buradan düzeltilir. */
+function PaymentRow({ relationshipId, p, editable }: { relationshipId: string; p: Package; editable: boolean }) {
+  const colors = useColors();
+  const payment = usePackagePayment(relationshipId);
+  const [date, setDate] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  function onError(e: unknown) {
+    Alert.alert('Hata', errorMessage(e));
+  }
+
+  function toggle(paid: boolean) {
+    if (paid) return payment.mutate({ packageId: p.id, paid }, { onError });
+    Alert.alert('Ödeme işaretini kaldır', 'Paket ödenmemiş görünür ve tutarı tahsilattan düşer. Tarih yanlışsa yalnızca tarihi değiştirebilirsin.', [
+      { text: 'Vazgeç', style: 'cancel' },
+      {
+        text: 'Kaldır',
+        style: 'destructive',
+        onPress: () => {
+          setDate(null);
+          payment.mutate({ packageId: p.id, paid }, { onError });
+        },
+      },
+    ]);
+  }
+
+  function saveDate() {
+    const { day, error: invalid } = parsePaymentDate(date ?? '');
+    if (!day) return setError(invalid ?? null);
+    setError(null);
+    payment.mutate({ packageId: p.id, paid: true, paidOn: day }, { onSuccess: () => setDate(null), onError });
+  }
+
+  return (
+    <>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Txt bold size={13} color={p.paid ? colors.success : colors.warning}>
+          {p.paid ? `Ödeme alındı${p.paidOn ? ` · ${formatDate(p.paidOn)}` : ''}` : 'Ödeme alınmadı'}
+        </Txt>
+        {editable ? (
+          <Switch accessibilityLabel="Ödeme alındı" value={p.paid} disabled={payment.isPending} onValueChange={toggle} />
+        ) : null}
+      </Row>
+      {editable && p.paid && p.paidOn ? (
+        date === null ? (
+          <Button
+            small
+            variant="secondary"
+            icon="calendar"
+            title="Ödeme tarihini değiştir"
+            onPress={() => {
+              setError(null);
+              setDate(formatDate(p.paidOn!));
+            }}
+          />
+        ) : (
+          <>
+            <PaymentDateField value={date} onChange={setDate} />
+            {error ? <ErrorText error={new Error(error)} /> : null}
+            <Row>
+              <View style={{ flex: 1 }}>
+                <Button small variant="secondary" title="Vazgeç" onPress={() => setDate(null)} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button small title="Kaydet" loading={payment.isPending} onPress={saveDate} />
+              </View>
+            </Row>
+          </>
+        )
+      ) : null}
+    </>
   );
 }
 
@@ -445,7 +546,6 @@ export function PackageCard({
   const colors = useColors();
   const adjust = useAdjustPackage(relationshipId);
   const close = useClosePackage(relationshipId);
-  const payment = usePackagePayment(relationshipId);
   const total = p.totalCredits + p.adjustments;
   const used = p.consumed + p.burned;
   const inactive = p.status === 'closed' || p.expired;
@@ -481,19 +581,7 @@ export function PackageCard({
       ) : null}
       {p.note ? <Txt size={13}>{p.note}</Txt> : null}
       {p.paid === undefined ? null : (
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Txt bold size={13} color={p.paid ? colors.success : colors.warning}>
-            {p.paid ? 'Ödeme alındı' : 'Ödeme alınmadı'}
-          </Txt>
-          {editable ? (
-            <Switch
-              accessibilityLabel="Ödeme alındı"
-              value={p.paid}
-              disabled={payment.isPending}
-              onValueChange={(paid) => payment.mutate({ packageId: p.id, paid }, { onError })}
-            />
-          ) : null}
-        </Row>
+        <PaymentRow relationshipId={relationshipId} p={p} editable={editable} />
       )}
       {editable && p.status === 'active' ? (
         <Row>
