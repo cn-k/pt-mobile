@@ -275,7 +275,7 @@ function TrainerRow({ isTrainer }: { isTrainer: boolean }) {
             ? 'Öğrencileriniz olduğu için Programlar ve iptal kuralları her durumda açık kalır.'
             : 'Açıkken Programlar sekmesi ve iptal kuralları görünür.'
       }
-      right={<Switch value={isTrainer} disabled={update.isPending} onValueChange={(v) => update.mutate({ isTrainer: v })} />}
+      right={<Switch accessibilityLabel="Hoca olarak kullanıyorum" value={isTrainer} disabled={update.isPending} onValueChange={(v) => update.mutate({ isTrainer: v })} />}
     />
   );
 }
@@ -402,7 +402,7 @@ function HealthConsentRow({ enabled }: { enabled: boolean }) {
             ? 'Ölçümlerin ve sağlık formun kaydedilebilir. Kapatırsan silinir.'
             : 'Kapalıyken ölçüm ve sağlık formu kaydedilemez.'
       }
-      right={<Switch value={enabled} disabled={update.isPending} onValueChange={change} />}
+      right={<Switch accessibilityLabel="Sağlık verilerim için açık rıza" value={enabled} disabled={update.isPending} onValueChange={change} />}
     />
   );
 }
@@ -424,7 +424,7 @@ function AutoWorkoutRow({ enabled, first }: { enabled: boolean; first?: boolean 
             ? 'Programı atanmış öğrencilerin derslerine sıradaki gün dersten yaklaşık 24 saat önce eklenir. Ders yapılmazsa sıra ilerlemez. Değiştirebilir ya da kaldırabilirsin; kaldırdığın derse tekrar eklenmez.'
             : 'Antrenmanı derse kendin eklersin. Açarsan programı atanmış öğrencilerin derslerine sıradaki gün dersten bir gün önce kendiliğinden eklenir.'
       }
-      right={<Switch value={enabled} disabled={update.isPending} onValueChange={(v) => update.mutate({ autoWorkout: v })} />}
+      right={<Switch accessibilityLabel="Sıradaki antrenmanı otomatik ekle" value={enabled} disabled={update.isPending} onValueChange={(v) => update.mutate({ autoWorkout: v })} />}
     />
   );
 }
@@ -446,7 +446,7 @@ function GymAnnouncementsRow({ enabled }: { enabled: boolean }) {
           ? String((update.error as Error).message)
           : 'Salonun yeni grup dersleri bildirim olarak gelsin. Kapalıyken de Bildirimler listesinde görünür.'
       }
-      right={<Switch value={enabled} disabled={update.isPending} onValueChange={(v) => update.mutate({ gymAnnouncements: v })} />}
+      right={<Switch accessibilityLabel="Salon duyuruları" value={enabled} disabled={update.isPending} onValueChange={(v) => update.mutate({ gymAnnouncements: v })} />}
     />
   );
 }
@@ -464,7 +464,7 @@ function EmailRequestsRow({ enabled }: { enabled: boolean }) {
           ? String((update.error as Error).message)
           : 'Açıkken hocalar e-posta adresinizle size davet gönderebilir. Kapalıyken sadece davet kodu veya linkiyle eklenebilirsiniz.'
       }
-      right={<Switch value={enabled} disabled={update.isPending} onValueChange={(v) => update.mutate({ acceptsEmailRequests: v })} />}
+      right={<Switch accessibilityLabel="E-postayla davet al" value={enabled} disabled={update.isPending} onValueChange={(v) => update.mutate({ acceptsEmailRequests: v })} />}
     />
   );
 }

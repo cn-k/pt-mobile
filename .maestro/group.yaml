@@ -79,8 +79,8 @@ appId: host.exp.exponent
     env: { EMAIL: "${output.trainer}" }
 - tapOn: ".*, 1 ders"
 - scrollUntilVisible:
-    element: ".*(Grup|2 öğrenci|Test Ogrenci).*"
-- tapOn: ".*(Grup|2 öğrenci|Test Ogrenci).*"
+    element: ".*(Ortak ders|Test Ogrenci).*"
+- tapOn: ".*(Ortak ders|Test Ogrenci).*"
 - scrollUntilVisible:
     element: ".*Ikinci Ogrenci.*"
 - assertVisible: ".*Test Ogrenci.*"

@@ -49,9 +49,7 @@ appId: host.exp.exponent
 - tapOn: "İzinler"
 - scrollUntilVisible:
     element: "Ölçüm değerlendirmesini öğrenci görebilsin"
-- tapOn:
-    rightOf: "Öğrenci kilo, yağ oranı.*"
-    below: "Öğrenci dolu saatlerini.*"
+- tapOn: "Ölçüm değerlendirmesini öğrenci görebilsin"
 - assertVisible: "Öğrenci BMI.*"
 - back
 - back
@@ -63,7 +61,9 @@ appId: host.exp.exponent
     file: parts/sign-in.yaml
     env: { EMAIL: "${output.student}" }
 - tapOn: "Özetim"
-- assertVisible: ".*70.*kg.*"
+# The tile shows the value and the unit as two texts.
+- assertVisible: "Kilo \\(kg\\)"
+- assertVisible: "70"
 - scrollUntilVisible:
     element: "Ölçümler"
 - tapOn: "Ölçümler"

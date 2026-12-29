@@ -1,16 +1,18 @@
 """Creates test accounts and data through the dev-auth API, much faster than through the screens.
 
-Usage: seed.py BASE_URL pair|lesson|invite|request|shots. Prints NAME=value lines that run.sh passes to Maestro.
+Usage: seed.py BASE_URL pair|lesson|invite|request|shots|gym|gymclass. Prints NAME=value lines that run.sh passes to Maestro.
 """
 import datetime
 import json
+import os
+import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
 
 BASE, KIND = sys.argv[1], sys.argv[2]
-PRIVACY_VERSION = '2026-12-27'  # src/lib/privacy.ts
+PRIVACY_VERSION = '2026-12-29'  # src/lib/privacy.ts
 
 
 def call(email, method, path, body=None):
@@ -32,6 +34,17 @@ def account(email, name, trainer):
     call(email, 'GET', '/api/me')
     call(email, 'PATCH', '/api/me', {'displayName': name, 'isTrainer': trainer})
     call(email, 'POST', '/api/me/privacy-consent', {'version': PRIVACY_VERSION})
+
+
+def create_gym(org, gym, manager):
+    """Organizations are opened by the platform owner: run the server's own script on the throwaway database."""
+    server = os.environ.get('SERVER_DIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../java/pt-server')
+    with open(os.path.join(server, 'scripts/create-gym.sql'), 'rb') as script:
+        res = subprocess.run(['docker', 'exec', '-i', 'fitle-smoke-db', 'psql', '-q', '-U', 'postgres',
+                              '-v', f'org={org}', '-v', f'gym={gym}', '-v', f'manager={manager}'],
+                             stdin=script, capture_output=True)
+    if res.returncode or b'HATA' in res.stdout:
+        sys.exit(f'seed: create-gym.sql -> {res.stdout.decode()} {res.stderr.decode()}')
 
 
 run = int(time.time() * 1000)
@@ -72,6 +85,20 @@ if KIND == 'shots':
 trainer, student = f'hoca-{run}@test.local', f'ogrenci-{run}@test.local'
 account(trainer, 'Test Hoca', True)
 account(student, 'Test Ogrenci', False)
+if KIND in ('gym', 'gymclass'):
+    # A manager with one branch. The trainer and the student are not connected to each other.
+    manager = f'yonetici-{run}@test.local'
+    account(manager, 'Test Yonetici', False)
+    create_gym(f'Test Kurum {run}', 'Merkez', manager)
+    if KIND == 'gymclass':
+        # Trainer and member are already in the branch: the flow is about the class itself.
+        gym = call(manager, 'GET', '/api/gyms')[0]['id']
+        staff = call(manager, 'POST', f'/api/gyms/{gym}/trainer-invites', {'otherGymIds': []})['code']
+        call(trainer, 'POST', '/api/gyms/join', {'code': staff, 'phone': '0532 111 22 33'})
+        member = call(manager, 'POST', f'/api/gyms/{gym}/student-code')['code']
+        call(student, 'POST', '/api/gyms/join', {'code': member, 'phone': '0532 444 55 66'})
+    print(f'MANAGER={manager}\nTRAINER={trainer}\nSTUDENT={student}')
+    sys.exit()
 code = call(trainer, 'POST', '/api/invites')['code']
 if KIND == 'invite':
     # Not connected yet: the flow accepts the code itself.

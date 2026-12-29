@@ -11,9 +11,10 @@ appId: host.exp.exponent
     file: parts/sign-up.yaml
     env: { NAME: "Test Ogrenci", EMAIL: "${output.student}", ROLE: "Hayır, ders alıyorum" }
 - tapOn: "Profil"
-- tapOn:
-    rightOf: "Açıkken hocalar e-posta.*"
-    below: ".*kuralları görünür.*"
+- scrollUntilVisible:
+    element: "E-postayla davet al"
+    centerElement: true
+- tapOn: "E-postayla davet al"
 - scrollUntilVisible:
     element: "Geri bildirim gönder"
 - tapOn: "Geri bildirim gönder"

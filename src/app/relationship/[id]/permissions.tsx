@@ -53,6 +53,7 @@ function ProgramSharingCard({ rel }: { rel: Relationship }) {
           </Txt>
         </View>
         <Switch
+          accessibilityLabel="Programı öğrenci görebilsin"
           value={rel.programShared}
           disabled={sharing.isPending}
           onValueChange={(v) => sharing.mutate(v, { onError: (e) => Alert.alert('Hata', errorMessage(e)) })}
@@ -77,6 +78,7 @@ function CalendarSharingCard({ rel }: { rel: Relationship }) {
           </Txt>
         </View>
         <Switch
+          accessibilityLabel="Dolu saatlerimi öğrenci görebilsin"
           value={on}
           disabled={sharing.isPending}
           onValueChange={(v) => sharing.mutate(v, { onError: (e) => Alert.alert('Hata', errorMessage(e)) })}
@@ -101,6 +103,7 @@ function MeasurementEvaluationCard({ rel }: { rel: Relationship }) {
           </Txt>
         </View>
         <Switch
+          accessibilityLabel="Ölçüm değerlendirmesini öğrenci görebilsin"
           value={on}
           disabled={sharing.isPending}
           onValueChange={(v) => sharing.mutate(v, { onError: (e) => Alert.alert('Hata', errorMessage(e)) })}

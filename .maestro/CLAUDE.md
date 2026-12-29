@@ -119,6 +119,9 @@ Düzeltildi: içeriğin Android durum çubuğunun altına girmesi; egzersiz aram
 - Alan etiketi alanı odaklamaz: etiketin altındakine dokun.
 - Türkçe karakter yazılamaz ("Test Ogrenci").
 - Ekranın en altına dokunmak sistem gezinme çubuğuna denk gelir: önce kaydır.
+- Anahtarlar (`Switch`) `rightOf` ile bulunamaz (Geri tuşuna ya da zile basar): `accessibilityLabel` ver, adıyla dokun.
+- `run.sh` her testten önce Expo Go'yu kapatır; `sql/` adımları yalnızca en yeni test hocasının derslerini değiştirir (testler veritabanını paylaşır).
+- `shots.yaml` mağaza görsellerini üretir (`seed:shots` ister), `all.sh` onu çalıştırmaz.
 - Expo Go'nun yüzen "Tools" düğmesi `rightOf` seçicisine takılabilir: `below` ile daralt.
 - Kaydet sonrası ekran geçişi sürerken dokunuş kaybolur: `waitForAnimationToEnd`.
 - Kalan testte ekran görüntüsü ve kayıt `~/.maestro/tests/` altında.
@@ -129,20 +132,26 @@ Düzeltildi: içeriğin Android durum çubuğunun altına girmesi; egzersiz aram
 - Davet ekranında hocanın adı yok.
 - Bekleyen davet hesaba bağlı değil: linki açıp giriş yapılmazsa telefonda sonraki giren hesaba davet ekranı açılır.
 
+## Salon senaryoları (2026-12-29, telefonda geçti)
+
+| Betik | Konu |
+|---|---|
+| `gym-setup.sh` | Yönetici şube açar, hoca ve üye davet eder, ikisi kodla katılır |
+| `gym-class.sh` | Hoca grup dersi açar, üye katılır, ayrılır, yeniden katılır |
+
+Veri `seed:gym` / `seed:gymclass` ile kurulur. Kurum ve ilk şube `pt-server/scripts/create-gym.sql` ile test veritabanında açılır. `seed.py`'nin bütün türleri 2026-12-29'da sunucuya karşı denendi.
+
 ## Sıradaki iş: `feature/grup-dersi` testleri (2026-12-29)
 
 Dal `main`'e alınmadan önce, bu sırayla:
 
-1. `all.sh` ile eski senaryolar. Dalda henüz çalıştırılmadı. Sekmeler, simgeler ve bazı metinler değişti; metin yüzünden kalan senaryo uygulama hatası değildir, senaryoyu güncelle.
-2. Yeni senaryolar (hiçbiri yazılmadı):
-   - Yönetici salon açar, hoca ve öğrenci ekler.
-   - Hoca salonun grup dersini açar, öğrenci katılır ve ayrılır.
+1. `all.sh` ile eski senaryolar: 2026-12-29'da çalıştırıldı; kalanlar senaryo ve test düzeni kaynaklıydı, düzeltilip yeniden çalıştırılınca geçti.
+2. Yeni senaryolar (ilk ikisi yazıldı, yukarıda; kalanlar yazılmadı):
    - Kontenjan dolunca katılamama; yoklama.
    - Salon paketi: hak düşme ve ödeme.
 3. Raporlar, hoca notu, salon bilgileri ve bildirimler ekranına şimdilik elle bakılır; tasarımları değişebilir.
 
 `group.yaml` salonun grup dersini değil, hocanın birden fazla öğrencisini seçtiği "ortak ders"i dener.
-`seed.py`'de salon verisi yok; yeni senaryolar için salon, hoca ve üye kuran bir tür eklemek ekrandan kurmaktan hızlıdır.
 Kuralların sunucu testleri var (`pt-server`, `feature/salon-grup-dersi` dalı, `Gym*ApiTest.kt`); telefonda yalnızca akış denenir.
 
 ## Henüz test edilmeyenler (bildirimler hariç)

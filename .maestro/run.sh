@@ -5,7 +5,7 @@
 set -euo pipefail
 export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-SERVER_DIR="${SERVER_DIR:-$APP_DIR/../../java/pt-server}"
+export SERVER_DIR="${SERVER_DIR:-$APP_DIR/../../java/pt-server}"
 IP="$(ipconfig getifaddr en0)"
 LOG_DIR="$(mktemp -d)"
 
@@ -108,6 +108,8 @@ for step in "$@"; do
     finish_test; NAME="${step#test:}"; FAILED=0
     echo "=== $NAME $(date +%T)"
     ensure_server || FAILED=1
+    # The previous test may have left the app on a screen that openLink does not leave.
+    adb shell am force-stop host.exp.exponent >/dev/null 2>&1 || true
   elif ((!FAILED)); then
     run_step "$step" || { FAILED=1; ANY=1; [[ -n "$NAME" ]] || break; }
   fi

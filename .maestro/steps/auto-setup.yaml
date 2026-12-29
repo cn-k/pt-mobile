@@ -17,8 +17,6 @@ appId: host.exp.exponent
 - scrollUntilVisible:
     element: "Antrenmanı derse kendin eklersin.*"
 # "below" also keeps Expo Go's floating Tools button from matching.
-- tapOn:
-    rightOf: "Antrenmanı derse kendin eklersin.*"
-    below: "Sıradaki antrenmanı otomatik ekle"
+- tapOn: "Sıradaki antrenmanı otomatik ekle"
 # The subtitle changes once the setting is on.
 - assertVisible: "Programı atanmış öğrencilerin derslerine sıradaki gün dersten yaklaşık.*"

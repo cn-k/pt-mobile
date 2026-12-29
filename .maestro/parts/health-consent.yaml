@@ -4,7 +4,6 @@ appId: host.exp.exponent
 - tapOn: "Profil"
 - scrollUntilVisible:
     element: "Kapalıyken ölçüm ve sağlık formu.*"
-- tapOn:
-    rightOf: "Kapalıyken ölçüm ve sağlık formu.*"
-    below: ".*davet gönderebilir.*"
+    centerElement: true
+- tapOn: "Sağlık verilerim için açık rıza"
 - assertVisible: "Ölçümlerin ve sağlık formun kaydedilebilir.*"

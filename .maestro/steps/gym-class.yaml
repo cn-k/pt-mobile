@@ -1,0 +1,59 @@
+appId: host.exp.exponent
+---
+# After seed:gymclass: the trainer opens a class for tomorrow, the member joins, leaves and joins
+# again, and the trainer sees the member in the list.
+- runFlow: ../parts/open.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${TRAINER}" }
+- tapOn: "Ders ekle"
+- assertVisible: "Ne eklemek istersin\\?"
+- tapOn: "Grup dersi"
+- tapOn: "Ör. Pilates"
+- inputText: "Pilates"
+- pressKey: Enter
+- evalScript: ${var t = new Date(); t.setDate(t.getDate() + 1); output.tomorrow = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'][t.getDay()] + ' ' + t.getDate()}
+- scrollUntilVisible:
+    element: ${output.tomorrow}
+- tapOn: ${output.tomorrow}
+- scrollUntilVisible:
+    element: "10:00"
+- tapOn: "10:00"
+- scrollUntilVisible:
+    element: "Grup dersini ekle"
+    speed: 80
+    timeout: 60000
+- tapOn: "Grup dersini ekle"
+- assertVisible: "Ders ekle"
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml
+
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${STUDENT}" }
+- tapOn: ".*salonda 1 grup dersi"
+- assertVisible: "Salondaki grup dersleri"
+- tapOn: "Katıl"
+- assertVisible: ".*1/10 kişi · Katılıyorsun.*"
+- tapOn: ".*Pilates.*"
+- assertVisible: "Bu derse katılıyorsun"
+- tapOn: "Dersten ayrıl"
+- assertVisible: ".*0/10 kişi.*"
+- tapOn: "Katıl"
+- assertVisible: "Bu derse katılıyorsun"
+- back
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml
+
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${TRAINER}" }
+- tapOn: ".*, 1 ders"
+- tapOn: ".*Pilates.*"
+- assertVisible: ".*1/10 kişi.*"
+- scrollUntilVisible:
+    element: "Katılanlar"
+- assertVisible: ".*Test Ogrenci.*"
+- back
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml

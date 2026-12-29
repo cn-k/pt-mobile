@@ -1,0 +1,28 @@
+appId: host.exp.exponent
+---
+# Signed in: joins a branch with an 8-character code from Profile. Env: CODE, PHONE.
+- tapOn: "Profil"
+- scrollUntilVisible:
+    element: "Salon kodu gir"
+    speed: 60
+    timeout: 60000
+    centerElement: true
+- tapOn: "Salon kodu gir"
+- scrollUntilVisible:
+    element: "Salona bağlan"
+    speed: 60
+    timeout: 60000
+- tapOn: "ABCD2345"
+- inputText: ${CODE}
+- pressKey: Enter
+- tapOn:
+    below: "Telefonun"
+    index: 0
+- inputText: ${PHONE}
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Salona bağlan"
+- tapOn: "Salona bağlan"
+- assertVisible: "Salona bağlandın"
+- tapOn: "OK"
+- assertVisible: ".*Moda.*"

@@ -1,0 +1,84 @@
+appId: host.exp.exponent
+---
+# After seed:gym: the manager opens a branch, takes a trainer code and a member code,
+# the trainer and the member join with them, and the manager sees both in the new branch.
+- runFlow: ../parts/open.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${MANAGER}" }
+- tapOn: "Salon"
+- tapOn: "[+] Şube"
+# The label does not focus the input; tap the element right below it.
+- tapOn:
+    below: "Şube adı"
+    index: 0
+- inputText: "Moda"
+- pressKey: Enter
+- tapOn:
+    below: "Telefon"
+    index: 0
+- inputText: "02161234567"
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Şubeyi aç"
+- tapOn: "Şubeyi aç"
+- assertVisible: "Şube açıldı"
+- tapOn: "OK"
+- tapOn: "Moda"
+- assertVisible: ".*0 hoca · 0 üye.*"
+
+# Trainer code (both branches are preselected).
+- tapOn: "Hocalar"
+- tapOn: "Hoca davet et"
+- scrollUntilVisible:
+    element: "Kod oluştur"
+- tapOn: "Kod oluştur"
+- assertVisible: "Paylaş"
+- copyTextFrom:
+    text: "[A-Z0-9]{8}"
+    below: ".*Tek kullanımlık.*"
+- evalScript: ${output.staffCode = maestro.copiedText}
+- assertTrue: ${output.staffCode.length === 8}
+- back
+
+# Member code of the new branch.
+- tapOn: "Öğrenciler"
+- tapOn: "Moda"
+- tapOn: "Üye davet et"
+- tapOn: "Kod oluştur"
+- assertVisible: "Paylaş"
+- copyTextFrom:
+    text: "[A-Z0-9]{8}"
+    below: ".*Aynı kodu herkes kullanabilir.*"
+- evalScript: ${output.memberCode = maestro.copiedText}
+- assertTrue: ${output.memberCode.length === 8}
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml
+
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${TRAINER}" }
+- runFlow:
+    file: ../parts/gym-join.yaml
+    env: { CODE: "${output.staffCode}", PHONE: "05321112233" }
+- runFlow: ../parts/sign-out.yaml
+
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${STUDENT}" }
+- runFlow:
+    file: ../parts/gym-join.yaml
+    env: { CODE: "${output.memberCode}", PHONE: "05324445566" }
+- runFlow: ../parts/sign-out.yaml
+
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${MANAGER}" }
+- tapOn: "Salon"
+- tapOn: "Moda"
+- assertVisible: ".*1 hoca · 1 üye.*"
+- tapOn: "Öğrenciler"
+- tapOn: "Moda"
+- assertVisible: ".*Test Ogrenci.*"
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml
