@@ -20,9 +20,10 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
       '• Kimlik ve iletişim: ad soyad, e-posta adresi, isteğe bağlı olarak telefon numarası.\n' +
       '• Profil: isteğe bağlı olarak doğum tarihi ve cinsiyet.\n' +
       '• Ders ve takvim: ders istekleri, saatleri, yeri, katılım ve iptal bilgileri.\n' +
-      '• Paket bilgileri: ders hakları, geçerlilik süresi ve hocanın girdiği paket ücreti.\n' +
+      '• Paket bilgileri: ders hakları, geçerlilik süresi ve hocanın ya da salonun girdiği paket ücreti.\n' +
       '• Salon: üye olduğunuz ya da ders verdiğiniz salon, üyelik tarihi ve grup derslerine katılımınız.\n' +
       '• Antrenman: programlar, derslerde girilen setler (ağırlık, tekrar, süre).\n' +
+      '• Hoca notu: hocanızın sizin için tuttuğu, yalnızca kendisinin gördüğü çalışma notu. Bu alana sağlık bilgisi yazılmaması istenir.\n' +
       '• Sağlık verileri: kilo, boy, yağ oranı, çevre ve deri kıvrımı ölçüleri ile sağlık formu (PAR-Q+) yanıtları. Bunlar özel nitelikli kişisel veridir ' +
       've yalnızca açık rızanızla işlenir.\n' +
       '• Geri bildirim: uygulama içinden gönderdiğiniz mesajlar.\n' +
@@ -45,8 +46,8 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
       've ölçüm bilgilerini görür; iletişim ve profil bilgileri yalnızca çalışma sürerken görünür.\n' +
       '• Birden fazla hocayla çalışıyorsanız: vücut ölçümleriniz ve sağlık formunuz (PAR-Q+) size aittir; çalışması süren her ' +
       'hocanız, başka bir hocanın girdiği ölçümler dahil, bunların tümünü görür. Paketler ve dersler hocaya göre ayrıdır.\n' +
-      '• Salon yönetimi (bir salona üyeyseniz): salonun yöneticileri adınızı, telefon numaranızı, üyelik tarihinizi ve grup derslerine katılımınızı görür. Hocanız da aynı salondaysa, bundan sonraki birebir ve ortak derslerinizin zamanını ve durumunu, o sırada süren ve sonradan eklenen paketlerinizi, kalan hakkınızı, paket ücretini ve ödeme durumunu da görür. Hocanız bunu sizin için kapatabilir. Ölçümleriniz, sağlık formunuz ve antrenmanlarınız salon yönetimine gösterilmez. Salondan ayrılırsanız bu bilgiler artık görünmez; yalnızca geçmiş grup derslerinin kaydında adınız kalır.\n' +
-      '• Grup dersleri: dersin hocası ve salonun yöneticileri adınızı ve katılım durumunuzu görür; diğer üyeler yalnızca katılan sayısını görür.\n' +
+      '• Salon yönetimi (bir salona üyeyseniz): salonun yöneticileri adınızı, telefon numaranızı, üyelik tarihinizi ve grup derslerine katılımınızı görür. Hocanız da aynı salondaysa, bundan sonraki birebir ve ortak derslerinizin zamanını ve durumunu, o sırada süren ve sonradan eklenen paketlerinizi, kalan hakkınızı, paket ücretini ve ödeme durumunu da görür. Paketinizi salon da satıp yönetebilir. Hocanız bu görünürlüğü sizin için kapatabilir; salonun sattığı paket bitmeden kapatamaz. Ölçümleriniz, sağlık formunuz ve antrenmanlarınız salon yönetimine gösterilmez. Salondan ayrılırsanız bu bilgiler artık görünmez; yalnızca geçmiş grup derslerinin kaydında adınız kalır ve salonun size sattığı paket, bitene kadar görünür.\n' +
+      '• Grup dersleri: dersin hocası ve salonun yöneticileri adınızı ve katılım durumunuzu görür; diğer üyeler yalnızca katılan sayısını görür. Aynı salonda birlikte çalıştığınız hocanız da o salondaki grup derslerine katılımınızı görür. Salondan ayrılsanız da yapılmış dersleriniz salonun aylık toplam sayılarında adınız olmadan kalır.\n' +
       '• Bir salonda hocaysanız: salonun yöneticileri adınızı, salona görünen derslerinizi, öğrencilerinizi ve aylık ders sayılarınızı görür. Salona görünmeyen derslerinizin yalnızca saatleri görünür. Salonun üyeleri, verdiğiniz grup derslerinde adınızı görür.\n' +
       '• Hizmet sağlayıcılar: sunucu barındırma (Railway, Hollanda), kimlik doğrulama (Google Firebase), bildirim gönderimi ' +
       '(Expo, Apple ve Google bildirim servisleri), hata izleme (Sentry) ve şifreli yedeklerin saklanması (Google Drive). ' +
@@ -57,7 +58,7 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
     title: 'Ne kadar süre saklıyoruz?',
     body:
       'Verileriniz hesabınız açık olduğu sürece saklanır. Hesabınızı Profil ekranından silebilirsiniz: e-posta, telefon, doğum tarihi, ' +
-      'cinsiyet, ölçümleriniz ve sağlık formunuz silinir. ' +
+      'cinsiyet, ölçümleriniz, sağlık formunuz ve hocalarınızın sizin için tuttuğu notlar silinir. ' +
       'Silinen veriler şifreli yedeklerde en fazla 30 gün daha bulunabilir. Birlikte çalıştığınız kişinin kayıtlarının (geçmiş dersler, paketler) bozulmaması ve olası ' +
       'yasal saklama yükümlülükleri için adınız bu kayıtlarda "(hesap silindi)" ekiyle kalır. Sağlık verileri için verdiğiniz açık rızayı ' +
       'Profil ekranından geri alabilirsiniz; bu durumda ölçümleriniz ve sağlık formunuz silinir.',

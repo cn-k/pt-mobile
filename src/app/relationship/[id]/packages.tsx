@@ -19,18 +19,28 @@ export default function PackagesScreen() {
       {c ? (
         <>
           <SummaryCard c={c} />
-          {c.myRole === 'trainer' && rel?.status === 'active' ? <NewPackageCard relationshipId={id} /> : null}
+          {c.myRole === 'trainer' && rel?.status === 'active' ? (
+            c.packagesBy ? (
+              <Txt muted>
+                Paketleri {c.packagesBy.name} yönetimi ekler. Yaptığın dersler paketten kendiliğinden düşer.
+              </Txt>
+            ) : (
+              <NewPackageCard relationshipId={id} />
+            )
+          ) : null}
 
           <SectionTitle>Paketler</SectionTitle>
           {c.packages.length === 0 ? (
-            <Txt muted>{c.myRole === 'trainer' ? 'Henüz paket eklemediniz.' : 'Hocanız henüz paket eklemedi.'}</Txt>
+            <Txt muted>
+              {c.packagesBy ? 'Henüz paket yok.' : c.myRole === 'trainer' ? 'Henüz paket eklemediniz.' : 'Hocanız henüz paket eklemedi.'}
+            </Txt>
           ) : null}
           {c.packages.map((p) => (
             <PackageCard
               key={p.id}
               relationshipId={id}
               p={p}
-              canEdit={c.myRole === 'trainer'}
+              canEdit={c.myRole === 'trainer' && !p.gym}
               onPress={() => router.push({ pathname: '/relationship/[id]/package/[packageId]', params: { id, packageId: p.id } })}
             />
           ))}

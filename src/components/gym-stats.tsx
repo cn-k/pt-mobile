@@ -1,10 +1,9 @@
 import { View } from 'react-native';
 
-import type { GymCounts, GymStats } from '@/lib/api';
+import type { GymCounts } from '@/lib/api';
 import { addMonths, currentMonth, formatMonth } from '@/lib/dates';
 
-import { LOW_CREDITS } from './gym-students';
-import { Card, IconButton, Loading, Row, StatTile, Txt } from './ui';
+import { IconButton, Row, StatTile, Txt } from './ui';
 
 /** "‹ Aralık 2026 ›"; `month` "YYYY-MM", bu aydan ileri gidilmez. */
 export function MonthPicker({ month, onChange }: { month: string; onChange: (month: string) => void }) {
@@ -24,7 +23,8 @@ export function MonthPicker({ month, onChange }: { month: string; onChange: (mon
   );
 }
 
-const occupancy = (n: GymCounts) => (n.classCapacity > 0 ? `%${Math.round((n.classSeats / n.classCapacity) * 100)}` : '-');
+/** Grup derslerinin doluluğu; ders yoksa "-". */
+export const occupancy = (n: GymCounts) => (n.classCapacity > 0 ? `%${Math.round((n.classSeats / n.classCapacity) * 100)}` : '-');
 
 /** Yapılan dersler, grup dersi doluluğu ve iptaller: hocanın sayfasında kendi sayıları. */
 export function CountTiles({ counts }: { counts: GymCounts }) {
@@ -44,50 +44,5 @@ export function CountTiles({ counts }: { counts: GymCounts }) {
         </Txt>
       ) : null}
     </>
-  );
-}
-
-/** Salon sekmesinin aylık özeti. `lowCredits` bugünün durumudur, bu yüzden yalnızca içinde bulunulan ayda yazar. */
-export function GymSummary({
-  month,
-  onMonth,
-  stats,
-  lowCredits,
-}: {
-  month: string;
-  onMonth: (month: string) => void;
-  stats?: GymStats;
-  lowCredits?: number;
-}) {
-  const total = stats?.total;
-  return (
-    <Card>
-      <MonthPicker month={month} onChange={onMonth} />
-      {total ? (
-        <View style={{ gap: 8 }}>
-          <Line label="Yapılan özel ders" value={String(total.lessons)} />
-          <Line label="Yapılan grup dersi" value={String(total.classes)} />
-          <Line label="Grup dersi doluluğu" value={occupancy(total)} />
-          <Line label="İptal edilen ders" value={String(total.cancelled)} />
-          <Line label="Yeni üye" value={String(stats.newMembers)} />
-          {month === currentMonth() && lowCredits !== undefined ? (
-            <Line label={`Hakkı bitiyor (en fazla ${LOW_CREDITS} hak)`} value={String(lowCredits)} />
-          ) : null}
-        </View>
-      ) : (
-        <Loading />
-      )}
-    </Card>
-  );
-}
-
-function Line({ label, value }: { label: string; value: string }) {
-  return (
-    <Row style={{ justifyContent: 'space-between' }}>
-      <Txt muted style={{ flex: 1 }}>
-        {label}
-      </Txt>
-      <Txt bold>{value}</Txt>
-    </Row>
   );
 }

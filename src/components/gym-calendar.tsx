@@ -2,12 +2,14 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { type Gym, type GymBusy, type GymClass, type GymLesson, useClasses, useGymSchedule, useMe } from '@/lib/api';
+import { type Gym, type GymBusy, type GymClass, type GymLesson, useClasses, useGymSchedule, useGymTrainers, useMe, type UserRef } from '@/lib/api';
 import { addDays, formatDayLong, formatTime, isSameDay, startOfDay, startOfWeek } from '@/lib/dates';
 
 import { BranchChips } from './branch-chips';
 import { ClassRow } from './class-row';
 import { NotificationBell } from './notification-bell';
+import { RoleDot, RoleLegend } from './role-dot';
+import { TrainerFilter } from './trainer-filter';
 import { Avatar, Card, ErrorText, IconButton, Loading, Row, Screen, SectionTitle, StatusBadge, Txt, useColors } from './ui';
 import { VerifyEmailBanner } from './verify-email-banner';
 import { WeekStrip } from './week-strip';
@@ -31,16 +33,21 @@ export function GymCalendar({
   const c = useColors();
   const myId = useMe().data?.id;
   const [gymId, setGymId] = useState<string | null>(null);
+  const [trainerId, setTrainerId] = useState<string | null>(null);
+  const trainers = useGymTrainers(gymId ? [gymId] : gyms.map((g) => g.id));
+  // Seçilen hoca yeni seçilen şubede yoksa süzgeç uygulanmaz.
+  const trainer = trainers.find((t) => t.id === trainerId) ?? null;
   const weekStart = startOfWeek(day);
   const weekEnd = addDays(weekStart, 7);
   const classesQuery = useClasses(weekStart, weekEnd);
   const schedule = useGymSchedule(weekStart, weekEnd);
 
   const visible = (id: string) => (gymId ? id === gymId : gyms.some((g) => g.id === id));
-  const classes = (classesQuery.data ?? []).filter((g) => visible(g.gym.id));
-  const lessons = (schedule.data?.lessons ?? []).filter((l) => visible(l.gym.id));
+  const byTrainer = (item: { trainer: UserRef }) => !trainer || item.trainer.id === trainer.id;
+  const classes = (classesQuery.data ?? []).filter((g) => visible(g.gym.id) && byTrainer(g));
+  const lessons = (schedule.data?.lessons ?? []).filter((l) => visible(l.gym.id) && byTrainer(l));
   const onSelected = (item: { startsAt: string }) => isSameDay(new Date(item.startsAt), day);
-  const busy = (schedule.data?.busy ?? []).filter((b) => b.gymIds.some(visible) && onSelected(b));
+  const busy = (schedule.data?.busy ?? []).filter((b) => b.gymIds.some(visible) && byTrainer(b) && onSelected(b));
   const count = (d: Date) =>
     [...lessons, ...classes].filter((x) => x.status !== 'cancelled' && isSameDay(new Date(x.startsAt), d)).length;
 
@@ -68,6 +75,7 @@ export function GymCalendar({
       }}>
       <VerifyEmailBanner />
       <BranchChips gyms={gyms} value={gymId} onChange={setGymId} allLabel="Tümü" />
+      <TrainerFilter trainers={trainers} value={trainer} onChange={setTrainerId} myId={myId} />
       <WeekStrip
         weekStart={weekStart}
         selected={day}
@@ -87,7 +95,16 @@ export function GymCalendar({
       {classesQuery.isLoading || schedule.isLoading ? (
         <Loading />
       ) : (
-        <GymDay day={day} onToday={onDay} classes={classes.filter(onSelected)} lessons={lessons.filter(onSelected)} myId={myId} failed={!!error} />
+        <GymDay
+          day={day}
+          onToday={onDay}
+          classes={classes.filter(onSelected)}
+          lessons={lessons.filter(onSelected)}
+          myId={myId}
+          failed={!!error}
+          hideGym={gymId !== null || gyms.length === 1}
+          empty={trainer ? 'Bu hocanın salonda dersi yok' : undefined}
+        />
       )}
       <BusyTrainers busy={busy} myId={myId} />
     </Screen>
@@ -102,6 +119,8 @@ export function GymDay({
   lessons,
   myId,
   failed,
+  hideGym = false,
+  empty = 'Salonda ders yok',
 }: {
   day: Date;
   onToday: (today: Date) => void;
@@ -110,6 +129,9 @@ export function GymDay({
   myId?: string;
   /** Veri alınamadı: "ders yok" yazılmaz. */
   failed?: boolean;
+  /** Tek şubenin dersleri: satırda şube adı yazılmaz. */
+  hideGym?: boolean;
+  empty?: string;
 }) {
   const c = useColors();
   const items: { startsAt: string; lesson: GymLesson | null; gymClass: GymClass | null }[] = [
@@ -137,11 +159,12 @@ export function GymDay({
       {items.length === 0 ? (
         failed ? null : (
           <Txt muted size={13}>
-            Salonda ders yok
+            {empty}
           </Txt>
         )
       ) : (
         <View>
+          <RoleLegend />
           {items.map((item, i) =>
             item.lesson ? (
               <LessonRow
@@ -149,9 +172,10 @@ export function GymDay({
                 lesson={item.lesson}
                 first={i === 0}
                 mine={item.lesson.trainer.id === myId}
+                hideGym={hideGym}
               />
             ) : (
-              <ClassRow key={item.gymClass!.id} gymClass={item.gymClass!} first={i === 0} showSelf />
+              <ClassRow key={item.gymClass!.id} gymClass={item.gymClass!} first={i === 0} showSelf showRole hideGym={hideGym} />
             ),
           )}
         </View>
@@ -161,7 +185,7 @@ export function GymDay({
 }
 
 /** Hocanın birebir ya da ortak dersi. Ayrıntısı açılmaz: değiştirmek ve iptal etmek hocadadır. */
-function LessonRow({ lesson: l, first, mine }: { lesson: GymLesson; first: boolean; mine: boolean }) {
+function LessonRow({ lesson: l, first, mine, hideGym }: { lesson: GymLesson; first: boolean; mine: boolean; hideGym: boolean }) {
   const c = useColors();
   const cancelled = l.status === 'cancelled';
   const names = l.students.map((s) => s.displayName).join(', ');
@@ -184,12 +208,18 @@ function LessonRow({ lesson: l, first, mine }: { lesson: GymLesson; first: boole
       </View>
       <Avatar name={names} size={36} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Txt bold numberOfLines={1} style={cancelled ? { textDecorationLine: 'line-through' } : undefined}>
-          {names}
-        </Txt>
-        <Txt muted size={14} numberOfLines={1}>
-          {mine ? 'Sen' : l.trainer.displayName} · {l.gym.name}
-        </Txt>
+        <Row style={{ gap: 6 }}>
+          <RoleDot role="student" />
+          <Txt bold numberOfLines={1} style={{ flexShrink: 1, textDecorationLine: cancelled ? 'line-through' : 'none' }}>
+            {names}
+          </Txt>
+        </Row>
+        <Row style={{ gap: 6 }}>
+          <RoleDot role="trainer" />
+          <Txt muted size={14} numberOfLines={1} style={{ flexShrink: 1 }}>
+            {[mine ? 'Sen' : l.trainer.displayName, hideGym ? null : l.gym.name].filter(Boolean).join(' · ')}
+          </Txt>
+        </Row>
         {l.status !== 'scheduled' ? (
           <View style={{ marginTop: 2 }}>
             <StatusBadge status={l.status} />

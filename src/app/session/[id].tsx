@@ -11,6 +11,7 @@ import { activeParticipants, counterpartName } from '@/components/session-row';
 import { ActionButton, Avatar, Button, Card, ErrorText, Field, Loading, Row, Screen, StatusBadge, Txt, useColors } from '@/components/ui';
 import { ParqAlert } from '@/components/parq-section';
 import { SetsAlert } from '@/components/set-permission';
+import { TrainerNotePreview } from '@/components/trainer-note';
 import { WorkoutSection } from '@/components/workout-section';
 import { errorMessage, useAttendance, useCancelSession, useRespondSession, useSession, useRelationships, lacksCredit } from '@/lib/api';
 import { formatDayLong, formatTime } from '@/lib/dates';
@@ -229,6 +230,7 @@ export default function SessionDetailScreen() {
           <Fragment key={rel.id}>
             <ParqAlert rel={rel} />
             <SetsAlert rel={rel} sessionId={s.id} />
+            <TrainerNotePreview rel={rel} showName={groupTrainer} />
           </Fragment>
         ) : null;
       })}
@@ -250,7 +252,7 @@ export default function SessionDetailScreen() {
                 Pakette hak yok
               </Txt>
               <Txt muted size={13}>
-                Bu ders öğrencinin paketinden düşmeyecek. Paket eklemek için dokunun.
+                Bu ders öğrencinin paketinden düşmeyecek. Paketleri görmek için dokunun.
               </Txt>
             </View>
             <Icon name="chevron" size={14} color={colors.muted} />

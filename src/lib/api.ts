@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { config } from './config';
 import { APP_VERSION, markUpgradeRequired } from './upgrade';
@@ -56,6 +56,9 @@ export type GymRole = 'manager' | 'trainer' | 'student';
 export type Gym = { id: string; name: string; organizationName: string | null; roles: GymRole[] };
 
 /** Yönetici ve hocanın gördüğü salon ayrıntısı. `students` sadece yöneticiye dolu gelir. */
+/** Yeni paketi kim ekler ve yönetir. */
+export type PackagesBy = 'trainer' | 'gym';
+
 export type GymDetail = {
   gym: Gym;
   trainers: UserRef[];
@@ -66,6 +69,10 @@ export type GymDetail = {
   branches: { id: string; name: string }[];
   /** Yönettiğim diğer şubelerde olup burada olmayan hocalar; hocaya boş gelir. */
   otherTrainers: UserRef[];
+  /** Eski sunucuda paket alanları yoktur. */
+  packagesBy?: PackagesBy;
+  /** Hoca kimliği -> o hocanın paketlerini kim girer; hocaya boş gelir. */
+  packagesByTrainer?: Record<string, PackagesBy>;
 };
 
 /** Hocanın salona görünen birebir ya da ortak dersi; yönetici sadece görür. */
@@ -95,7 +102,12 @@ export type GymStudent = {
     /** Hiç paket yoksa null. */
     remaining: number | null;
     packages: Package[];
+    packagesBy?: PackagesBy;
+    /** false: çalışma bitmiş ya da salona artık bağlı değil; yalnızca salonun sattığı paketler gelir. */
+    linked?: boolean;
   }[];
+  /** Salondan ayrılmış, ama salonun sattığı paketi sürüyor. */
+  former?: boolean;
 };
 
 /** `title`: grup dersinin adı, birebir derste null. */
@@ -106,7 +118,12 @@ export type GymVisit = {
   startsAt: string;
   endsAt: string;
   status: 'scheduled' | 'attended' | 'no_show' | 'cancelled';
+  /** Antrenmanın adı; yalnızca hoca ve öğrenciye gelir. */
+  workout?: string | null;
 };
+
+/** classes: hocaya birlikte çalıştıkları salonun, öğrenciye bütün grup dersleri; salon yoksa null. */
+export type RelationshipVisits = { lessons: GymVisit[]; classes: GymVisit[] | null };
 
 /** Bir ayın sayıları; yalnızca yapılmış ve salona görünen dersler. `classSeats` / `classCapacity`: grup dersi doluluğu. */
 export type GymCounts = {
@@ -125,6 +142,33 @@ export type GymStats = {
   total: GymCounts;
   newMembers: number;
   trainers: { trainer: UserRef; counts: GymCounts }[];
+};
+
+/** student: salonda kaydı kalmamış eski üyede null. */
+export type ReportPerson = { student: UserRef | null; gymId: string; trainer: string; amount: number | null };
+
+/** Bir ayın raporu; alanların kuralları sunucuda `GymReportService`. */
+export type GymReport = {
+  month: string;
+  money: {
+    collected: number;
+    collectedPackages: number;
+    soldPackages: number;
+    soldAmount: number;
+    unpaidAmount: number;
+    unpaid: ReportPerson[];
+    withoutPrice: number;
+    trainerPackages: number;
+    trainerAmount: number;
+  };
+  credits: { sold: number; used: number; burned: number };
+  renewals: { ended: number; renewed: number; waiting: ReportPerson[]; lost: ReportPerson[] };
+  lessons: GymCounts;
+  members: { new: number; attending: number };
+  /** gymId: hocanın sayfasının açılacağı şube; artık salonda değilse null. */
+  trainers: { trainer: UserRef; gymId: string | null; counts: GymCounts; collected: number; ended: number; renewed: number }[];
+  /** Bugünün durumu; yalnızca içinde bulunulan ayda gelir. */
+  today: { members: number; openPackages: number; remainingCredits: number; lowCredits: number } | null;
 };
 
 /** Yöneticinin öğrenci sayfası; ölçüm, sağlık formu ve antrenman sunucudan hiç gelmez. */
@@ -339,6 +383,12 @@ export type Package = {
   finishedOn?: string | null;
   createdAt: string;
   closedAt: string | null;
+  /** Paketi satan ve yöneten salon; hoca eklediyse null. Salonun paketinde ücret ve not hocaya gelmez. */
+  gym?: { id: string; name: string } | null;
+  /** Başka hocadan aktarılmış haklar; ücreti ilk pakettedir. */
+  transferred?: boolean;
+  /** Kalan hakları başka hocaya geçtiği için kapanmış. */
+  moved?: boolean;
 };
 
 export type LedgerEntry = {
@@ -364,6 +414,8 @@ export type CreditSummary = {
   history: LedgerEntry[];
   /** Sadece hocaya: hakka işlenmemiş, son 30 günde yapılmış dersler (kullanılabilir hak varsa). */
   uncoveredPastLessons?: { sessionId: string; startsAt: string }[];
+  /** Yeni paketi bu salon ekler; hoca ekliyorsa null. */
+  packagesBy?: { id: string; name: string } | null;
 };
 
 export type MeasureType = 'weight_reps' | 'reps' | 'time';
@@ -573,6 +625,7 @@ const keys = {
   gyms: ['gyms'] as const,
   classes: ['classes'] as const,
   notifications: ['notifications'] as const,
+  notes: ['notes'] as const,
 };
 
 export function useMe() {
@@ -987,6 +1040,34 @@ export function useRelationshipMetrics(relationshipId: string) {
   });
 }
 
+/** Hocanın öğrencisi için tuttuğu not; yalnızca hoca okuyabilir (öğrenciye 403). updatedAt: hiç not yoksa null. */
+export type TrainerNote = { body: string; updatedAt: string | null };
+
+export function useTrainerNote(relationshipId: string, enabled = true) {
+  return useQuery({
+    queryKey: [...keys.notes, relationshipId],
+    queryFn: () => api<TrainerNote>(`/api/relationships/${relationshipId}/note`),
+    enabled,
+  });
+}
+
+/** Boş metin notu siler. */
+export function useSaveTrainerNote(relationshipId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: string) => api<TrainerNote>(`/api/relationships/${relationshipId}/note`, { method: 'PUT', body: { body } }),
+    onSuccess: (data) => qc.setQueryData([...keys.notes, relationshipId], data),
+  });
+}
+
+/** Öğrencinin bu hocayla dersleri ve grup dersleri, durumlarıyla. */
+export function useRelationshipVisits(relationshipId: string) {
+  return useQuery({
+    queryKey: [...keys.sessions, 'visits', relationshipId],
+    queryFn: () => api<RelationshipVisits>(`/api/relationships/${relationshipId}/visits`),
+  });
+}
+
 /** `from` verilmezse tüm zamanlar. */
 export function useTrainerSummary(from: Date | null, enabled: boolean) {
   const q = from ? `?from=${encodeURIComponent(from.toISOString())}` : '';
@@ -994,14 +1075,6 @@ export function useTrainerSummary(from: Date | null, enabled: boolean) {
     queryKey: [...keys.credits, 'summary', from?.toISOString() ?? 'all'],
     queryFn: () => api<TrainerSummary>(`/api/me/summary${q}`),
     enabled,
-  });
-}
-
-/** Bağlantının geçmiş dersleri (yapılan ve gelinmeyen), en yeniden eskiye. */
-export function useRelationshipHistory(relationshipId: string) {
-  return useQuery({
-    queryKey: [...keys.sessions, 'history', relationshipId],
-    queryFn: () => api<Session[]>(`/api/relationships/${relationshipId}/history`),
   });
 }
 
@@ -1179,14 +1252,17 @@ export function useCredits(relationshipId: string) {
 }
 
 /** Paket işlemleri güncel özeti döndürür; önbelleğe yazılır, ders ve bağlantı listeleri tazelenir. */
-function useCreditMutation<TVars>(relationshipId: string, fn: (vars: TVars) => Promise<CreditSummary>) {
+/** Sunucu, çalışmanın tarafı olmayan yöneticiye özet döndürmez (null). */
+function useCreditMutation<TVars>(relationshipId: string, fn: (vars: TVars) => Promise<CreditSummary | null>) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: fn,
     onSuccess: (data) => {
-      qc.setQueryData([...keys.credits, relationshipId], data);
+      if (data) qc.setQueryData([...keys.credits, relationshipId], data);
       return Promise.all([
-        qc.invalidateQueries({ queryKey: [...keys.credits, relationshipId, 'history'] }),qc.invalidateQueries({ queryKey: keys.sessions }), qc.invalidateQueries({ queryKey: keys.relationships })]);
+        qc.invalidateQueries({ queryKey: [...keys.credits, relationshipId, ...(data ? ['history'] : [])] }),
+        qc.invalidateQueries({ queryKey: keys.gyms }),
+        qc.invalidateQueries({ queryKey: keys.sessions }), qc.invalidateQueries({ queryKey: keys.relationships })]);
     },
   });
 }
@@ -1213,9 +1289,10 @@ export function usePackageHistory(relationshipId: string, packageId: string) {
   });
 }
 
-export function useCreatePackage(relationshipId: string) {
+/** gymId: paketi salon adına yönetici ekliyor. */
+export function useCreatePackage(relationshipId: string, gymId?: string) {
   return useCreditMutation(relationshipId, (body: { credits: number; expiresOn?: string; price?: number; note?: string; paid: boolean }) =>
-    api<CreditSummary>(`/api/relationships/${relationshipId}/packages`, {
+    api<CreditSummary | null>(`/api/${gymId ? `gyms/${gymId}/` : ''}relationships/${relationshipId}/packages`, {
       method: 'POST',
       body,
     }),
@@ -1224,13 +1301,13 @@ export function useCreatePackage(relationshipId: string) {
 
 export function usePackagePayment(relationshipId: string) {
   return useCreditMutation(relationshipId, (vars: { packageId: string; paid: boolean }) =>
-    api<CreditSummary>(`/api/packages/${vars.packageId}/payment`, { method: 'PUT', body: { paid: vars.paid } }),
+    api<CreditSummary | null>(`/api/packages/${vars.packageId}/payment`, { method: 'PUT', body: { paid: vars.paid } }),
   );
 }
 
 export function useAdjustPackage(relationshipId: string) {
   return useCreditMutation(relationshipId, (vars: { packageId: string; amount: number; note?: string }) =>
-    api<CreditSummary>(`/api/packages/${vars.packageId}/adjust`, {
+    api<CreditSummary | null>(`/api/packages/${vars.packageId}/adjust`, {
       method: 'POST',
       body: { amount: vars.amount, note: vars.note },
     }),
@@ -1239,7 +1316,7 @@ export function useAdjustPackage(relationshipId: string) {
 
 export function useClosePackage(relationshipId: string) {
   return useCreditMutation(relationshipId, (packageId: string) =>
-    api<CreditSummary>(`/api/packages/${packageId}/close`, {
+    api<CreditSummary | null>(`/api/packages/${packageId}/close`, {
       method: 'POST',
       body: {},
     }),
@@ -1569,6 +1646,15 @@ export function useGymDetail(id: string | undefined) {
   });
 }
 
+/** Verilen şubelerin hocaları, ada göre ve tekrarsız. */
+export function useGymTrainers(gymIds: string[]): UserRef[] {
+  const details = useQueries({
+    queries: gymIds.map((id) => ({ queryKey: [...keys.gyms, id], queryFn: () => api<GymDetail>(`/api/gyms/${id}`) })),
+  });
+  const byId = new Map(details.flatMap((d) => d.data?.trainers ?? []).map((t) => [t.id, t]));
+  return [...byId.values()].sort((a, b) => a.displayName.localeCompare(b.displayName, 'tr'));
+}
+
 /** Bağlanılan şubeleri döndürür; hoca kodu birden fazla şube için olabilir. */
 export function useJoinGym() {
   return useInvalidating(
@@ -1616,6 +1702,27 @@ export function useRenewStudentCode(gymId: string) {
   );
 }
 
+/** Paketleri kimin gireceği: trainerId verilmezse bütün şube, verilirse yalnızca o hoca. */
+export function useSetPackagesBy(gymId: string) {
+  return useInvalidating(
+    (vars: { by: PackagesBy; trainerId?: string }) =>
+      api<void>(`/api/gyms/${gymId}/${vars.trainerId ? `trainers/${vars.trainerId}/` : ''}packages-by`, {
+        method: 'PUT',
+        body: { by: vars.by },
+      }),
+    [keys.gyms, keys.credits],
+  );
+}
+
+/** Salonun paketindeki kalan hakları aynı üyenin başka hocasına geçirir. */
+export function useTransferPackage() {
+  return useInvalidating(
+    (vars: { packageId: string; relationshipId: string }) =>
+      api<void>(`/api/packages/${vars.packageId}/transfer`, { method: 'POST', body: { relationshipId: vars.relationshipId } }),
+    [keys.gyms, keys.credits, keys.sessions, keys.relationships],
+  );
+}
+
 export function useRemoveGymMember(gymId: string) {
   return useInvalidating(
     (vars: { userId: string; role: 'trainer' | 'student' }) =>
@@ -1652,6 +1759,22 @@ export function useGymStats(gymId: string, month: string, enabled = true) {
     queryKey: [...keys.gyms, gymId, 'stats', month],
     queryFn: () => api<GymStats>(`/api/gyms/${gymId}/stats?month=${month}`),
     enabled,
+  });
+}
+
+/** Ay kartları, en yeni ay ilk. gymId null: yönetilen bütün şubeler. */
+export function useGymReportMonths(gymId: string | null) {
+  return useQuery({
+    queryKey: [...keys.gyms, 'reports', gymId, 'months'],
+    queryFn: () =>
+      api<{ month: string; collected: number; lessons: number }[]>(`/api/gym-reports/months${gymId ? `?gymId=${gymId}` : ''}`),
+  });
+}
+
+export function useGymReport(gymId: string | null, month: string) {
+  return useQuery({
+    queryKey: [...keys.gyms, 'reports', gymId, month],
+    queryFn: () => api<GymReport>(`/api/gym-reports?month=${month}${gymId ? `&gymId=${gymId}` : ''}`),
   });
 }
 

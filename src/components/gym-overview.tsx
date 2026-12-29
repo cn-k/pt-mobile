@@ -12,15 +12,13 @@ import {
   useInviteGymTrainer,
   useLeaveGym,
   useGymStats,
-  useGymStudents,
   useRenewStudentCode,
 } from '@/lib/api';
 import { addDays, currentMonth, formatMonth, startOfDay } from '@/lib/dates';
 
 import { Alert } from './alert';
 import { ClassRow } from './class-row';
-import { GymSummary } from './gym-stats';
-import { lowCredits } from './gym-students';
+import { BranchPackagesCard } from './gym-packages';
 import { Icon } from './icon';
 import {
   Avatar,
@@ -29,6 +27,8 @@ import {
   Chip,
   ErrorText,
   Field,
+  ListGroup,
+  ListRow,
   Loading,
   Row,
   Screen,
@@ -42,7 +42,7 @@ import {
 const FIRST_TRAINERS = 8;
 
 /**
- * Salonun yönetimi (yönetici ve hoca): aylık özet (sadece yöneticiye), bugünkü grup dersleri, ders ekleme, davet kodları ve hocalar.
+ * Salonun yönetimi (yönetici ve hoca): Raporlar'a geçiş (sadece yöneticiye), bugünkü grup dersleri, ders ekleme, davet kodları ve hocalar.
  * Üyeler yöneticinin Öğrenciler sekmesindedir. Yöneticide Salon sekmesi (`title` ve şube seçimi `top` ile), diğerlerinde yığın ekranı.
  */
 export function GymOverview({ id, title, top }: { id: string; title?: string; top?: ReactNode }) {
@@ -50,9 +50,9 @@ export function GymOverview({ id, title, top }: { id: string; title?: string; to
   const query = useGymDetail(id);
   const leave = useLeaveGym();
   const manages = query.data?.gym.roles.includes('manager') === true;
-  const [month, setMonth] = useState(currentMonth);
+  const month = currentMonth();
   const stats = useGymStats(id, month, manages);
-  const students = useGymStudents(id, manages);
+  const total = stats.data?.total;
 
   if (!query.data) {
     return (
@@ -64,6 +64,7 @@ export function GymOverview({ id, title, top }: { id: string; title?: string; to
   }
   const { gym, trainers, studentCount } = query.data;
   const isManager = gym.roles.includes('manager');
+  const { packagesBy, packagesByTrainer = {} } = query.data;
 
   function confirmLeave() {
     Alert.alert('Salondan ayrıl', 'Kendi öğrencilerin ve derslerin etkilenmez; salon artık onları görmez.', [
@@ -90,11 +91,20 @@ export function GymOverview({ id, title, top }: { id: string; title?: string; to
       </Card>
 
       {isManager ? (
-        stats.error ? (
-          <ErrorText error={stats.error} />
-        ) : (
-          <GymSummary month={month} onMonth={setMonth} stats={stats.data} lowCredits={students.data?.filter(lowCredits).length} />
-        )
+        <ListGroup>
+          <ListRow
+            first
+            icon="chart"
+            accent="purple"
+            title="Raporlar"
+            subtitle={
+              total
+                ? `${formatMonth(month)}: ${total.lessons} özel ders · ${total.classes} grup dersi`
+                : 'Tahsilat, yenileme, dersler ve hocalar'
+            }
+            onPress={() => router.push({ pathname: '/gym-reports', params: { gymId: id } })}
+          />
+        </ListGroup>
       ) : null}
 
       <TodayClasses gymId={id} />
@@ -107,6 +117,14 @@ export function GymOverview({ id, title, top }: { id: string; title?: string; to
         {isManager ? <OtherBranchTrainers gymId={id} trainers={query.data.otherTrainers} /> : null}
         {isManager ? <TrainerInvite detail={query.data} /> : null}
       </Card>
+
+      {isManager && packagesBy ? (
+        <BranchPackagesCard
+          gymId={id}
+          value={packagesBy}
+          exceptions={trainers.filter((t) => (packagesByTrainer[t.id] ?? packagesBy) !== packagesBy).map((t) => t.displayName)}
+        />
+      ) : null}
 
       <ErrorText error={leave.error} />
       {gym.roles.includes('trainer') && !isManager ? (
@@ -128,7 +146,7 @@ function TodayClasses({ gymId }: { gymId: string }) {
         {list.length > 0 ? (
           <View>
             {list.map((g, i) => (
-              <ClassRow key={g.id} gymClass={g} first={i === 0} showSelf />
+              <ClassRow key={g.id} gymClass={g} first={i === 0} showSelf hideGym />
             ))}
           </View>
         ) : classes.isLoading ? (

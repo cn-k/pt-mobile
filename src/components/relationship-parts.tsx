@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { type ComponentProps, type ReactNode, useState } from 'react';
 import { Pressable, Switch, View } from 'react-native';
 
 import { Alert } from '@/components/alert';
 import { Icon } from '@/components/icon';
-import { Button, Card, Chip, ErrorText, Field, Loading, Row, SectionTitle, Txt, useColors, Wrap } from '@/components/ui';
+import { Button, Card, Chip, ErrorText, Field, Loading, Row, StatTile, Txt, useColors, Wrap } from '@/components/ui';
 import {
   type CreditSummary,
   errorMessage,
@@ -20,7 +20,6 @@ import {
   useEndRelationship,
   useMe,
   usePrograms,
-  useRelationshipHistory,
   useRelationshipMetrics,
   useRelationships,
 } from '@/lib/api';
@@ -72,27 +71,25 @@ export function AttendanceSection({ relationshipId }: { relationshipId: string }
   if (metrics.isLoading) return <Loading />;
   if (!m) return <ErrorText error={metrics.error} />;
   const rate = m.attendanceRate === null ? '-' : `%${Math.round(m.attendanceRate * 100)}`;
-  const tiles: [string, string][] = [
-    ['Bu ay yapılan ders', String(m.completedThisMonth)],
-    ['Toplam yapılan ders', String(m.completedTotal)],
-    ['Haftalık ortalama', m.weeklyAverage.toLocaleString('tr-TR', { maximumFractionDigits: 1 })],
-    ['Derse gelme oranı', rate],
-    ['Gelmediği ders', String(m.noShowTotal)],
-    ['Geç iptal', String(m.lateCancelTotal)],
+  const tiles: ComponentProps<typeof StatTile>[] = [
+    { icon: 'calendar', accent: 'blue', label: 'Bu ay yapılan ders', value: String(m.completedThisMonth) },
+    { icon: 'checklist', accent: 'purple', label: 'Toplam yapılan ders', value: String(m.completedTotal) },
+    {
+      icon: 'chart',
+      accent: 'teal',
+      label: 'Haftalık ortalama',
+      value: m.weeklyAverage.toLocaleString('tr-TR', { maximumFractionDigits: 1 }),
+    },
+    { icon: 'check', accent: 'green', label: 'Derse gelme oranı', value: rate },
+    { icon: 'xmark', accent: 'danger', label: 'Gelmediği ders', value: String(m.noShowTotal) },
+    { icon: 'clock', accent: 'orange', label: 'Geç iptal', value: String(m.lateCancelTotal) },
   ];
   return (
     <>
       {[0, 2, 4].map((i) => (
         <Row key={i} style={{ alignItems: 'stretch' }}>
-          {tiles.slice(i, i + 2).map(([label, value]) => (
-            <Card key={label} style={{ flex: 1 }}>
-              <Txt bold size={24}>
-                {value}
-              </Txt>
-              <Txt muted size={13}>
-                {label}
-              </Txt>
-            </Card>
+          {tiles.slice(i, i + 2).map((tile) => (
+            <StatTile key={tile.label} {...tile} />
           ))}
         </Row>
       ))}
@@ -103,61 +100,6 @@ export function AttendanceSection({ relationshipId }: { relationshipId: string }
       <Txt muted size={13}>
         Haftalık ortalama son 8 haftaya göre. Gelme oranı: yapılan / (yapılan + gelmediği + geç iptal).
       </Txt>
-    </>
-  );
-}
-
-/** Geçmiş dersler: tarih, antrenman ve durum. Derse dokununca detayı (girilen setler) açılır. */
-export function HistorySection({
-  relationshipId,
-  limit,
-  title,
-  emptyText,
-}: {
-  relationshipId: string;
-  limit: number;
-  title: string;
-  emptyText?: string;
-}) {
-  const c = useColors();
-  const history = useRelationshipHistory(relationshipId);
-  const [all, setAll] = useState(false);
-  const items = history.data ?? [];
-  if (items.length === 0) return emptyText && !history.isLoading ? <Txt muted>{emptyText}</Txt> : null;
-  const shown = all ? items : items.slice(0, limit);
-  return (
-    <>
-      <SectionTitle>{title}</SectionTitle>
-      <Card style={{ paddingVertical: 4 }}>
-        {shown.map((s, i) => (
-          <Pressable
-            key={s.id}
-            onPress={() => router.push({ pathname: '/session/[id]', params: { id: s.id } })}
-            style={({ pressed }) => ({
-              flexDirection: 'row',
-              alignItems: 'center',
-              paddingVertical: 10,
-              borderTopWidth: i === 0 ? 0 : 1,
-              borderTopColor: c.border,
-              opacity: pressed ? 0.6 : 1,
-            })}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Txt>
-                {formatDayLong(s.startsAt)} · {formatTime(s.startsAt)}
-              </Txt>
-              <Txt muted size={13}>
-                {s.status === 'no_show' ? 'Gelmedi' : (s.workoutName ?? 'Antrenman eklenmedi')}
-              </Txt>
-            </View>
-            <Txt muted size={20}>
-              ›
-            </Txt>
-          </Pressable>
-        ))}
-      </Card>
-      {items.length > limit && !all ? (
-        <Button small variant="secondary" title={`Tümünü göster (${items.length})`} onPress={() => setAll(true)} />
-      ) : null}
     </>
   );
 }
@@ -384,9 +326,18 @@ const EXPIRY_OPTIONS: { label: string; days: number | null }[] = [
   { label: '3 ay', days: 90 },
 ];
 
-export function NewPackageCard({ relationshipId }: { relationshipId: string }) {
-  const create = useCreatePackage(relationshipId);
-  const [open, setOpen] = useState(false);
+/** gymId: paketi salon adına yönetici ekler. */
+export function NewPackageCard({
+  relationshipId,
+  gymId,
+  initiallyOpen = false,
+}: {
+  relationshipId: string;
+  gymId?: string;
+  initiallyOpen?: boolean;
+}) {
+  const create = useCreatePackage(relationshipId, gymId);
+  const [open, setOpen] = useState(initiallyOpen);
   const [credits, setCredits] = useState('10');
   const [expiryDays, setExpiryDays] = useState<number | null>(null);
   const [price, setPrice] = useState('');
@@ -465,7 +416,7 @@ export function NewPackageCard({ relationshipId }: { relationshipId: string }) {
 function packageDates(p: Package): string {
   const end =
     p.status === 'closed' && p.closedAt
-      ? `Kapatıldı: ${formatDayLong(p.closedAt)}`
+      ? `${p.moved ? 'Aktarıldı' : 'Kapatıldı'}: ${formatDayLong(p.closedAt)}`
       : p.finishedOn
         ? `Haklar bitti: ${formatDate(p.finishedOn)}`
         : p.expiresOn
@@ -482,11 +433,14 @@ export function PackageCard({
   p,
   canEdit,
   onPress,
+  footer,
 }: {
   relationshipId: string;
   p: Package;
   canEdit: boolean;
   onPress?: () => void;
+  /** Kartın altına eklenen işlem (salonun aktarması gibi). */
+  footer?: ReactNode;
 }) {
   const colors = useColors();
   const adjust = useAdjustPackage(relationshipId);
@@ -500,18 +454,19 @@ export function PackageCard({
     Alert.alert('Hata', errorMessage(e));
   }
 
-  const editable = canEdit && !onPress;
+  // Aktarılan paketin ödemesi hakların geçtiği pakette işaretlenir.
+  const editable = canEdit && !onPress && !p.moved;
   const card = (
     <Card style={inactive ? { opacity: 0.6 } : undefined}>
       <Row>
         <Txt bold size={17} style={{ flex: 1 }}>
           {p.totalCredits} derslik paket
         </Txt>
-        {p.status === 'closed' ? <Txt muted>Kapatıldı</Txt> : p.expired ? <Txt muted>Süresi doldu</Txt> : null}
+        {p.status === 'closed' ? <Txt muted>{p.moved ? 'Aktarıldı' : 'Kapatıldı'}</Txt> : p.expired ? <Txt muted>Süresi doldu</Txt> : null}
       </Row>
       <ProgressBar used={used} reserved={p.reserved} total={total} />
       <Txt size={13}>
-        {p.remaining} kaldı · {p.consumed} yapıldı · {p.reserved} ayrıldı
+        {p.moved ? `${p.remaining} aktarıldı` : `${p.remaining} kaldı`} · {p.consumed} yapıldı · {p.reserved} ayrıldı
         {p.burned > 0 ? ` · ${p.burned} yandı` : ''}
         {p.adjustments !== 0 ? ` · düzeltme ${p.adjustments > 0 ? '+' : ''}${p.adjustments}` : ''}
       </Txt>
@@ -519,6 +474,11 @@ export function PackageCard({
         {packageDates(p)}
         {p.price !== null ? `\n${formatPrice(p.price)}` : ''}
       </Txt>
+      {p.gym ? (
+        <Txt muted size={13}>
+          {p.gym.name} sattı{p.transferred ? ', başka hocadan aktarıldı' : ''}
+        </Txt>
+      ) : null}
       {p.note ? <Txt size={13}>{p.note}</Txt> : null}
       {p.paid === undefined ? null : (
         <Row style={{ justifyContent: 'space-between' }}>
@@ -586,6 +546,7 @@ export function PackageCard({
           Bu paketin hakları bitti.
         </Txt>
       ) : null}
+      {footer}
     </Card>
   );
   if (!onPress) return card;

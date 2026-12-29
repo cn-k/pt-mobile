@@ -1,13 +1,12 @@
-import { router } from 'expo-router';
 import { Switch, View } from 'react-native';
 
 import { errorMessage, type Gym, useSetTeaching } from '@/lib/api';
 import { useProfileMode } from '@/lib/profile-mode';
 
 import { Alert } from './alert';
-import { Card, Chip, ListGroup, ListRow, Row, SectionTitle, Txt, Wrap } from './ui';
+import { Card, Chip, Row, SectionTitle, Txt, Wrap } from './ui';
 
-/** Yönetici profilindeki kurum bölümü: kurum, yönetilen şubeler ve "Ders de veriyorum" seçimi. */
+/** Yönetici profilindeki kurum bölümü: tek satır kurum bilgisi ve "Ders de veriyorum" seçimi. Şubeler Salon sekmesindedir. */
 export function ManagerSection() {
   const { managed, teaches } = useProfileMode();
   const organizations = new Map<string, Gym[]>();
@@ -18,29 +17,13 @@ export function ManagerSection() {
   return (
     <>
       <SectionTitle>Kurumum</SectionTitle>
-      {[...organizations].map(([name, branches]) => (
-        <View key={name} style={{ gap: 8 }}>
-          <Card>
-            <Txt bold size={20}>
-              {name}
-            </Txt>
-            <Txt muted size={14}>
-              Yönetici · {branches.length} şube
-            </Txt>
-          </Card>
-          <ListGroup>
-            {branches.map((g, i) => (
-              <ListRow
-                key={g.id}
-                first={i === 0}
-                icon="building"
-                title={g.name}
-                onPress={() => router.push({ pathname: '/gym/[id]', params: { id: g.id } })}
-              />
-            ))}
-          </ListGroup>
-        </View>
-      ))}
+      <Card>
+        {[...organizations].map(([name, branches]) => (
+          <Txt key={name}>
+            <Txt bold>{name}</Txt> · Yönetici · {branches.length} şube
+          </Txt>
+        ))}
+      </Card>
       <TeachingCard managed={managed} teaches={teaches} />
     </>
   );

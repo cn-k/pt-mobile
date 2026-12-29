@@ -6,6 +6,7 @@ import { AssignedProgramCard, canSeeBodyData, EndRelationshipLink, usePageRelati
 import { ActionButton, Avatar, Card, ErrorText, ListGroup, ListRow, Loading, Row, Screen, StatTile, Txt, useColors } from '@/components/ui';
 import { Icon } from '@/components/icon';
 import { ParqAlert } from '@/components/parq-section';
+import { visitSummary } from '@/components/visit-list';
 import { SetsAlert } from '@/components/set-permission';
 import { TrainerSheet } from '@/components/trainer-picker';
 import {
@@ -16,6 +17,8 @@ import {
   useParq,
   useProgramHistory,
   useRelationshipMetrics,
+  useRelationshipVisits,
+  useTrainerNote,
   useTrainingProgress,
 } from '@/lib/api';
 import { formatDate } from '@/lib/credits';
@@ -58,6 +61,8 @@ export function RelationshipOverview({
   const [switching, setSwitching] = useState(false);
   const credits = useCredits(id);
   const metrics = useRelationshipMetrics(id);
+  const visits = useRelationshipVisits(id);
+  const note = useTrainerNote(id, rel?.myRole === 'trainer');
   const bodyVisible = rel ? canSeeBodyData(rel) : false;
   const measurements = useMeasurements(id, bodyVisible);
   const progress = useTrainingProgress(id, 4, bodyVisible);
@@ -70,6 +75,8 @@ export function RelationshipOverview({
     rels.refetch();
     credits.refetch();
     metrics.refetch();
+    visits.refetch();
+    if (rel?.myRole === 'trainer') note.refetch();
     history.refetch();
     if (rel?.status === 'active') profile.refetch();
     if (bodyVisible) {
@@ -104,7 +111,7 @@ export function RelationshipOverview({
   const topExercise = progress.data?.exercises.find((e) => e.workouts > 1 && e.last !== e.first) ?? progress.data?.exercises[0];
   const active = rel.status === 'active';
 
-  const go = (path: 'parq' | 'progress' | 'measurements' | 'sessions' | 'packages' | 'program' | 'programs' | 'permissions', params: Record<string, string> = {}) =>
+  const go = (path: 'parq' | 'progress' | 'measurements' | 'sessions' | 'classes' | 'packages' | 'note' | 'program' | 'programs' | 'permissions', params: Record<string, string> = {}) =>
     router.push({ pathname: `/relationship/[id]/${path}`, params: { id, ...params } } as Href);
   const currentAssignment = history.data?.find((a) => !a.endedAt);
   const since = currentAssignment
@@ -137,7 +144,7 @@ export function RelationshipOverview({
     <Row style={{ alignItems: 'stretch' }}>
       <StatTile icon="ticket" accent="orange" value={!c || c.packages.length === 0 ? '-' : String(c.remaining)} label="Kalan hak" />
       <StatTile icon="calendar" accent="green" value={m ? String(m.completedThisMonth) : '-'} label="Bu ay ders" />
-      <StatTile icon="scale" accent="purple" value={lastWeight !== null ? `${fmt(lastWeight)} kg` : '-'} label="Kilo" />
+      <StatTile icon="scale" accent="purple" value={lastWeight !== null ? fmt(lastWeight) : '-'} label="Kilo (kg)" />
     </Row>
   );
 
@@ -207,6 +214,15 @@ export function RelationshipOverview({
         }
         onPress={() => go('sessions')}
       />
+      {visits.data?.classes ? (
+        <ListRow
+          icon="users"
+          accent="teal"
+          title="Grup dersleri"
+          subtitle={visitSummary(visits.data.classes, 'Henüz grup dersi yok')}
+          onPress={() => go('classes')}
+        />
+      ) : null}
       <ListRow
         icon="package"
         accent="orange"
@@ -216,6 +232,15 @@ export function RelationshipOverview({
       />
       {pastCount > 0 ? (
         <ListRow icon="list" accent="teal" title="Eski programlar" subtitle={`${pastCount} program`} onPress={() => go('programs')} />
+      ) : null}
+      {isTrainer ? (
+        <ListRow
+          icon="pencil"
+          accent="purple"
+          title="Notlarım"
+          subtitle={note.data ? note.data.body.split('\n')[0] || 'Yalnızca senin gördüğün not' : ' '}
+          onPress={() => go('note')}
+        />
       ) : null}
       {isTrainer && active ? (
         <ListRow icon="key" accent="blue" title="İzinler" subtitle={permissionSummary(rel)} onPress={() => go('permissions')} />

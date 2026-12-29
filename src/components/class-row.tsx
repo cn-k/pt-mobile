@@ -6,18 +6,25 @@ import { formatTime } from '@/lib/dates';
 
 import { Alert } from './alert';
 import { Icon } from './icon';
-import { Button, Txt, useColors } from './ui';
+import { RoleDot } from './role-dot';
+import { Button, Row, Txt, useColors } from './ui';
 
 /** Takvimde bir grup dersi satırı: saat, ders adı, hoca, doluluk; üye buradan tek dokunuşla katılabilir. */
 export function ClassRow({
   gymClass: g,
   first = true,
   showSelf,
+  hideGym,
+  showRole,
 }: {
   gymClass: GymClass;
   first?: boolean;
   /** Bütün hocaların dersleri arasında kendi verdiğim derste hoca adı yerine "Sen" yazar. */
   showSelf?: boolean;
+  /** Listenin hepsi aynı şubedense şube adı yazılmaz. */
+  hideGym?: boolean;
+  /** Hoca adının yanında renkli nokta (salon takvimi). */
+  showRole?: boolean;
 }) {
   const c = useColors();
   const action = useClassAction();
@@ -49,9 +56,12 @@ export function ClassRow({
         <Txt bold numberOfLines={1} style={cancelled ? { textDecorationLine: 'line-through' } : undefined}>
           {g.title}
         </Txt>
-        <Txt muted size={14} numberOfLines={1}>
-          {[g.isTrainer ? (showSelf ? 'Sen' : null) : g.trainer.displayName, g.gym.name].filter(Boolean).join(' · ')}
-        </Txt>
+        <Row style={{ gap: 6 }}>
+          {showRole ? <RoleDot role="trainer" /> : null}
+          <Txt muted size={14} numberOfLines={1} style={{ flexShrink: 1 }}>
+            {[g.isTrainer ? (showSelf ? 'Sen' : null) : g.trainer.displayName, hideGym ? null : g.gym.name].filter(Boolean).join(' · ')}
+          </Txt>
+        </Row>
         <Txt size={14} color={g.myStatus && g.myStatus !== 'no_show' && !cancelled ? c.success : c.muted}>
           {[`${g.enrolled}/${g.capacity} kişi`, state].filter(Boolean).join(' · ')}
         </Txt>

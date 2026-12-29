@@ -88,15 +88,21 @@ function RootNavigator() {
           <Stack.Screen name="class/edit/[id]" options={modalOptions('Dersi düzenle')} />
           <Stack.Screen name="class/[id]" options={{ title: 'Grup dersi' }} />
           <Stack.Screen name="gym/[id]" options={{ title: 'Salon' }} />
+          <Stack.Screen name="gym-reports" options={{ title: 'Raporlar' }} />
           <Stack.Screen name="gym-trainer/[id]" options={{ title: 'Hoca' }} />
-          <Stack.Screen name="gym-student/[id]" options={{ title: 'Öğrenci' }} />
+          <Stack.Screen name="gym-student/[id]/index" options={{ title: 'Öğrenci' }} />
+          <Stack.Screen name="gym-student/[id]/packages" options={{ title: 'Paketler' }} />
+          <Stack.Screen name="gym-student/[id]/lessons" options={{ title: 'Dersler' }} />
+          <Stack.Screen name="gym-student/[id]/classes" options={{ title: 'Grup dersleri' }} />
           <Stack.Screen name="program/[id]" options={{ title: 'Program' }} />
           <Stack.Screen name="relationship/[id]/index" options={{ title: 'Öğrenci' }} />
           <Stack.Screen name="relationship/[id]/progress" options={{ title: 'Antrenman gelişimi' }} />
           <Stack.Screen name="relationship/[id]/measurements" options={{ title: 'Ölçümler' }} />
           <Stack.Screen name="relationship/[id]/parq" options={{ title: 'Sağlık formu' }} />
           <Stack.Screen name="relationship/[id]/sessions" options={{ title: 'Dersler' }} />
+          <Stack.Screen name="relationship/[id]/classes" options={{ title: 'Grup dersleri' }} />
           <Stack.Screen name="relationship/[id]/packages" options={{ title: 'Paketler' }} />
+          <Stack.Screen name="relationship/[id]/note" options={{ title: 'Notlarım' }} />
           <Stack.Screen name="relationship/[id]/permissions" options={{ title: 'İzinler' }} />
           <Stack.Screen name="relationship/[id]/programs" options={{ title: 'Eski programlar' }} />
           <Stack.Screen name="relationship/[id]/package/[packageId]" options={{ title: 'Paket' }} />

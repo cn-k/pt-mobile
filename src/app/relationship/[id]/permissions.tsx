@@ -128,7 +128,7 @@ function GymVisibilityCard({ rel }: { rel: Relationship }) {
             {isPrivate
               ? 'Salon yönetimi bu öğrenciyi, derslerini ve paketini görmez; ders saatlerinde seni sadece dolu görür.'
               : rel.gym
-                ? `${rel.gym.name} yönetimi bu öğrencinin derslerini, paketini ve ücretini görür, değiştiremez. Ölçümler, sağlık formu ve antrenmanlar görünmez.`
+                ? `${rel.gym.name} yönetimi bu öğrencinin derslerini, paketini ve ücretini görür. Ölçümler, sağlık formu ve antrenmanlar görünmez.`
                 : 'Öğrenci salonuna üye olursa dersleri, paketi ve ücreti salon yönetimine görünür. Görünmesin istiyorsan aç.'}
           </Txt>
         </View>

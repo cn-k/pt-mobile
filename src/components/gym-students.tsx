@@ -15,8 +15,8 @@ const SEARCH_FROM = 8;
 export const LOW_CREDITS = 2;
 const AWAY_DAYS = 14;
 
-export const lowCredits = (s: GymStudent) => s.work.some((w) => w.remaining !== null && w.remaining <= LOW_CREDITS);
-const unpaid = (s: GymStudent) =>
+export const lowCredits = (s: GymStudent) => s.work.some((w) => w.linked !== false && w.remaining !== null && w.remaining <= LOW_CREDITS);
+export const unpaid = (s: GymStudent) =>
   s.work.some((w) => w.packages.some((p) => p.status === 'active' && !p.expired && p.paid === false));
 /** Hiç gelmemiş üyede süre katıldığı günden sayılır. */
 const daysAway = (s: GymStudent) => daysBetween(new Date(s.lastVisitAt ?? s.joinedAt), new Date());
@@ -24,7 +24,7 @@ const daysAway = (s: GymStudent) => daysBetween(new Date(s.lastVisitAt ?? s.join
 const FILTERS = [
   { key: 'credits', label: 'Hakkı bitiyor', test: lowCredits },
   { key: 'unpaid', label: 'Ödemesi bekliyor', test: unpaid },
-  { key: 'away', label: `${AWAY_DAYS} gündür gelmedi`, test: (s: GymStudent) => daysAway(s) >= AWAY_DAYS },
+  { key: 'away', label: `${AWAY_DAYS} gündür gelmedi`, test: (s: GymStudent) => !s.former && daysAway(s) >= AWAY_DAYS },
 ] as const;
 
 /**
@@ -109,7 +109,12 @@ export function StudentRow({ item, gymId }: { item: GymStudent; gymId: string })
         <Avatar name={item.student.displayName} size={36} />
         <View style={{ flex: 1, gap: 2 }}>
           <Txt bold>{item.student.displayName}</Txt>
-          {item.work.map((w) => (
+          {item.former ? (
+            <Txt size={14} color={c.warning}>
+              Salondan ayrıldı, paketi sürüyor
+            </Txt>
+          ) : null}
+          {item.work.filter((w) => w.linked !== false || (w.remaining ?? 0) > 0).map((w) => (
             <Txt key={w.relationshipId} muted size={14}>
               {w.trainer.displayName} · {w.remaining === null ? 'Paket yok' : `${w.remaining} hak kaldı`}
             </Txt>
@@ -119,7 +124,7 @@ export function StudentRow({ item, gymId }: { item: GymStudent; gymId: string })
               Ödeme alınmadı
             </Txt>
           ) : null}
-          {away >= AWAY_DAYS ? (
+          {!item.former && away >= AWAY_DAYS ? (
             <Txt size={14} color={c.warning}>
               {item.lastVisitAt ? `${away} gündür gelmedi` : 'Üye olduğundan beri gelmedi'}
             </Txt>

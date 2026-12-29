@@ -4,11 +4,12 @@ import { StyleSheet, View } from 'react-native';
 
 import { Alert } from '@/components/alert';
 import { BusyTrainers, GymDay } from '@/components/gym-calendar';
+import { TrainerPackagesCard } from '@/components/gym-packages';
 import { CountTiles, MonthPicker } from '@/components/gym-stats';
 import { StudentRow } from '@/components/gym-students';
 import { Avatar, Button, Card, ErrorText, Loading, Row, Screen, SectionTitle, Txt, useColors } from '@/components/ui';
 import { WeekStrip } from '@/components/week-strip';
-import { errorMessage, useClasses, useGymSchedule, useGymStats, useGymStudents, useMe, useRemoveGymMember } from '@/lib/api';
+import { errorMessage, useClasses, useGymDetail, useGymSchedule, useGymStats, useGymStudents, useMe, useRemoveGymMember } from '@/lib/api';
 import { addDays, currentMonth, formatDayLong, isSameDay, startOfDay, startOfWeek } from '@/lib/dates';
 
 /** Öğrenci listesi ilk açılışta bu kadar satır gösterir. */
@@ -24,6 +25,8 @@ export default function GymTrainerScreen() {
   const [month, setMonth] = useState(initialMonth ?? currentMonth());
   const stats = useGymStats(gymId, month);
   const students = useGymStudents(gymId);
+  const detail = useGymDetail(gymId).data;
+  const packagesBy = detail?.packagesByTrainer?.[id];
   const remove = useRemoveGymMember(gymId);
   const [allStudents, setAllStudents] = useState(false);
 
@@ -40,7 +43,7 @@ export default function GymTrainerScreen() {
       </Screen>
     );
   }
-  const own = (students.data ?? []).filter((s) => s.work.some((w) => w.trainer.id === id));
+  const own = (students.data ?? []).filter((s) => s.work.some((w) => w.trainer.id === id && w.linked !== false));
   const shown = allStudents ? own : own.slice(0, FIRST_ROWS);
 
   function confirmRemove() {
@@ -86,7 +89,7 @@ export default function GymTrainerScreen() {
       <ErrorText error={stats.error} />
       {row ? <CountTiles counts={row.counts} /> : stats.isLoading ? <Loading /> : null}
       <Txt muted size={14}>
-        Yapılmış dersler sayılır. Hocanın özel öğrencileri ve salondan ayrılan öğrenciler sayılara girmez.
+        Yapılmış dersler sayılır. Hocanın özel öğrencileri sayılara girmez.
       </Txt>
 
       <SectionTitle>Haftalık program</SectionTitle>
@@ -116,6 +119,10 @@ export default function GymTrainerScreen() {
           />
         ) : null}
       </Card>
+
+      {detail?.packagesBy && packagesBy ? (
+        <TrainerPackagesCard gymId={gymId} trainerId={id} value={packagesBy} branch={detail.packagesBy} />
+      ) : null}
 
       <Button title="Salondan çıkar" variant="danger" loading={remove.isPending} onPress={confirmRemove} />
     </Screen>

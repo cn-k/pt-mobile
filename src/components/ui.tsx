@@ -514,15 +514,27 @@ export function ActionButton({
   );
 }
 
-/** Özet kutusu: renkli simge, büyük değer, kısa etiket. */
-export function StatTile({ icon, accent, value, label }: { icon: IconName; accent: Accent; value: string; label: string }) {
+/** Özet kutusu: renkli simge ve yanında büyük değer, altında kısa etiket. Üçlü sırada değer dar kalır; birimi etikete yazın. */
+export function StatTile({
+  icon,
+  accent,
+  value,
+  label,
+}: {
+  icon: IconName;
+  accent: Accent | 'danger';
+  value: string;
+  label: string;
+}) {
   const c = useColors();
   return (
     <Card style={{ flex: 1, gap: 6, padding: 12 }}>
-      <Icon name={icon} size={18} color={c.accent[accent]} />
-      <Txt bold size={20} numberOfLines={1}>
-        {value}
-      </Txt>
+      <Row>
+        <Icon name={icon} size={20} color={accent === 'danger' ? c.danger : c.accent[accent]} />
+        <Txt bold size={20} numberOfLines={1} style={{ flex: 1 }}>
+          {value}
+        </Txt>
+      </Row>
       <Txt muted size={12} numberOfLines={1}>
         {label}
       </Txt>

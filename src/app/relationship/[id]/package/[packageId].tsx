@@ -17,6 +17,8 @@ export default function PackageScreen() {
 
   if (credits.isLoading || !rel) return <Loading />;
   const p = credits.data?.packages.find((x) => x.id === packageId);
+  // Paketi yalnızca sahibi oluşturur, düzeltir ve kapatır.
+  const owner = p?.gym?.name ?? rel.trainer.displayName;
 
   return (
     <Screen
@@ -29,19 +31,19 @@ export default function PackageScreen() {
       <ErrorText error={credits.error ?? history.error} />
       {p ? (
         <>
-          <PackageCard relationshipId={id} p={p} canEdit={credits.data?.myRole === 'trainer'} />
+          <PackageCard relationshipId={id} p={p} canEdit={credits.data?.myRole === 'trainer' && !p.gym} />
           <SectionTitle>Geçmiş</SectionTitle>
           <Card>
-            {/* En yeniden en eskiye: kapanış üstte, oluşturma altta. Paketi yalnızca hoca oluşturup kapatabilir. */}
+            {/* En yeniden en eskiye: kapanış üstte, oluşturma altta. */}
             {p.status === 'closed' && p.closedAt ? (
-              <Event title="Paket kapatıldı" detail={`${formatDayLong(p.closedAt)} · ${rel.trainer.displayName}`} />
+              <Event title={p.moved ? 'Paket başka hocaya aktarıldı' : 'Paket kapatıldı'} detail={`${formatDayLong(p.closedAt)} · ${owner}`} />
             ) : null}
             {history.isLoading ? <Loading /> : null}
             {history.data
               ?.slice()
               .reverse()
-              .map((e) => <Entry key={e.id} e={e} trainerName={rel.trainer.displayName} />)}
-            <Event title="Paket oluşturuldu" amount={p.totalCredits} detail={`${formatDayLong(p.createdAt)} · ${rel.trainer.displayName}`} />
+              .map((e) => <Entry key={e.id} e={e} ownerName={owner} />)}
+            <Event title="Paket oluşturuldu" amount={p.totalCredits} detail={`${formatDayLong(p.createdAt)} · ${owner}`} />
           </Card>
         </>
       ) : (
@@ -71,9 +73,9 @@ function Event({ title, detail, amount, manual }: { title: string; detail: strin
 }
 
 /** Bir hak hareketi; derse bağlıysa dokununca ders açılır. */
-function Entry({ e, trainerName }: { e: LedgerEntry; trainerName: string }) {
+function Entry({ e, ownerName }: { e: LedgerEntry; ownerName: string }) {
   const c = useColors();
-  // Düzeltmeyi yalnızca hoca yapabilir.
+  // Düzeltmeyi yalnızca paketin sahibi yapabilir.
   const manual = e.kind === 'adjust';
   const when = e.sessionStartsAt
     ? `${formatDayLong(e.sessionStartsAt)} ${formatTime(e.sessionStartsAt)} dersi`
@@ -87,7 +89,7 @@ function Entry({ e, trainerName }: { e: LedgerEntry; trainerName: string }) {
         title={LEDGER_LABELS[e.kind]}
         amount={e.amount}
         manual={manual}
-        detail={[when, e.note, manual ? trainerName : null].filter(Boolean).join(' · ')}
+        detail={[when, e.note, manual ? ownerName : null].filter(Boolean).join(' · ')}
       />
     </Pressable>
   );
