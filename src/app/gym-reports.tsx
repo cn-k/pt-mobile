@@ -2,20 +2,37 @@ import { type Href, router, useLocalSearchParams } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { BarChart } from '@/components/bar-chart';
 import { BranchChips } from '@/components/branch-chips';
 import { occupancy } from '@/components/gym-stats';
-import { Icon } from '@/components/icon';
-import { Button, Card, ErrorText, Loading, Row, Screen, SectionTitle, Txt, useColors } from '@/components/ui';
+import { Icon, type IconName } from '@/components/icon';
+import {
+  type Accent,
+  Button,
+  Card,
+  ErrorText,
+  Loading,
+  Row,
+  Screen,
+  SectionTitle,
+  Segmented,
+  Txt,
+  useColors,
+} from '@/components/ui';
 import { type GymReport, type ReportPerson, useGymReport, useGymReportMonths, useGyms } from '@/lib/api';
 import { formatPrice } from '@/lib/credits';
-import { currentMonth, formatMonth } from '@/lib/dates';
+import { addMonths, currentMonth, formatMonth } from '@/lib/dates';
 
 /** Kişi ve hoca listeleri ilk açılışta bu kadar satır gösterir. */
 const FIRST_ROWS = 5;
+/** Grafikte en az bu kadar ay durur; az veride sütunlar ekranı kaplamasın. */
+const MIN_BARS = 6;
+
+type ReportMonth = { month: string; collected: number; lessons: number };
 
 const percent = (part: number, whole: number) => (whole > 0 ? `%${Math.round((part / whole) * 100)}` : '-');
 
-/** Yöneticinin aylık raporları: üstte ay kartları, altında seçilen ayın bütün sayıları. Şube seçilmezse bütün şubeler. */
+/** Yöneticinin aylık raporları: üstte ay kartları ve aylık grafik, altında seçilen ayın bütün sayıları. Şube seçilmezse bütün şubeler. */
 export default function GymReportsScreen() {
   const params = useLocalSearchParams<{ gymId?: string }>();
   const managed = (useGyms().data ?? []).filter((g) => g.roles.includes('manager'));
@@ -44,6 +61,7 @@ export default function GymReportsScreen() {
       />
       <ErrorText error={months.error ?? report.error} />
       {months.data ? <MonthCards months={months.data} value={month} onChange={setMonth} /> : null}
+      {months.data && months.data.length > 1 ? <MonthChart months={months.data} value={month} onChange={setMonth} /> : null}
       {report.data ? <Details key={`${gymId}-${month}`} r={report.data} /> : report.isLoading ? <Loading /> : null}
     </Screen>
   );
@@ -55,7 +73,7 @@ function MonthCards({
   value,
   onChange,
 }: {
-  months: { month: string; collected: number; lessons: number }[];
+  months: ReportMonth[];
   value: string;
   onChange: (month: string) => void;
 }) {
@@ -104,13 +122,62 @@ function MonthCards({
   );
 }
 
+/** Aylara göre tahsilat ya da ders sütunları, eskiden yeniye. Sütuna dokununca o ay seçilir. */
+function MonthChart({ months, value, onChange }: { months: ReportMonth[]; value: string; onChange: (month: string) => void }) {
+  const c = useColors();
+  const [picked, setPicked] = useState<'money' | 'lessons'>('money');
+  // Paketleri hocalar giriyorsa salonun tahsilatı yoktur; yalnızca dersler çizilir.
+  const hasMoney = months.some((m) => m.collected > 0);
+  const kind = hasMoney ? picked : 'lessons';
+  const recorded = new Set(months.map((m) => m.month));
+  const bars: ReportMonth[] = [...months];
+  while (bars.length < MIN_BARS) bars.push({ month: addMonths(bars[bars.length - 1].month, -1), collected: 0, lessons: 0 });
+  bars.reverse();
+  return (
+    <Card>
+      {hasMoney ? (
+        <Segmented
+          options={[
+            { key: 'money', label: 'Tahsilat' },
+            { key: 'lessons', label: 'Dersler' },
+          ]}
+          value={kind}
+          onChange={setPicked}
+        />
+      ) : (
+        <Txt bold>Aylara göre dersler</Txt>
+      )}
+      <BarChart
+        height={110}
+        series={[
+          kind === 'money'
+            ? { key: kind, color: c.accent.green, values: bars.map((m) => m.collected) }
+            : { key: kind, color: c.accent.blue, values: bars.map((m) => m.lessons) },
+        ]}
+        labels={bars.map((m) => `${formatMonth(m.month)}: ${kind === 'money' ? formatPrice(m.collected) : `${m.lessons} ders`}`)}
+        selected={bars.findIndex((m) => m.month === value)}
+        onSelect={(i) => {
+          if (recorded.has(bars[i].month)) onChange(bars[i].month);
+        }}
+      />
+      <View style={{ flexDirection: 'row', gap: 4 }}>
+        {bars.map((m) => (
+          <Txt key={m.month} muted={m.month !== value} bold={m.month === value} size={11} numberOfLines={1} style={{ flex: 1, textAlign: 'center' }}>
+            {formatMonth(m.month).slice(0, 3)}
+          </Txt>
+        ))}
+      </View>
+    </Card>
+  );
+}
+
 function Details({ r }: { r: GymReport }) {
   const c = useColors();
   const { money, credits, renewals, lessons, members, today } = r;
   const held = lessons.lessons + lessons.noShow;
   return (
     <>
-      <Section title="Tahsilat">
+      <Section title="Tahsilat" icon="money" accent="green">
         <Headline value={formatPrice(money.collected)} label={`${money.collectedPackages} paketin ödemesi alındı`} />
         <Line label="Satılan paket" value={`${money.soldPackages} · ${formatPrice(money.soldAmount)}`} />
         <Line
@@ -128,8 +195,9 @@ function Details({ r }: { r: GymReport }) {
         ) : null}
       </Section>
 
-      <Section title="Paket yenileme">
+      <Section title="Paket yenileme" icon="repeat" accent="purple">
         <Headline value={percent(renewals.renewed, renewals.ended - renewals.waiting.length)} label="Yenileme oranı" />
+        <Ratio part={renewals.renewed} whole={renewals.ended - renewals.waiting.length} accent="purple" />
         <Line label="Biten paket" value={String(renewals.ended)} />
         <Line label="Yenilenen" value={String(renewals.renewed)} />
         <Line label="Bekleniyor" value={String(renewals.waiting.length)} />
@@ -139,7 +207,7 @@ function Details({ r }: { r: GymReport }) {
         <Note>Paketi bittikten sonra 14 gün içinde yeni paket alan yenilemiş sayılır. Süresi dolmayanlar orana girmez.</Note>
       </Section>
 
-      <Section title="Ders hakları">
+      <Section title="Ders hakları" icon="ticket" accent="orange">
         <Line label="Satılan hak" value={String(credits.sold)} />
         <Line label="Kullanılan hak" value={String(credits.used)} />
         <Line label="Yanan hak" value={String(credits.burned)} />
@@ -152,16 +220,18 @@ function Details({ r }: { r: GymReport }) {
         <Note>Yanan hak: gelinmeyen ya da geç iptal edilen dersler. Hocaların girdiği paketler dahil.</Note>
       </Section>
 
-      <Section title="Dersler">
+      <Section title="Dersler" icon="checklist" accent="blue">
         <Line label="Yapılan özel ders" value={String(lessons.lessons)} />
         <Line label="Yapılan grup dersi" value={String(lessons.classes)} />
         <Line label="Grup dersi doluluğu" value={occupancy(lessons)} />
+        <Ratio part={lessons.classSeats} whole={lessons.classCapacity} accent="blue" />
         <Line label="Özel derse gelme oranı" value={percent(lessons.lessons, held)} />
+        <Ratio part={lessons.lessons} whole={held} accent="blue" />
         <Line label="Gelinmeyen özel ders" value={String(lessons.noShow)} />
         <Line label="İptal edilen ders" value={String(lessons.cancelled)} />
       </Section>
 
-      <Section title="Üyeler">
+      <Section title="Üyeler" icon="users" accent="teal">
         <Line label="Yeni üye" value={String(members.new)} />
         <Line label="En az bir derse gelen" value={String(members.attending)} />
         {today ? (
@@ -172,7 +242,7 @@ function Details({ r }: { r: GymReport }) {
         ) : null}
       </Section>
 
-      <SectionTitle>Hocalar</SectionTitle>
+      <SectionHeader title="Hocalar" icon="person" accent="pink" />
       <Trainers r={r} />
       <Txt muted size={14}>
         Yapılmış dersler sayılır; hocaların özel öğrencileri sayılara girmez.
@@ -265,12 +335,35 @@ function People({ title, people }: { title: string; people: ReportPerson[] }) {
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ children, ...header }: { title: string; icon: IconName; accent: Accent; children: ReactNode }) {
   return (
     <>
-      <SectionTitle>{title}</SectionTitle>
+      <SectionHeader {...header} />
       <Card style={{ gap: 10 }}>{children}</Card>
     </>
+  );
+}
+
+function SectionHeader({ title, icon, accent }: { title: string; icon: IconName; accent: Accent }) {
+  const c = useColors();
+  return (
+    <Row style={{ alignItems: 'flex-end', gap: 4, marginLeft: 4 }}>
+      <Icon name={icon} size={18} color={c.accent[accent]} />
+      <SectionTitle>{title}</SectionTitle>
+    </Row>
+  );
+}
+
+/** Oranın altındaki ince çubuk; oran hesaplanamıyorsa (payda 0) çıkmaz. Sayı zaten yazıldığı için ekran okuyucuya kapalı. */
+function Ratio({ part, whole, accent }: { part: number; whole: number; accent: Accent }) {
+  const c = useColors();
+  if (whole <= 0) return null;
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: 6, borderRadius: 3, backgroundColor: c.border }}>
+      <View
+        style={{ height: 6, borderRadius: 3, width: `${Math.min(100, (part / whole) * 100)}%`, backgroundColor: c.accent[accent] }}
+      />
+    </View>
   );
 }
 
