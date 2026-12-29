@@ -7,7 +7,9 @@ appId: host.exp.exponent
     env: { EMAIL: "${TRAINER}" }
 - assertVisible: "Yanıtsız kalanlar"
 - tapOn: "Ders yapıldı"
-- tapOn: { text: "Ders yapıldı|Evet|İşaretle|Onayla", optional: true }
+# It asks first: a credit is used.
+- assertVisible: "Ders yapıldı mı\\?"
+- tapOn: "Yapıldı"
 - assertNotVisible: "Yanıtsız kalanlar"
 - tapOn: "Profil"
 - runFlow: ../parts/sign-out.yaml

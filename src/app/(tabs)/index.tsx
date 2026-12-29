@@ -242,7 +242,14 @@ function UnansweredRequests({ sessions }: { sessions: Session[] }) {
                 title="Ders yapıldı"
                 disabled={busy}
                 onPress={() =>
-                  attendance.mutate({ id: s.id, attended: true }, { onError: (e) => Alert.alert('Hata', errorMessage(e)) })
+                  Alert.alert('Ders yapıldı mı?', 'Ders geçmişe işlenir, paketten 1 hak düşer ve öğrenciye haber verilir.', [
+                    { text: 'Vazgeç', style: 'cancel' },
+                    {
+                      text: 'Yapıldı',
+                      onPress: () =>
+                        attendance.mutate({ id: s.id, attended: true }, { onError: (e) => Alert.alert('Hata', errorMessage(e)) }),
+                    },
+                  ])
                 }
               />
             </View>
