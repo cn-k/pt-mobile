@@ -47,7 +47,7 @@ Aşağıda yalnızca değişen yerler var; yazmayan bölümler aynı kalır. **[
 
 **[DEĞİŞTİ]** Silinenlerin sayıldığı cümle:
 
-> Hesabınızı Profil ekranından silebilirsiniz: e-posta, telefon, doğum tarihi, cinsiyet, boy, ölçümleriniz, sağlık formunuz, beslenme bilgileriniz, kendi antrenmanlarınız ve hocalarınızın sizin için tuttuğu notlar silinir. Yazdığınız programlar, adınız "(hesap silindi)" ekiyle kalacak şekilde saklanır.
+> Hesabınızı Profil ekranından silebilirsiniz: e-posta, telefon, doğum tarihi, cinsiyet, boy, ölçümleriniz, sağlık formunuz, beslenme bilgileriniz, kendi antrenmanlarınız ve hocalarınızın sizin için tuttuğu notlar silinir. Bir öğrenciye atadığınız programlar, o öğrencinin geçmişi bozulmasın diye kalır; diğer programlarınız silinir.
 
 **[DEĞİŞTİ]** Rızanın geri alındığı cümle:
 
@@ -71,10 +71,10 @@ Aşağıda yalnızca değişen yerler var; yazmayan bölümler aynı kalır. **[
 
 > E-posta, telefon, doğum tarihi, cinsiyet, boy, vücut ölçümleriniz, sağlık formunuz (PAR-Q+), beslenme bilgileriniz, kendi antrenmanlarınız ve hocalarınızın sizin için tuttuğu notlar silinir; aktif çalışmalarınız sona erer.
 
-## 3. Kodda düzeltilmesi gerekenler
+## 3. Kodda düzeltilenler (2026-12-30)
 
-- [ ] Hesap silinince kişinin yazdığı programlar silinmiyor (`AccountService.kt`). Hocanın programı öğrencilerine atanmış olabileceği için kalması gerekebilir; hiçbir öğrenciye atanmamış programlar silinebilir. Silinirse yukarıdaki "Yazdığınız programlar…" cümlesi değişir.
-- [ ] Metin değişince çıkan onay ekranında rıza kutusu, eskiden rıza vermiş kişide işaretli geliyor (`privacy-gate.tsx`). Rızanın kapsamı genişlediği için boş gelmeli. Ama boş bırakıp devam eden kişinin ölçümleri silinir; önce uyarı gösterilmeli.
+- [x] Hesap silinince hiçbir öğrenciye atanmamış programlar da siliniyor.
+- [x] Metin değişince çıkan onay ekranında rıza kutusu artık boş geliyor; daha önce rıza veren kişi işaretlemeden devam ederse sağlık verilerinin silineceği söylenip onay isteniyor.
 
 ## 4. Hukukçuya sorulacaklar
 
@@ -92,4 +92,4 @@ Aşağıda yalnızca değişen yerler var; yazmayan bölümler aynı kalır. **[
 - [ ] `src/components/privacy-gate.tsx` rıza kutusu ve özet
 - [ ] `pt-server` `src/main/resources/privacy.json` ve `web/PublicPages.kt` hesap silme sayfası
 - [ ] `cn-k.github.io/fitle` `privacy.html` ve `delete-account.html`
-- [ ] Soru 1'in cevabına göre: eski rızası olanlara beslenmeden önce yeniden sormak
+- [ ] Soru 1'in cevabına göre: beslenme rızası ayrıysa ayrı kutu (yeni metinle rıza zaten herkesten yeniden isteniyor)
