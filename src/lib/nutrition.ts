@@ -29,6 +29,10 @@ export function formatAmount(n: number, digits = 1): string {
   return n.toLocaleString('tr-TR', { maximumFractionDigits: digits });
 }
 
+/** "110 g protein · 212 g karbonhidrat · 61 g yağ" */
+export const macroText = (t: { proteinG: number; carbG: number; fatG: number }): string =>
+  `${formatAmount(t.proteinG)} g protein · ${formatAmount(t.carbG)} g karbonhidrat · ${formatAmount(t.fatG)} g yağ`;
+
 /** Boş ya da sayı olmayan metin null. */
 export function numberOrNull(text: string): number | null {
   const n = parseNumber(text);

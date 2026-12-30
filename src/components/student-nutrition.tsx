@@ -12,10 +12,11 @@ import {
   useStudentNutritionDay,
 } from '@/lib/api';
 import { formatDayLong } from '@/lib/dates';
-import { amountText, FOOD_SOURCES, formatAmount, MEALS, numberOrNull } from '@/lib/nutrition';
+import { amountText, FOOD_SOURCES, formatAmount, macroText, MEALS } from '@/lib/nutrition';
 
 import { Icon } from './icon';
-import { Button, Card, ErrorText, Field, ListSkeleton, Loading, Row, Screen, SectionTitle, Txt, useColors } from './ui';
+import { parseTarget, TargetFields, targetText } from './target-fields';
+import { Button, Card, ErrorText, ListSkeleton, Loading, Row, Screen, SectionTitle, Txt, useColors } from './ui';
 
 /** Hocanın gördüğü beslenme: hedef (onayla / değiştir) ve öğrenci izin verdiyse günlük toplamlar. */
 export function StudentNutritionView({ rel }: { rel: Relationship }) {
@@ -94,8 +95,11 @@ function TargetCard({ relationshipId, n }: { relationshipId: string; n: StudentN
             <Txt bold size={26}>
               {formatAmount(target.kcal)}
             </Txt>
-            <Txt muted>kcal · {formatAmount(target.proteinG)} g protein</Txt>
+            <Txt muted>kcal</Txt>
           </Row>
+          <Txt muted size={14}>
+            {macroText(target)}
+          </Txt>
           <Txt size={13} color={pending ? c.warning : c.muted}>
             {target.setBy === 'trainer'
               ? 'Hedefi hocası belirledi'
@@ -147,23 +151,12 @@ function TargetCard({ relationshipId, n }: { relationshipId: string; n: StudentN
 
 function TargetForm({ relationshipId, n, onClose }: { relationshipId: string; n: StudentNutrition; onClose: () => void }) {
   const save = useSetStudentTarget(relationshipId);
-  const [kcalText, setKcalText] = useState(n.target ? String(n.target.kcal) : '');
-  const [proteinText, setProteinText] = useState(n.target ? String(n.target.proteinG) : '');
-  const kcal = numberOrNull(kcalText);
-  const protein = numberOrNull(proteinText);
-  const tooLow = kcal !== null && kcalText.length === 4 && n.minKcal !== null && kcal < n.minKcal;
-  const valid = kcal !== null && Number.isInteger(kcal) && protein !== null && Number.isInteger(protein) && !tooLow;
+  const [text, setText] = useState(targetText(n.target));
+  const value = parseTarget(text, n.minKcal);
   return (
     <Card>
       <Txt bold>Günlük hedef</Txt>
-      <Row style={{ alignItems: 'flex-start' }}>
-        <View style={{ flex: 1 }}>
-          <Field label="Kalori (kcal)" value={kcalText} onChangeText={setKcalText} keyboardType="number-pad" maxLength={4} error={tooLow ? `En az ${formatAmount(n.minKcal!)}` : null} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Field label="Protein (g)" value={proteinText} onChangeText={setProteinText} keyboardType="number-pad" maxLength={3} />
-        </View>
-      </Row>
+      <TargetFields text={text} onChange={setText} minKcal={n.minKcal} />
       <Txt muted size={13}>
         {n.minKcal !== null ? `En az ${formatAmount(n.minKcal)} kcal. ` : ''}Kaydedince hemen geçerli olur ve öğrencine bildirim gider.
       </Txt>
@@ -175,9 +168,9 @@ function TargetForm({ relationshipId, n, onClose }: { relationshipId: string; n:
         <View style={{ flex: 1 }}>
           <Button
             title="Kaydet"
-            disabled={!valid}
+            disabled={!value}
             loading={save.isPending}
-            onPress={() => save.mutate({ kcal: kcal!, proteinG: protein! }, { onSuccess: onClose })}
+            onPress={() => save.mutate(value!, { onSuccess: onClose })}
           />
         </View>
       </Row>

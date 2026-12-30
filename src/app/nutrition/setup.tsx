@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { Alert } from '@/components/alert';
 import { ChoiceList } from '@/components/choice-list';
 import { ShareLog } from '@/components/share-log';
+import { parseTarget, TargetFields, targetText } from '@/components/target-fields';
 import { Button, Card, Chip, ErrorText, Field, Loading, Row, Screen, Txt, useColors, Wrap } from '@/components/ui';
 import {
   type Activity,
@@ -50,8 +51,7 @@ function Wizard({ n }: { n: Nutrition }) {
   const [activity, setActivity] = useState<Activity | null>(n.activity);
   // Sağlık sorusu her seferinde yeniden sorulur.
   const [risk, setRisk] = useState<'yes' | 'no' | null>(null);
-  const [kcalText, setKcalText] = useState('');
-  const [proteinText, setProteinText] = useState('');
+  const [target, setTarget] = useState(targetText(null));
   const [relationshipId, setRelationshipId] = useState(
     n.relationshipId ?? (n.trainers.length === 1 ? n.trainers[0].relationshipId : null),
   );
@@ -70,8 +70,8 @@ function Wizard({ n }: { n: Nutrition }) {
   const weightValid = weight !== null && weight >= 25 && weight <= 400;
   const minor = age !== null && age < 18;
   const blocked = minor || risk === 'yes';
-  const kcal = numberOrNull(kcalText);
-  const protein = numberOrNull(proteinText);
+  const minKcal = calculate.data?.minKcal ?? null;
+  const targetValue = parseTarget(target, minKcal);
 
   const current = STEPS[step];
   const ready = {
@@ -80,7 +80,7 @@ function Wizard({ n }: { n: Nutrition }) {
     activity: activity !== null,
     health: risk !== null,
     result:
-      (blocked || (kcal !== null && Number.isInteger(kcal) && protein !== null && Number.isInteger(protein))) &&
+      (blocked || targetValue !== null) &&
       (n.trainers.length === 0 || relationshipId !== null),
   }[current];
 
@@ -99,8 +99,7 @@ function Wizard({ n }: { n: Nutrition }) {
       if (gender !== n.gender || birthDate !== n.birthDate) await updateMe.mutateAsync({ gender: gender!, birthDate: birthDate! });
       if (!blocked) {
         const s = await calculate.mutateAsync(answers());
-        setKcalText(String(s.kcal));
-        setProteinText(String(s.proteinG));
+        setTarget(targetText(s));
       }
       setStep(4);
     } catch {
@@ -113,7 +112,7 @@ function Wizard({ n }: { n: Nutrition }) {
       {
         ...answers(),
         confirmWeight,
-        ...(blocked ? {} : { kcal: kcal!, proteinG: protein! }),
+        ...(blocked ? {} : targetValue!),
         ...(relationshipId ? { relationshipId, shareLog } : {}),
       },
       {
@@ -281,21 +280,14 @@ function Wizard({ n }: { n: Nutrition }) {
                   {formatAmount(calculate.data.kcal)} kcal. İstersen değiştir.
                 </Txt>
               ) : null}
-              <Row style={{ alignItems: 'flex-start' }}>
-                <View style={{ flex: 1 }}>
-                  <Field label="Kalori (kcal)" value={kcalText} onChangeText={setKcalText} keyboardType="number-pad" maxLength={4} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Field label="Protein (g)" value={proteinText} onChangeText={setProteinText} keyboardType="number-pad" maxLength={3} />
-                </View>
-              </Row>
+              <TargetFields text={target} onChange={setTarget} minKcal={minKcal} />
               {n.target?.setBy === 'trainer' ? (
                 <Txt size={13} color={c.warning}>
                   Kaydedersen hocanın belirlediği {formatAmount(n.target.kcal)} kcal hedefinin yerine geçer.
                 </Txt>
               ) : null}
               <Txt muted size={12}>
-                Bu bir tahmindir, tıbbi tavsiye değildir. Hesap: Mifflin-St Jeor formülü (1990) ve hareket düzeyi; protein kilo başına 1,6 g.
+                Bu bir tahmindir, tıbbi tavsiye değildir. Hesap: Mifflin-St Jeor formülü (1990) ve hareket düzeyi; protein kilo başına 1,6 g, kalorinin %30 kadarı yağ, kalanı karbonhidrat.
               </Txt>
             </>
           )}

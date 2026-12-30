@@ -619,10 +619,12 @@ export type FoodInput = {
   portions?: { label: string; grams: number }[];
 };
 
-export type NutritionTarget = {
+/** Karbonhidrat girilmez; kalan kaloriden hesaplanır. */
+export type TargetInput = { kcal: number; proteinG: number; fatG: number };
+
+export type NutritionTarget = TargetInput & {
   id: string;
-  kcal: number;
-  proteinG: number;
+  carbG: number;
   setBy: 'student' | 'trainer';
   approval: 'none' | 'pending' | 'approved';
   createdAt: string;
@@ -641,6 +643,8 @@ export type Nutrition = {
   /** Hedef verilmeme nedeni. */
   targetBlocked: 'minor' | 'health' | null;
   target: NutritionTarget | null;
+  /** Güncel kiloyla sihirbazın önerisi. */
+  suggestion: NutritionSuggestion | null;
   /** Takip edebilecek aktif hocalar. */
   trainers: { relationshipId: string; name: string }[];
   /** Takip eden hoca. */
@@ -658,11 +662,12 @@ export type NutritionSetup = {
   confirmWeight?: boolean;
   kcal?: number;
   proteinG?: number;
+  fatG?: number;
   relationshipId?: string;
   shareLog?: boolean;
 };
 
-export type NutritionSuggestion = { restingKcal: number; maintenanceKcal: number; kcal: number; proteinG: number; minKcal: number };
+export type NutritionSuggestion = TargetInput & { restingKcal: number; maintenanceKcal: number; carbG: number; minKcal: number };
 
 /** Değerler yenen miktar içindir. */
 export type FoodLogEntry = {
@@ -2111,6 +2116,10 @@ export function useCalculateNutrition() {
 export const useSetupNutrition = () =>
   useNutritionMutation((body: NutritionSetup) => api<Nutrition>('/api/nutrition', { method: 'PUT', body }));
 
+/** Sihirbazı yeniden açmadan hedefi elle değiştirir. */
+export const useSetNutritionTarget = () =>
+  useNutritionMutation((body: TargetInput) => api<Nutrition>('/api/nutrition/target', { method: 'PUT', body }));
+
 /** Hedefi ve hocanın görmesini kapatır; geçmiş kayıtlar silinmez. */
 export const useStopNutrition = () => useNutritionMutation((_: void) => api<Nutrition>('/api/nutrition', { method: 'DELETE' }));
 
@@ -2199,7 +2208,7 @@ function useStudentTargetMutation<TVars>(relationshipId: string, method: string,
 }
 
 export const useSetStudentTarget = (relationshipId: string) =>
-  useStudentTargetMutation<{ kcal: number; proteinG: number }>(relationshipId, 'PUT', '');
+  useStudentTargetMutation<TargetInput>(relationshipId, 'PUT', '');
 
 /** Yalnızca ekranda görülen hedef onaylanır; değiştiyse 409. */
 export const useApproveStudentTarget = (relationshipId: string) =>

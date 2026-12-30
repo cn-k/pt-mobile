@@ -69,7 +69,9 @@ Hoca yemek listesi ya da diyet yazmaz. Arayüzde "diyet" yerine "beslenme", "hed
 - Hareket katsayıları: az 1,2 / hafif 1,375 / orta 1,55 / çok 1,725. Hedefe göre: ver %15 eksik, koru aynı, al %10 fazla. Protein kilo başına 1,6 g.
 - Cinsiyeti "diğer" olanda kadın ve erkek formülünün ortası kullanılır.
 - Hocanın onay ekranında "Onayla" ve "Değiştir" vardır, "Reddet" yoktur. Hocayla çalışma bitince hedef geçerli kalır, onay istenmez.
-- Kaloriyle birlikte kiloya göre protein hedefi önerilir; ikisi birlikte kaydedilir, onay varsa birlikte onaylanır.
+- Kalori, protein, yağ ve karbonhidrat birlikte önerilir, kaydedilir ve onaylanır. Yağ kalorinin %30'u; karbonhidrat girilmez ve saklanmaz, kalan kaloridir (protein ve karbonhidrat 4, yağ 9 kcal/g), böylece toplam hep kaloriyi tutar.
+- İlk kurulum sihirbazla yapılır (sağlık soruları orada). Sonra öğrenci Beslenme ayarlarında "Elle değiştir" ile kalori, protein ve yağı yazar, "Önerilene dön" güncel öneriyi getirir. Hoca da aynı alanları değiştirir. Alt sınır ve onay elle girişte de geçerlidir; aynı değerler yeniden onaya gitmez.
+- Günlük ekranda çubuk yalnızca kalori ve proteinde; karbonhidrat ve yağ "35 / 213 g" yazar.
 - Antrenman kalorisi ayrıca eklenmez (hareket düzeyi zaten içerir).
 - Hedef aşılınca suçlayıcı dil ve kırmızı uyarı yok: "Hedefin 200 kcal üstünde".
 

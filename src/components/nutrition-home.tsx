@@ -152,7 +152,9 @@ function Summary({ n, totals }: { n: Nutrition; totals: NutritionTotals }) {
         </Row>
         {target ? <Bar value={totals.proteinG / target.proteinG} color={c.accent.green} /> : null}
         <Txt muted size={13}>
-          Karbonhidrat {formatAmount(totals.carbG)} g · Yağ {formatAmount(totals.fatG)} g
+          Karbonhidrat {formatAmount(totals.carbG)}
+          {target ? ` / ${formatAmount(target.carbG)}` : ''} g · Yağ {formatAmount(totals.fatG)}
+          {target ? ` / ${formatAmount(target.fatG)}` : ''} g
         </Txt>
       </View>
       {target?.approval === 'pending' ? (

@@ -1,18 +1,22 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
 
 import { Alert } from '@/components/alert';
 import { ShareLog } from '@/components/share-log';
-import { Button, Card, ErrorText, Loading, Screen, Txt } from '@/components/ui';
+import { parseTarget, TargetFields, type TargetText, targetText } from '@/components/target-fields';
+import { Button, Card, ErrorText, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
 import { WeightForm } from '@/components/weight-form';
 import {
   errorMessage,
   type Nutrition,
   useNutrition,
   useNutritionSharing,
+  useSetNutritionTarget,
   useStopNutrition,
 } from '@/lib/api';
 import { formatDayLong } from '@/lib/dates';
-import { FOOD_SOURCES, formatAmount } from '@/lib/nutrition';
+import { FOOD_SOURCES, formatAmount, macroText } from '@/lib/nutrition';
 
 export default function NutritionSettingsScreen() {
   const query = useNutrition();
@@ -37,13 +41,7 @@ export default function NutritionSettingsScreen() {
       <ErrorText error={query.error} />
       {n?.active ? (
         <>
-          <Card>
-            <Txt bold>Günlük hedefin</Txt>
-            <Txt muted>
-              {n.target ? `${formatAmount(n.target.kcal)} kcal · ${formatAmount(n.target.proteinG)} g protein` : 'Hedefin yok'}
-            </Txt>
-            <Button small title="Yeniden hesapla ya da değiştir" onPress={() => router.push('/nutrition/setup')} />
-          </Card>
+          <TargetCard n={n} />
           <WeightCard n={n} />
           {n.trainers.length > 0 ? (
             <Card>
@@ -67,6 +65,76 @@ export default function NutritionSettingsScreen() {
         </>
       ) : null}
     </Screen>
+  );
+}
+
+function TargetCard({ n }: { n: Nutrition }) {
+  const c = useColors();
+  const save = useSetNutritionTarget();
+  const [text, setText] = useState<TargetText | null>(null);
+  const minKcal = n.suggestion?.minKcal ?? null;
+  const value = text ? parseTarget(text, minKcal) : null;
+
+  if (!text) {
+    return (
+      <Card>
+        <Txt bold>Günlük hedefin</Txt>
+        {n.target ? (
+          <>
+            <Txt bold size={17}>
+              {formatAmount(n.target.kcal)} kcal
+            </Txt>
+            <Txt muted size={14}>
+              {macroText(n.target)}
+            </Txt>
+          </>
+        ) : (
+          <Txt muted>Hedefin yok</Txt>
+        )}
+        <Row>
+          {n.targetBlocked ? null : (
+            <View style={{ flex: 1 }}>
+              <Button
+                small
+                title="Elle değiştir"
+                onPress={() => {
+                  save.reset();
+                  setText(targetText(n.target ?? n.suggestion));
+                }}
+              />
+            </View>
+          )}
+          <View style={{ flex: 1 }}>
+            <Button small title="Yeniden hesapla" onPress={() => router.push('/nutrition/setup')} />
+          </View>
+        </Row>
+      </Card>
+    );
+  }
+
+  const suggested = n.suggestion ? targetText(n.suggestion) : null;
+  return (
+    <Card>
+      <Txt bold>Günlük hedefin</Txt>
+      <TargetFields text={text} onChange={setText} minKcal={minKcal} />
+      {suggested && JSON.stringify(suggested) !== JSON.stringify(text) ? (
+        <Button small title={`Önerilene dön (${formatAmount(n.suggestion!.kcal)} kcal)`} onPress={() => setText(suggested)} />
+      ) : null}
+      {n.target?.setBy === 'trainer' ? (
+        <Txt size={13} color={c.warning}>
+          Kaydedersen hocanın belirlediği hedefin yerine geçer.
+        </Txt>
+      ) : null}
+      <ErrorText error={save.error} />
+      <Row>
+        <View style={{ flex: 1 }}>
+          <Button title="Vazgeç" disabled={save.isPending} onPress={() => setText(null)} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button title="Kaydet" disabled={!value} loading={save.isPending} onPress={() => save.mutate(value!, { onSuccess: () => setText(null) })} />
+        </View>
+      </Row>
+    </Card>
   );
 }
 
