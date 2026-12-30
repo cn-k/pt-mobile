@@ -22,7 +22,7 @@ export const ACTIVITIES: { key: Activity; label: string; hint: string }[] = [
   { key: 'high', label: 'Çok', hint: 'Haftada 6-7 gün yoğun spor ya da bedensel iş' },
 ];
 
-export const FOOD_SOURCES = 'Değerler yaklaşıktır. Kaynak: USDA FoodData Central ve TürKomp; ev yemekleri malzemelerinden hesaplanır.';
+export const FOOD_SOURCES = 'Değerler yaklaşıktır. Kaynak: USDA FoodData Central; ev yemekleri malzemelerinden hesaplanır.';
 
 /** 1450 → "1.450"; en fazla bir ondalık. */
 export function formatAmount(n: number, digits = 1): string {
