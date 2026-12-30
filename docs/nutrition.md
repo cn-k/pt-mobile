@@ -1,8 +1,6 @@
 # Beslenme bölümü: tasarım notu
 
-Durum (2026-12-30): tasarım aşamasında, kod yazılmadı. Grup dersi işi bittikten sonra ayrı bir dalda başlanacak.
-
-**Kararlaştırıldı** = kullanıcıyla konuşulup kabul edildi. **Öneri** = henüz tek tek onaylanmadı, başlamadan önce gözden geçirilecek.
+Durum (2026-12-30): `feature/beslenme` dalında (iki depoda da). Sunucu ve 250 yemeklik liste yazıldı (V47, V48); mobil ekranlar sırada.
 
 ## Amaç
 
@@ -18,7 +16,7 @@ Hoca yemek listesi ya da diyet yazmaz. Arayüzde "diyet" yerine "beslenme", "hed
 - **Yemek ekleme:** yemek aranır, gram ya da porsiyon yazılır, kalori kendiliğinden hesaplanır.
 
 ### Yemekler
-- Başlangıçta yaklaşık 150 hazır yemek: kalori, protein, karbonhidrat, yağ, porsiyon.
+- 250 hazır yemek: kalori, protein, karbonhidrat, yağ, porsiyon. Önce USDA FoodData Central, ev yemekleri malzemelerinden hesaplanır, USDA'da birebir olmayan 36 Türk gıdası TürKomp'tan. Her yemeğin kaynağı `foods.source` ve `source_ref`'te. Liste ve tarifler `pt-server/scripts/foods/`.
 - Liste sunucuda durur (hazır egzersizler gibi migration ile eklenir); yeni yemek eklemek uygulama güncellemesi istemez.
 - Değerler 100 gram üzerinden saklanır, porsiyonlar bunun üstüne tanımlanır (ör. "1 kase = 250 g").
 - Değerler arayüzde "yaklaşık" diye belirtilir.
@@ -54,28 +52,29 @@ Hoca yemek listesi ya da diyet yazmaz. Arayüzde "diyet" yerine "beslenme", "hed
 - Öğrencinin girdiği kilo hocanın ölçümünü değiştirmez ve silmez. Hesapta en yeni kilo kullanılır, kimin girdiği yazar.
 - Olağan dışı girişte (ör. bir haftada 10 kg fark) öğrenciye "Doğru mu?" diye sorulur.
 
-## Öneri
-
 ### Hoca ve görünürlük
 - Birden fazla hocada da tek hedef olur; öğrenci beslenmesini hangi hocanın takip edeceğini seçer, onay ona gider.
 - Hocayla çalışma bitince hoca yeni kayıtları göremez; öğrenci kendi geçmişini görmeye devam eder.
 
 ### Kayıt
-- Öğün yazmak istemeyen için günlük "Uydum / Kısmen / Uymadım" seçeneği.
+- Öğünler: kahvaltı, öğle, akşam, ara öğün.
 - Son yenenler ve "dünü kopyala"; bir kayıt 10-15 saniyeyi geçmemeli.
 - Porsiyonlar günlük dille ("1 kepçe", "1 dilim"), gram da girilebilir.
 - Yemeğin değerleri kayda kopyalanır; yemek sonradan düzeltilse de geçmiş günler değişmez.
-- Geçmiş güne kayıt eklenebilir.
-- Hatırlatma bildirimi varsayılan kapalı.
+- Geçmiş güne kayıt eklenebilir (en fazla 30 gün).
 
 ### Hedef
+- Hareket katsayıları: az 1,2 / hafif 1,375 / orta 1,55 / çok 1,725. Hedefe göre: ver %15 eksik, koru aynı, al %10 fazla. Protein kilo başına 1,6 g.
+- Cinsiyeti "diğer" olanda kadın ve erkek formülünün ortası kullanılır.
+- Hocanın onay ekranında "Onayla" ve "Değiştir" vardır, "Reddet" yoktur. Hocayla çalışma bitince hedef geçerli kalır, onay istenmez.
 - Kaloriyle birlikte kiloya göre protein hedefi önerilir; ikisi birlikte kaydedilir, onay varsa birlikte onaylanır.
 - Antrenman kalorisi ayrıca eklenmez (hareket düzeyi zaten içerir).
 - Hedef aşılınca suçlayıcı dil ve kırmızı uyarı yok: "Hedefin 200 kcal üstünde".
 
 ### Güvenlik
-- Hedefin bir alt sınırı olur; kim koyarsa koysun altına inemez. Sınır değeri uzmana danışılıp belirlenecek.
-- 18 yaş altı, hamilelik, emzirme, yeme bozukluğu ya da ilgili hastalıkta otomatik hedef verilmez; doktora ya da diyetisyene yönlendirilir.
+- Hedefin bir alt sınırı olur; kim koyarsa koysun altına inemez. Geçici değerler: kadın 1.200, erkek 1.500, diğer 1.350; yayından önce uzmana doğrulatılacak.
+- 18 yaş altı, hamilelik, emzirme, yeme bozukluğu ya da ilgili hastalıkta hedef verilmez, hoca da koyamaz (yemek kaydı yapılabilir); doktora ya da diyetisyene yönlendirilir.
+- Beden kitle indeksi 18,5'in altındaysa kilo verme hedefi önerilmez.
 - Sekmeyi gizleme ayarı yok: hedef belirlenene kadar sekme yalnızca sihirbazı tanıtır, bildirim göndermez.
 - Öğrenci Beslenme ekranından "Takibi bırak" diyebilir: hedef ve bildirimler durur, sekme başlangıç haline döner, geçmiş silinmez.
 
@@ -88,15 +87,17 @@ Hoca yemek listesi ya da diyet yazmaz. Arayüzde "diyet" yerine "beslenme", "hed
 
 ## İlk sürümde yok
 
-Barkod, öğün fotoğrafı, ayrıntılı grafikler, hocanın yemek listesi yazması, diyetisyen rolü.
+"Uydum / Kısmen / Uymadım" işareti, hatırlatma bildirimi, barkod, öğün fotoğrafı, ayrıntılı grafikler, hocanın yemek listesi yazması, diyetisyen rolü.
 
-## Başlamadan önce
+## Yayından önce
 
-- [ ] "Öneri" bölümünü onayla
+- [ ] Canlıda hoca yetkisi kapalı başlar; hukukçu onaylarsa sunucuda `NUTRITION_TRAINER_TARGETS=true`
 - [ ] 3-5 hocaya beslenmeyi şu an nasıl takip ettiklerini sor
 - [ ] Hukukçu (en geç yayından önce): "Spor eğitmeni, uygulama üzerinden öğrencisine günlük kalori ve protein hedefi verebilir ya da onaylayabilir mi?"
 - [ ] Hukukçu (en geç yayından önce): beslenme verisi için KVKK metni
-- [ ] Yemek değerlerinin kaynağını seç ve kullanım koşullarını kontrol et (adaylar: USDA, TürKomp)
-- [ ] Kalori alt sınırını belirle
+- [ ] Tarifleri ve porsiyon gramlarını gözden geçir (`pt-server/scripts/foods/recipes.txt`, `foods.txt`)
+- [ ] TürKomp: ücretsiz kullanım için Bursa Gıda ve Yem Kontrol Merkez Araştırma Enstitüsü'nden yazılı izin al (bursagida@tarimorman.gov.tr); izin yoksa V48 çıkarılır
+- [ ] Uygulamada kaynak yaz: USDA FoodData Central ve TürKomp
+- [ ] Kalori alt sınırını uzmana doğrulat
 
 Yayından önce 3-5 öğrenciyle iki hafta denenecek; ölçüt, iki hafta sonunda kaç kişinin hâlâ kayıt girdiği.
