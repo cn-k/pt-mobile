@@ -15,7 +15,10 @@ import {
   percentChange,
   type RecordEntry,
   records,
+  rangeText,
+  seriesKey,
   setsText,
+  withUnit,
   weekly,
   weekOf,
   weekStart,
@@ -94,16 +97,16 @@ function Chart({ h, selection, change }: { h: ProgressHistory; selection: Select
   const metric = metrics.find((m) => m.key === selection.metric) ?? metrics[0];
   // Bu ölçüyle gösterilebilen hareketler, en sık yapılandan başlar.
   const measurable = h.exercises.filter(metric.applies);
-  const picked = measurable.filter((e) => selection.ids?.includes(e.exerciseId));
+  const picked = measurable.filter((e) => selection.ids?.includes(seriesKey(e)));
   // Seçilenlerin hiçbiri bu ölçüye uymuyorsa "Tümü" gösterilir.
-  const ids = picked.length > 0 ? picked.map((e) => e.exerciseId) : null;
+  const ids = picked.length > 0 ? picked.map((e) => seriesKey(e)) : null;
   const usable = picked.length > 0 ? picked : measurable;
 
   const drawn = metric.additive ? usable : usable.slice(0, MAX_SERIES);
   const palette = [c.accent.blue, c.accent.orange, c.accent.purple];
   const series = metric.additive
     ? [{ key: 'total', color: c.primary, values: weekly(h, drawn, metric) }]
-    : drawn.map((e, i) => ({ key: e.exerciseId, color: palette[i], values: weekly(h, [e], metric) }));
+    : drawn.map((e, i) => ({ key: seriesKey(e), color: palette[i], values: weekly(h, [e], metric) }));
 
   const lastFilled = Array.from({ length: h.weeks }, (_, i) => i)
     .filter((i) => series.some((s) => s.values[i] > 0))
@@ -186,11 +189,11 @@ function ExerciseChips({
   ids: string[] | null;
   onChange: (ids: string[] | null) => void;
 }) {
-  const toggle = (exerciseId: string) => {
+  const toggle = (key: string) => {
     const current = ids ?? [];
-    const next = current.includes(exerciseId) ? current.filter((x) => x !== exerciseId) : [...current, exerciseId];
+    const next = current.includes(key) ? current.filter((x) => x !== key) : [...current, key];
     // Hiçbiri ya da hepsi seçiliyse "Tümü".
-    const all = exercises.every((e) => next.includes(e.exerciseId));
+    const all = exercises.every((e) => next.includes(seriesKey(e)));
     onChange(next.length === 0 || all ? null : next);
   };
 
@@ -198,7 +201,7 @@ function ExerciseChips({
     <Wrap>
       <Chip label="Tümü" selected={ids === null} onPress={() => onChange(null)} />
       {exercises.map((e) => (
-        <Chip key={e.exerciseId} label={e.name} selected={ids?.includes(e.exerciseId) ?? false} onPress={() => toggle(e.exerciseId)} />
+        <Chip key={seriesKey(e)} label={e.name} selected={ids?.includes(seriesKey(e)) ?? false} onPress={() => toggle(seriesKey(e))} />
       ))}
     </Wrap>
   );
@@ -234,7 +237,7 @@ function Headline({
       <View>
         <Row style={{ alignItems: 'flex-end' }}>
           <Txt bold size={26} style={{ flex: 1 }}>
-            {formatNumber(sum(values))} {metric.unit}
+            {withUnit(sum(values), metric.unit)}
           </Txt>
           {pct !== null ? (
             <Txt bold color={pct > 0 ? c.primary : pct < 0 ? c.warning : c.muted}>
@@ -268,8 +271,7 @@ function Headline({
             <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: s.color }} />
             <Txt style={{ flex: 1 }}>{drawn[i].name}</Txt>
             <Txt bold>
-              {filled.length > 1 ? `${formatNumber(first)} → ` : ''}
-              {formatNumber(last)} {metric.unit}
+              {filled.length > 1 ? rangeText(first, last, metric.unit) : withUnit(last, metric.unit)}
             </Txt>
           </Row>
         );
@@ -313,18 +315,18 @@ function WeekDetail({
         const values = sessions.map(metric.value);
         const value = metric.additive ? values.reduce((a, b) => a + b, 0) : Math.max(...values);
         return (
-          <View key={exercise.exerciseId} style={{ gap: 2 }}>
+          <View key={seriesKey(exercise)} style={{ gap: 2 }}>
             <Row>
               <Txt style={{ flex: 1 }}>{exercise.name}</Txt>
               <Txt bold>
-                {formatNumber(value)} {metric.unit}
+                {withUnit(value, metric.unit)}
               </Txt>
             </Row>
             {recs
-              .filter((r) => r.exerciseId === exercise.exerciseId && sessions.some((p) => p.sessionId === r.sessionId))
+              .filter((r) => r.series === seriesKey(exercise) && sessions.some((p) => p.sessionId === r.sessionId))
               .map((r) => (
                 <Txt key={r.sessionId} size={12} bold color={c.primary}>
-                  Yeni rekor: {formatNumber(r.value)} {r.unit} (önceki {formatNumber(r.previous)})
+                  Yeni rekor: {withUnit(r.value, r.unit)} (önceki {r.unit === 'sn' ? withUnit(r.previous, r.unit) : formatNumber(r.previous)})
                 </Txt>
               ))}
             {showSets

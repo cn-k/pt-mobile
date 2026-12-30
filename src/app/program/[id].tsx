@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
 import { Alert } from '@/components/alert';
+import { MeasureToggle, useDuration } from '@/components/duration';
 import { ExercisePicker } from '@/components/exercise-picker';
 import { Icon, type IconName } from '@/components/icon';
 import { Button, Card, ErrorText, IconButton, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
@@ -118,6 +119,7 @@ function ProgramEditor({ programId, initial }: { programId: string | null; initi
           targetReps: e.exercise.measureType === 'time' ? undefined : reps,
           targetWeightKg: takesWeight(e.exercise) ? weight : undefined,
           targetSeconds: e.exercise.measureType === 'time' ? seconds : undefined,
+          measureType: e.exercise.defaultMeasureType ? e.exercise.measureType : undefined,
           notes: e.notes.trim() || undefined,
         });
       }
@@ -246,12 +248,21 @@ function ProgramEditor({ programId, initial }: { programId: string | null; initi
                     onPress={() => updateDay(day.key, (d) => ({ ...d, exercises: d.exercises.filter((x) => x.key !== e.key) }))}
                   />
                 </Row>
+                <MeasureToggle
+                  exercise={e.exercise}
+                  onChange={(exercise) =>
+                    updateExercise(day.key, e.key, {
+                      exercise,
+                      ...(exercise.measureType === 'time' ? { seconds: e.seconds || '30' } : { reps: e.reps || '10' }),
+                    })
+                  }
+                />
                 <Row style={{ alignItems: 'stretch' }}>
                   <NumberBox label="Set" value={e.sets} onChange={(sets) => updateExercise(day.key, e.key, { sets })} />
                   {e.exercise.measureType !== 'time' ? (
                     <NumberBox label="Tekrar" value={e.reps} onChange={(reps) => updateExercise(day.key, e.key, { reps })} />
                   ) : (
-                    <NumberBox label="Süre (sn)" value={e.seconds} onChange={(seconds) => updateExercise(day.key, e.key, { seconds })} />
+                    <DurationBoxes value={e.seconds} onChange={(seconds) => updateExercise(day.key, e.key, { seconds })} />
                   )}
                   {takesWeight(e.exercise) ? (
                     <NumberBox label={e.exercise.measureType === 'weight_reps' ? 'Kg' : 'Ek kg'} value={e.weight} decimal onChange={(weight) => updateExercise(day.key, e.key, { weight })} />
@@ -309,6 +320,16 @@ function ProgramEditor({ programId, initial }: { programId: string | null; initi
           }));
         }}
       />
+    </>
+  );
+}
+
+function DurationBoxes({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const d = useDuration(value, onChange);
+  return (
+    <>
+      <NumberBox label="Dakika" value={d.min} onChange={d.setMin} />
+      <NumberBox label="Saniye" value={d.sec} onChange={d.setSec} />
     </>
   );
 }

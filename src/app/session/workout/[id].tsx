@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
 import { Alert } from '@/components/alert';
+import { MeasureToggle, splitSeconds, useDuration } from '@/components/duration';
 import { ExercisePicker } from '@/components/exercise-picker';
 import { Icon, type IconName } from '@/components/icon';
 import { SaveBar } from '@/components/save-bar';
@@ -60,7 +61,7 @@ export default function WorkoutScreen() {
         Object.entries(drafts).flatMap(([key, draft]) => {
           const [exerciseId, index] = key.split(':');
           const logged = exercise.loggedSets.find((x) => x.setIndex === Number(index));
-          return exerciseId === exercise.id && isPending(draft, logged)
+          return exerciseId === exercise.id && isPending(draft, logged, exercise.exercise.measureType)
             ? [{ key, exercise, setIndex: Number(index), values: { ...loggedText(logged), ...draft } }]
             : [];
         }),
@@ -291,7 +292,7 @@ function ExerciseCard({
   };
   const emptyRows =
     canLog && Object.keys(target).length > 0
-      ? Array.from({ length: exercise.sets }, (_, i) => i + 1).filter((i) => !byIndex.has(i) && !drafts[draftKey(exercise.id, i)])
+      ? Array.from({ length: exercise.sets }, (_, i) => i + 1).filter((i) => !byIndex.has(i) && !isPending(drafts[draftKey(exercise.id, i)], undefined, m))
       : [];
 
   function fillTargets() {
@@ -359,12 +360,14 @@ function ExerciseCard({
         </Txt>
         {takesWeight(exercise.exercise) ? (
           <Txt muted size={12} style={{ flex: 1 }}>
-            {m === 'weight_reps' ? 'Kg' : 'Ek kg (isteğe bağlı)'}
+            {m === 'weight_reps' ? 'Kg' : m === 'time' ? 'Ek kg' : 'Ek kg (isteğe bağlı)'}
           </Txt>
         ) : null}
-        <Txt muted size={12} style={{ flex: 1 }}>
-          {m === 'time' ? 'Süre (sn)' : 'Tekrar'}
-        </Txt>
+        {(m === 'time' ? ['Dakika', 'Saniye'] : ['Tekrar']).map((label) => (
+          <Txt key={label} muted size={12} style={{ flex: 1 }}>
+            {label}
+          </Txt>
+        ))}
         <View style={{ width: 56 }} />
       </Row>
 
@@ -407,11 +410,13 @@ function TargetsForm({
   onDone: () => void;
 }) {
   const update = useUpdateWorkoutExercise(sessionId, studentId, allStudents);
-  const m = exercise.exercise.measureType;
+  const [measured, setMeasured] = useState(exercise.exercise);
+  const m = measured.measureType;
   const [sets, setSets] = useState(String(exercise.sets));
   const [reps, setReps] = useState(exercise.targetReps ? String(exercise.targetReps) : '');
   const [weight, setWeight] = useState(kg(exercise.targetWeightKg));
   const [seconds, setSeconds] = useState(exercise.targetSeconds ? String(exercise.targetSeconds) : '');
+  const duration = useDuration(seconds, setSeconds);
   const [notes, setNotes] = useState(exercise.notes ?? '');
   const [error, setError] = useState<string | null>(null);
 
@@ -430,6 +435,7 @@ function TargetsForm({
         targetReps: m === 'time' ? null : (r ?? null),
         targetWeightKg: takesWeight(exercise.exercise) ? (w ?? null) : null,
         targetSeconds: m === 'time' ? (s ?? null) : null,
+        measureType: measured.defaultMeasureType ? m : undefined,
         notes: notes.trim() || null,
       },
       { onSuccess: onDone, onError: (e) => setError(errorMessage(e)) },
@@ -438,14 +444,26 @@ function TargetsForm({
 
   return (
     <View style={{ gap: 8 }}>
+      {exercise.loggedSets.length === 0 ? (
+        <MeasureToggle exercise={measured} onChange={setMeasured} />
+      ) : (
+        <Txt muted size={12}>
+          Tekrar ya da süreye çevirmek için önce girilen setleri sil.
+        </Txt>
+      )}
       <Row>
         <View style={{ flex: 1 }}>
           <Field label="Set" value={sets} onChangeText={setSets} keyboardType="number-pad" maxLength={2} />
         </View>
         {m === 'time' ? (
-          <View style={{ flex: 1 }}>
-            <Field label="Süre (sn)" value={seconds} onChangeText={setSeconds} keyboardType="number-pad" />
-          </View>
+          <>
+            <View style={{ flex: 1 }}>
+              <Field label="Dakika" value={duration.min} onChangeText={duration.setMin} keyboardType="number-pad" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Field label="Saniye" value={duration.sec} onChangeText={duration.setSec} keyboardType="number-pad" />
+            </View>
+          </>
         ) : (
           <View style={{ flex: 1 }}>
             <Field label="Tekrar" value={reps} onChangeText={setReps} keyboardType="number-pad" />
@@ -520,8 +538,10 @@ function SetRow({
   const m = exercise.exercise.measureType;
   const remove = useDeleteSet(sessionId, studentId);
   const [error, setError] = useState<string | null>(null);
-  const pending = canLog && isPending(draft, logged);
+  const pending = canLog && isPending(draft, logged, m);
   const { weight, reps, seconds } = { ...loggedText(logged), ...(canLog ? draft : undefined) };
+  const duration = useDuration(seconds, (value) => onDraft({ seconds: value }));
+  const target = splitSeconds(exercise.targetSeconds ? String(exercise.targetSeconds) : '');
 
   function confirmDelete() {
     Alert.alert('Seti sil', `${index}. set silinecek.`, [
@@ -540,6 +560,7 @@ function SetRow({
 
   const inputStyle = {
     flex: 1,
+    minWidth: 0,
     borderWidth: 1,
     borderColor: pending ? c.primary : logged ? c.success : c.border,
     borderRadius: 10,
@@ -568,15 +589,28 @@ function SetRow({
           />
         ) : null}
         {m === 'time' ? (
-          <TextInput
-            style={inputStyle}
-            value={seconds}
-            onChangeText={(value) => onDraft({ seconds: value })}
-            editable={canLog}
-            keyboardType="number-pad"
-            placeholder={exercise.targetSeconds ? String(exercise.targetSeconds) : 'sn'}
-            placeholderTextColor={c.muted}
-          />
+          <>
+            <TextInput
+              style={inputStyle}
+              value={duration.min}
+              onChangeText={duration.setMin}
+              editable={canLog}
+              keyboardType="number-pad"
+              accessibilityLabel="Dakika"
+              placeholder={target.min || 'dk'}
+              placeholderTextColor={c.muted}
+            />
+            <TextInput
+              style={inputStyle}
+              value={duration.sec}
+              onChangeText={duration.setSec}
+              editable={canLog}
+              keyboardType="number-pad"
+              accessibilityLabel="Saniye"
+              placeholder={target.sec || 'sn'}
+              placeholderTextColor={c.muted}
+            />
+          </>
         ) : (
           <TextInput
             style={inputStyle}

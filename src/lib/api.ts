@@ -467,7 +467,10 @@ export type Exercise = {
   id: string;
   name: string;
   muscleGroup: string | null;
+  /** Programda ve derste o satırda geçerli tür. */
   measureType: MeasureType;
+  /** Egzersizin kendi türü; eski sunucuda yoktur. */
+  defaultMeasureType?: MeasureType;
   custom: boolean;
   /** Set girerken ağırlık alanı var mı; eski sunucuda yoktur. */
   takesWeight?: boolean;
@@ -535,6 +538,7 @@ export type ProgramInput = {
       targetReps?: number;
       targetWeightKg?: number;
       targetSeconds?: number;
+      measureType?: MeasureType;
       notes?: string;
     }[];
   }[];
@@ -1284,6 +1288,8 @@ export type ExerciseSessionPoint = {
 };
 
 export type ExerciseSeries = {
+  /** Seriye özel: aynı hareketin tekrarlı ve süreli yapılanları ayrı seridir. Eski sunucuda yoktur. */
+  key?: string;
   exerciseId: string;
   name: string;
   measureType: MeasureType;
@@ -1727,6 +1733,8 @@ export type WorkoutExerciseTargets = {
   targetReps?: number | null;
   targetWeightKg?: number | null;
   targetSeconds?: number | null;
+  /** Verilmezse değişmez. */
+  measureType?: MeasureType;
   notes?: string | null;
 };
 

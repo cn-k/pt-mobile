@@ -1,5 +1,6 @@
 import type { ExerciseProgress, ExerciseSeries, ExerciseSessionPoint, ProgressHistory } from './api';
 import { daysBetween } from './dates';
+import { formatDuration } from './workout-format';
 
 export function formatNumber(n: number): string {
   return n.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
@@ -8,15 +9,28 @@ export function formatNumber(n: number): string {
 const UNITS: Record<ExerciseProgress['measureType'], string> = { weight_reps: 'kg', reps: 'tekrar', time: 'sn' };
 
 export function formatValue(type: ExerciseProgress['measureType'], n: number): string {
-  return `${formatNumber(n)} ${UNITS[type]}`;
+  return withUnit(n, UNITS[type]);
 }
+
+/** Süreler dakika ve saniye olarak yazılır, diğerleri birimiyle. */
+export function withUnit(n: number, unit: string): string {
+  return unit === 'sn' ? formatDuration(Math.round(n)) : `${formatNumber(n)} ${unit}`;
+}
+
+/** "60 → 70 kg", "45 sn → 1 dk 10 sn" */
+export function rangeText(first: number, last: number, unit: string): string {
+  return `${unit === 'sn' ? withUnit(first, unit) : formatNumber(first)} → ${withUnit(last, unit)}`;
+}
+
+export const seriesKey = (e: ExerciseSeries): string => e.key ?? e.exerciseId;
 
 /** "60 → 70 kg (+10)" gibi; tek antrenmanda yapıldıysa sadece değer. */
 export function describeChange(e: ExerciseProgress): string {
   if (e.workouts < 2) return formatValue(e.measureType, e.last);
   const diff = e.last - e.first;
   const sign = diff > 0 ? '+' : diff < 0 ? '−' : '±';
-  return `${formatNumber(e.first)} → ${formatValue(e.measureType, e.last)} (${sign}${formatNumber(Math.abs(diff))})`;
+  const amount = e.measureType === 'time' ? formatDuration(Math.abs(diff)) : formatNumber(Math.abs(diff));
+  return `${rangeText(e.first, e.last, UNITS[e.measureType])} (${sign}${amount})`;
 }
 
 /** Yüzde değişim; karşılaştırılacak değer yoksa null. */
@@ -122,7 +136,8 @@ export const METRICS: Metric[] = [
 ];
 
 export type RecordEntry = {
-  exerciseId: string;
+  /** `seriesKey` */
+  series: string;
   name: string;
   sessionId: string;
   startsAt: string;
@@ -148,7 +163,7 @@ export function records(h: ProgressHistory): RecordEntry[] {
     for (const p of e.sessions) {
       const v = pick.value(p);
       if (best > 0 && v > best) {
-        out.push({ exerciseId: e.exerciseId, name: e.name, sessionId: p.sessionId, startsAt: p.startsAt, value: v, previous: best, unit: pick.unit });
+        out.push({ series: seriesKey(e), name: e.name, sessionId: p.sessionId, startsAt: p.startsAt, value: v, previous: best, unit: pick.unit });
       }
       best = Math.max(best, v);
     }
@@ -187,7 +202,8 @@ export function weekly(h: ProgressHistory, exercises: ExerciseSeries[], metric: 
 
 /** "60 kg × 10, 9, 8"; ağırlık değiştikçe yeni grup açılır. Tekrar ve sürelide ağırlık yalnız girildiyse yazar. */
 export function setsText(type: ExerciseSeries['measureType'], sets: ExerciseSessionPoint['sets']): string {
-  const unit = type === 'time' ? ' sn' : type === 'reps' ? ' tekrar' : '';
+  const long = type === 'time' && sets.some((s) => (s.seconds ?? 0) >= 60);
+  const unit = type === 'time' && !long ? ' sn' : type === 'reps' ? ' tekrar' : '';
   const groups: { weight: number; values: number[] }[] = [];
   for (const s of sets) {
     const weight = s.weightKg ?? 0;
@@ -198,7 +214,7 @@ export function setsText(type: ExerciseSeries['measureType'], sets: ExerciseSess
   }
   return groups
     .map((g) => {
-      const values = `${g.values.join(', ')}${unit}`;
+      const values = `${(long ? g.values.map(formatDuration) : g.values).join(', ')}${unit}`;
       return type === 'weight_reps' || g.weight > 0 ? `${g.weight.toLocaleString('tr-TR')} kg × ${values}` : values;
     })
     .join(' · ');

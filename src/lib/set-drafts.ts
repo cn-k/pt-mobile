@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 
-import type { LoggedSet } from './api';
+import type { LoggedSet, MeasureType } from './api';
 
 /** Henüz kaydedilmemiş bir setin alanları; yazılmayan alan kayıtlı değeri gösterir. */
 export type SetDraft = { weight?: string; reps?: string; seconds?: string };
@@ -17,10 +17,11 @@ export function loggedText(logged: LoggedSet | undefined): Required<SetDraft> {
   };
 }
 
-export function isPending(draft: SetDraft | undefined, logged: LoggedSet | undefined): boolean {
+/** Yalnızca egzersizin türündeki alanlara bakar: tekrardan süreye çevrilen egzersizde eski tekrar taslağı sayılmaz. */
+export function isPending(draft: SetDraft | undefined, logged: LoggedSet | undefined, type: MeasureType): boolean {
   if (!draft) return false;
   const saved = loggedText(logged);
-  return (['weight', 'reps', 'seconds'] as const).some((f) => draft[f] !== undefined && draft[f] !== saved[f]);
+  return (['weight', type === 'time' ? 'seconds' : 'reps'] as const).some((f) => draft[f] !== undefined && draft[f] !== saved[f]);
 }
 
 /** Taslaklar telefonda tutulur: uygulama kapansa da yazılanlar kaybolmaz. `key` hazır değilken boştur. */
