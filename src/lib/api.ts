@@ -1301,12 +1301,17 @@ export type ExerciseSeries = {
   tags: Pick<Tag, 'id' | 'name' | 'category'>[];
 };
 
+/** Atanmış programlardaki bir egzersiz; `key` `ExerciseSeries.key` ile aynıdır. */
+export type ProgramExerciseRef = { key: string; exerciseId: string; name: string; measureType: MeasureType; current: boolean };
+
 export type ProgressHistory = {
   weeks: number;
   /** Dönemin ilk günü (pazartesi), YYYY-MM-DD. */
   from: string;
   workouts: { sessionId: string; startsAt: string; volumeKg: number; sets: number }[];
   exercises: ExerciseSeries[];
+  /** Güncel ve geçmiş programlardaki egzersizler (yapılmamış olanlar da); eski sunucuda yoktur. */
+  programExercises?: ProgramExerciseRef[];
 };
 
 /** Son `weeks` haftanın (ya da `'all'`: ilk antrenmandan bugüne) antrenmanları ve egzersiz bazında seyri. */

@@ -1,7 +1,7 @@
 import { type ComponentProps, type Ref, useEffect, useRef, useState } from 'react';
-import { type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, Pressable, ScrollView, View } from 'react-native';
+import { type LayoutChangeEvent, Pressable, ScrollView, View } from 'react-native';
 
-import { useColors } from './ui';
+import { Txt, useColors } from './ui';
 
 const GAP = 4;
 
@@ -11,8 +11,8 @@ type ScrollInstance = ComponentProps<typeof ScrollView> extends { ref?: Ref<infe
 /**
  * Sıfırdan başlayan sütun grafiği. Her `series` bir renk; birden fazlaysa her dilimde yan yana durur.
  * Bir dilime dokununca `onSelect` çağrılır ve seçili dilim belirginleşir.
- * `visible`: aynı anda görünen dilim sayısı; dilim sayısı bundan fazlaysa grafik yana kaydırılır (en yeni dilimde açılır)
- * ve görünen aralık `onRange(ilk, son + 1)` ile bildirilir.
+ * `visible`: aynı anda görünen dilim sayısı; dilim sayısı bundan fazlaysa grafik yana kaydırılır (en yeni dilimde açılır).
+ * `format` verilirse değer sütunun üstüne, `captions` verilirse kısa metin (tarih gibi) altına yazılır.
  */
 export function BarChart({
   series,
@@ -21,7 +21,8 @@ export function BarChart({
   onSelect,
   height = 140,
   visible,
-  onRange,
+  format,
+  captions,
 }: {
   series: { key: string; color: string; values: number[] }[];
   /** Dilim başına erişilebilirlik metni. */
@@ -30,7 +31,8 @@ export function BarChart({
   onSelect: (index: number) => void;
   height?: number;
   visible?: number;
-  onRange?: (start: number, end: number) => void;
+  format?: (value: number) => string;
+  captions?: string[];
 }) {
   const c = useColors();
   const scroller = useRef<ScrollInstance>(null);
@@ -39,36 +41,14 @@ export function BarChart({
   const n = labels.length;
   const scrolls = visible !== undefined && n > visible;
   const slot = scrolls && width > 0 ? (width + GAP) / visible : 0;
-  const lastRange = useRef('');
 
-  const report = (offset: number) => {
-    if (!onRange) return;
-    if (!scrolls || slot === 0) {
-      const key = `0:${n}`;
-      if (lastRange.current !== key) {
-        lastRange.current = key;
-        onRange(0, n);
-      }
-      return;
-    }
-    const start = Math.max(0, Math.min(n - visible, Math.round(offset / slot)));
-    const key = `${start}:${start + visible}`;
-    if (lastRange.current !== key) {
-      lastRange.current = key;
-      onRange(start, start + visible);
-    }
-  };
-
-  // Veri ya da genişlik değişince en yeni dilime kaydır ve aralığı bildir.
+  // Veri ya da genişlik değişince en yeni dilime kaydır.
   useEffect(() => {
-    if (scrolls && slot > 0) {
-      scroller.current?.scrollToEnd({ animated: false });
-      report((n - visible) * slot);
-    } else {
-      report(0);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (scrolls && slot > 0) scroller.current?.scrollToEnd({ animated: false });
   }, [n, slot, scrolls]);
+
+  /** Değer yazısı sütunun hemen üstünde dursun diye alan en uzun sütun kadardır; yazı yoksa tamamı. */
+  const barHeight = (i: number) => (format ? Math.max(4, (Math.max(...series.map((s) => s.values[i])) / max) * height) : height);
 
   const bars = labels.map((label, i) => (
     <Pressable
@@ -79,22 +59,36 @@ export function BarChart({
       style={{
         width: scrolls ? slot - GAP : undefined,
         flex: scrolls ? undefined : 1,
-        flexDirection: 'row',
-        alignItems: 'flex-end',
-        gap: 1,
-        opacity: selected === i ? 1 : 0.5,
+        justifyContent: 'flex-end',
+        gap: 3,
       }}>
-      {series.map((s) => (
-        <View
-          key={s.key}
-          style={{
-            flex: 1,
-            height: s.values[i] > 0 ? Math.max(4, (s.values[i] / max) * height) : 2,
-            borderRadius: 3,
-            backgroundColor: s.values[i] > 0 ? s.color : c.border,
-          }}
-        />
-      ))}
+      {format
+        ? series.map((s) =>
+            s.values[i] > 0 ? (
+              <Txt key={s.key} size={10} bold numberOfLines={1} color={series.length > 1 ? s.color : c.text} style={{ textAlign: 'center' }}>
+                {format(s.values[i])}
+              </Txt>
+            ) : null,
+          )
+        : null}
+      <View style={{ height: barHeight(i), flexDirection: 'row', alignItems: 'flex-end', gap: 1, opacity: selected === i ? 1 : 0.5 }}>
+        {series.map((s) => (
+          <View
+            key={s.key}
+            style={{
+              flex: 1,
+              height: s.values[i] > 0 ? Math.max(4, (s.values[i] / max) * height) : 2,
+              borderRadius: 3,
+              backgroundColor: s.values[i] > 0 ? s.color : c.border,
+            }}
+          />
+        ))}
+      </View>
+      {captions ? (
+        <Txt size={10} muted={selected !== i} bold={selected === i} numberOfLines={1} style={{ textAlign: 'center' }}>
+          {captions[i]}
+        </Txt>
+      ) : null}
     </Pressable>
   ));
 
@@ -105,13 +99,11 @@ export function BarChart({
           ref={scroller}
           horizontal
           showsHorizontalScrollIndicator={false}
-          scrollEventThrottle={32}
-          onScroll={(e: NativeSyntheticEvent<NativeScrollEvent>) => report(e.nativeEvent.contentOffset.x)}
-          contentContainerStyle={{ flexDirection: 'row', gap: GAP, height }}>
+          contentContainerStyle={{ flexDirection: 'row', gap: GAP }}>
           {bars}
         </ScrollView>
       ) : (
-        <View style={{ flexDirection: 'row', gap: GAP, height }}>{bars}</View>
+        <View style={{ flexDirection: 'row', gap: GAP }}>{bars}</View>
       )}
     </View>
   );

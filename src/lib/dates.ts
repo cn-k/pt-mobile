@@ -72,6 +72,11 @@ export function dayName(d: Date | string): string {
   return DAYS[date.getDay()];
 }
 
+/** "5 Oca" */
+export function formatDateShort(d: Date): string {
+  return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
+}
+
 /** "5 - 11 Ocak" veya "29 Aralık - 4 Ocak" */
 export function formatWeekRange(weekStart: Date): string {
   const end = addDays(weekStart, 6);

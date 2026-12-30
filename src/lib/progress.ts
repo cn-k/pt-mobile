@@ -1,5 +1,5 @@
 import type { ExerciseProgress, ExerciseSeries, ExerciseSessionPoint, ProgressHistory } from './api';
-import { daysBetween } from './dates';
+import { addDays, formatDateShort, formatMonth, formatWeekRange, toLocalDateString } from './dates';
 import { formatDuration } from './workout-format';
 
 export function formatNumber(n: number): string {
@@ -33,29 +33,24 @@ export function describeChange(e: ExerciseProgress): string {
   return `${rangeText(e.first, e.last, UNITS[e.measureType])} (${sign}${amount})`;
 }
 
-/** Yüzde değişim; karşılaştırılacak değer yoksa null. */
-export function percentChange(previous: number | null, current: number): number | null {
-  if (previous === null || previous === 0) return null;
-  return ((current - previous) / previous) * 100;
-}
-
 export type Metric = {
   key: string;
   label: string;
+  /** Dört ölçü tek satıra sığsın diye seçicideki kısa adı. */
+  short: string;
   unit: string;
-  /** true: hareketler ve antrenmanlar toplanır; false: hareket başına en iyi değer. */
+  /** true: haftanın ya da ayın antrenmanları toplanır; false: en iyisi alınır. */
   additive: boolean;
   /** Bu ölçü bu harekette hesaplanabilir mi. */
   applies: (e: ExerciseSeries) => boolean;
   value: (p: ExerciseSessionPoint) => number;
   /** Seçilince altında gösterilen, ölçüyü sade anlatan cümle. */
   hint: string;
-  /** Gelişmiş ölçüler "Daha fazla ölçü" altında durur. */
-  advanced?: boolean;
+  /** Seçilen egzersizlerin hiçbirinde bu ölçü yoksa grafiğin yerinde yazar. */
+  missing: string;
 };
 
 const weighted = (e: ExerciseSeries) => e.measureType === 'weight_reps';
-const counted = (e: ExerciseSeries) => e.measureType !== 'time';
 const timed = (e: ExerciseSeries) => e.measureType === 'time';
 /** Ek ağırlıklı barfiks, plank gibi: ağırlık girildiyse en ağır set gösterilir. */
 const loaded = (e: ExerciseSeries) => weighted(e) || e.sessions.some((p) => p.maxWeightKg > 0);
@@ -67,137 +62,113 @@ const loaded = (e: ExerciseSeries) => weighted(e) || e.sessions.some((p) => p.ma
 export const METRICS: Metric[] = [
   {
     key: 'volume',
-    label: 'Toplam yük',
+    label: 'Hacim',
+    short: 'Hacim',
     unit: 'kg',
     additive: true,
     applies: weighted,
     value: (p) => p.volumeKg,
-    hint: 'Haftada kaldırılan toplam ağırlık: her setin ağırlık × tekrarı toplanır. Yükseliyorsa çalışma artıyor demektir.',
+    hint: 'Kaldırılan toplam ağırlık; her setin ağırlık × tekrarı toplanır. Yükseliyorsa çalışma artıyor demektir.',
+    missing: 'Bu ölçü ağırlıkla yapılan egzersizlerde çıkar. Üstteki "Değiştir" ile birini seç.',
   },
   {
     key: 'maxWeight',
     label: 'En ağır set',
+    short: 'En ağır set',
     unit: 'kg',
     additive: false,
     applies: loaded,
     value: (p) => p.maxWeightKg,
-    hint: 'O haftada her hareketin en ağır seti.',
-  },
-  {
-    key: 'sets',
-    label: 'Set sayısı',
-    unit: 'set',
-    additive: true,
-    applies: () => true,
-    value: (p) => p.sets.length,
-    hint: 'Haftada yapılan toplam set.',
-    advanced: true,
-  },
-  {
-    key: 'reps',
-    label: 'Toplam tekrar',
-    unit: 'tekrar',
-    additive: true,
-    applies: counted,
-    value: (p) => p.totalReps,
-    hint: 'Haftada yapılan toplam tekrar.',
-    advanced: true,
+    hint: 'Bir sette kullanılan en yüksek ağırlık.',
+    missing: 'Bu ölçü ağırlıkla yapılan egzersizlerde çıkar. Üstteki "Değiştir" ile birini seç.',
   },
   {
     key: 'est1rm',
     label: 'Tahmini 1RM',
+    short: '1RM',
     unit: 'kg',
     additive: false,
     applies: weighted,
     value: (p) => p.est1RmKg,
     hint: 'Tek tekrarda kaldırabileceğin tahmini en yüksek ağırlık, setlerden hesaplanır.',
-    advanced: true,
-  },
-  {
-    key: 'maxReps',
-    label: 'En çok tekrar',
-    unit: 'tekrar',
-    additive: false,
-    applies: counted,
-    value: (p) => p.maxReps,
-    hint: 'O haftada bir sette yapılan en çok tekrar.',
-    advanced: true,
+    missing: 'Bu ölçü ağırlıkla yapılan egzersizlerde çıkar. Üstteki "Değiştir" ile birini seç.',
   },
   {
     key: 'maxSeconds',
     label: 'En uzun süre',
+    short: 'Süre',
     unit: 'sn',
     additive: false,
     applies: timed,
     value: (p) => p.maxSeconds,
-    hint: 'O haftada bir sette tutulan en uzun süre.',
-    advanced: true,
+    hint: 'Bir sette yapılan en uzun süre.',
+    missing: 'Bu ölçü plank ya da koşu gibi süreyle yapılan egzersizlerde çıkar. Üstteki "Değiştir" ile birini seç.',
   },
 ];
 
-export type RecordEntry = {
-  /** `seriesKey` */
-  series: string;
-  name: string;
-  sessionId: string;
-  startsAt: string;
-  value: number;
-  previous: number;
-  unit: string;
-};
+/** Sütun önceki bütün sütunları aşıyorsa önceki en iyi değer; rekor değilse ya da öncesinde kayıt yoksa null. */
+export function previousBest(values: number[], index: number): number | null {
+  const best = Math.max(0, ...values.slice(0, index));
+  return best > 0 && values[index] > best ? best : null;
+}
+
+export type Period = 'week' | 'month';
+
+/** Grafikte bir sütun: hafta ya da takvim ayı; `end` hariç. */
+export type Bucket = { start: Date; end: Date; title: string; caption: string };
+
+/** İlk antrenmandan bugüne haftalar ya da aylar, eskiden yeniye. */
+export function buckets(h: ProgressHistory, period: Period): Bucket[] {
+  const [y, m, d] = h.from.split('-').map(Number);
+  const monday = new Date(y, m - 1, d);
+  if (period === 'week') {
+    return Array.from({ length: h.weeks }, (_, i) => {
+      const start = addDays(monday, i * 7);
+      return { start, end: addDays(start, 7), title: formatWeekRange(start), caption: formatDateShort(start) };
+    });
+  }
+  // İlk haftanın pazartesisi antrenman olmayan bir önceki aya düşebilir; ilk antrenmanın ayından başlanır.
+  const first = h.workouts.length > 0 ? new Date(h.workouts[0].startsAt) : monday;
+  const out: Bucket[] = [];
+  const now = new Date();
+  for (let start = new Date(first.getFullYear(), first.getMonth(), 1); start <= now; ) {
+    const end = new Date(start.getFullYear(), start.getMonth() + 1, 1);
+    const title = formatMonth(toLocalDateString(start).slice(0, 7));
+    out.push({ start, end, title, caption: `${title.slice(0, 3)} ${start.getFullYear()}` });
+    start = end;
+  }
+  return out;
+}
+
+export function sessionsIn(bucket: Bucket, exercise: ExerciseSeries): ExerciseSessionPoint[] {
+  return exercise.sessions.filter((p) => {
+    const at = new Date(p.startsAt);
+    return at >= bucket.start && at < bucket.end;
+  });
+}
+
+/** Verilen antrenmanların değeri: toplanabilen ölçüde toplam, diğerinde en iyi; antrenman yoksa 0. */
+export function metricValue(sessions: ExerciseSessionPoint[], metric: Metric): number {
+  return sessions.map(metric.value).reduce((a, b) => (metric.additive ? a + b : Math.max(a, b)), 0);
+}
+
+export type ExerciseGroup = { title: string; exercises: ExerciseSeries[] };
 
 /**
- * Her hareketin kendi başına rekorları: süreli harekette en uzun süre, ağırlık girilen harekette en ağır set, diğerinde en çok
- * tekrar. Yalnızca önceki en iyiyi aşan antrenmanlar sayılır; ilk antrenman başlangıç noktasıdır. Eskiden yeniye.
+ * Grafikte seçilebilen hareketler: güncel program, geçmiş programlar, sonra derslerde yapılmış ama hiçbir programda olmayanlar.
+ * Henüz yapılmamış program egzersizinin `sessions` listesi boştur.
  */
-export function records(h: ProgressHistory): RecordEntry[] {
-  const out: RecordEntry[] = [];
-  for (const e of h.exercises) {
-    const pick =
-      e.measureType === 'time'
-        ? { value: (p: ExerciseSessionPoint) => p.maxSeconds, unit: 'sn' }
-        : loaded(e)
-          ? { value: (p: ExerciseSessionPoint) => p.maxWeightKg, unit: 'kg' }
-          : { value: (p: ExerciseSessionPoint) => p.maxReps, unit: 'tekrar' };
-    let best = 0;
-    for (const p of e.sessions) {
-      const v = pick.value(p);
-      if (best > 0 && v > best) {
-        out.push({ series: seriesKey(e), name: e.name, sessionId: p.sessionId, startsAt: p.startsAt, value: v, previous: best, unit: pick.unit });
-      }
-      best = Math.max(best, v);
-    }
-  }
-  return out.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-}
-
-/** Dönemin ilk haftasının pazartesisi. */
-function periodStart(h: ProgressHistory): Date {
-  const [y, m, d] = h.from.split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
-
-export function weekStart(h: ProgressHistory, week: number): Date {
-  const date = periodStart(h);
-  date.setDate(date.getDate() + week * 7);
-  return date;
-}
-
-export function weekOf(h: ProgressHistory, startsAt: string): number {
-  return Math.floor(daysBetween(periodStart(h), new Date(startsAt)) / 7);
-}
-
-/** Verilen hareketlerin haftalık değerleri, eskiden yeniye: toplanabilen ölçüde toplam, diğerinde en iyi. */
-export function weekly(h: ProgressHistory, exercises: ExerciseSeries[], metric: Metric): number[] {
-  const values = Array.from({ length: h.weeks }, () => 0);
-  for (const e of exercises) {
-    for (const p of e.sessions) {
-      const week = weekOf(h, p.startsAt);
-      if (week < 0 || week >= h.weeks) continue;
-      values[week] = metric.additive ? values[week] + metric.value(p) : Math.max(values[week], metric.value(p));
-    }
-  }
-  return values;
+export function exerciseGroups(h: ProgressHistory): ExerciseGroup[] {
+  const refs = h.programExercises ?? [];
+  const done = new Map(h.exercises.map((e) => [seriesKey(e), e]));
+  const inProgram = new Set(refs.map((r) => r.key));
+  const pick = (current: boolean) =>
+    refs.filter((r) => r.current === current).map((r): ExerciseSeries => done.get(r.key) ?? { ...r, sessions: [], tags: [] });
+  return [
+    { title: 'Güncel program', exercises: pick(true) },
+    { title: 'Geçmiş programlar', exercises: pick(false) },
+    { title: refs.length > 0 ? 'Program dışında yapılanlar' : 'Derslerde yapılanlar', exercises: h.exercises.filter((e) => !inProgram.has(seriesKey(e))) },
+  ].filter((g) => g.exercises.length > 0);
 }
 
 /** "60 kg × 10, 9, 8"; ağırlık değiştikçe yeni grup açılır. Tekrar ve sürelide ağırlık yalnız girildiyse yazar. */

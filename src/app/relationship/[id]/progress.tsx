@@ -1,39 +1,45 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { BarChart } from '@/components/bar-chart';
+import { Icon } from '@/components/icon';
 import { canSeeBodyData, usePageRelationship } from '@/components/relationship-parts';
-import { Card, Chip, ErrorText, Loading, Row, Screen, Txt, useColors, Wrap } from '@/components/ui';
-import { type ExerciseSeries, type ProgressHistory, useProgressHistory } from '@/lib/api';
-import { formatDayLong, formatWeekRange } from '@/lib/dates';
+import { Card, ErrorText, Field, IconButton, ListGroup, Loading, Row, Screen, Segmented, Txt, useColors } from '@/components/ui';
+import { type ExerciseSeries, type ExerciseSessionPoint, type ProgressHistory, useProgressHistory } from '@/lib/api';
+import { formatDayLong } from '@/lib/dates';
 import {
-  formatNumber,
+  type Bucket,
+  buckets,
+  type ExerciseGroup,
+  exerciseGroups,
   type Metric,
   METRICS,
-  percentChange,
-  type RecordEntry,
-  records,
-  rangeText,
+  metricValue,
+  type Period,
+  previousBest,
   seriesKey,
+  sessionsIn,
   setsText,
   withUnit,
-  weekly,
-  weekOf,
-  weekStart,
 } from '@/lib/progress';
 
-/** En iyi değer ölçülerinde aynı anda çizilen en fazla hareket. */
+/** Aynı anda seçilebilen en fazla egzersiz. */
 const MAX_SERIES = 3;
 
-/** Grafikte aynı anda görünen hafta sayısı; daha eskisi yana kaydırarak görülür. */
-const VISIBLE_WEEKS = 12;
+/** Grafikte aynı anda görünen sütun sayısı; daha eskisi yana kaydırarak görülür. */
+const VISIBLE_BARS = 5;
 
-/** `ids` null: bütün hareketler. */
-type Selection = { metric: string; ids: string[] | null };
+const PERIODS: { key: Period; label: string }[] = [
+  { key: 'week', label: 'Haftalık' },
+  { key: 'month', label: 'Aylık' },
+];
 
-const DEFAULT: Selection = { metric: 'volume', ids: null };
+/** null: henüz seçim yapılmadı; en sık yapılan egzersiz ve ona uyan ilk ölçü gösterilir. */
+type Selection = { metric: string | null; ids: string[] | null; period: Period };
+
+const DEFAULT: Selection = { metric: null, ids: null, period: 'week' };
 
 /** Seçim telefonda, öğrenci başına hatırlanır. */
 function useSelection(relationshipId: string) {
@@ -85,250 +91,253 @@ export default function ProgressScreen() {
 
 function Chart({ h, selection, change }: { h: ProgressHistory; selection: Selection; change: (p: Partial<Selection>) => void }) {
   const c = useColors();
-  const [pickedWeek, setPickedWeek] = useState<number | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
   const [showSets, setShowSets] = useState(false);
-  const [range, setRange] = useState<[number, number]>([0, h.weeks]);
-  const [moreMetrics, setMoreMetrics] = useState(false);
-  const [pickingExercises, setPickingExercises] = useState(false);
-  const recs = records(h);
+  const [picking, setPicking] = useState(false);
 
-  // Ölçü yalnızca kullanıcı değiştirince değişir; hareket listesi ona uyar.
-  const metrics = METRICS.filter((m) => m.key === selection.metric || h.exercises.some(m.applies));
-  const metric = metrics.find((m) => m.key === selection.metric) ?? metrics[0];
-  // Bu ölçüyle gösterilebilen hareketler, en sık yapılandan başlar.
-  const measurable = h.exercises.filter(metric.applies);
-  const picked = measurable.filter((e) => selection.ids?.includes(seriesKey(e)));
-  // Seçilenlerin hiçbiri bu ölçüye uymuyorsa "Tümü" gösterilir.
-  const ids = picked.length > 0 ? picked.map((e) => seriesKey(e)) : null;
-  const usable = picked.length > 0 ? picked : measurable;
+  const groups = exerciseGroups(h);
+  const all = groups.flatMap((g) => g.exercises);
+  // En sık yapılan, ölçülebilen egzersiz; kayıtlı seçim artık listede yoksa da buna dönülür.
+  const fallback = h.exercises.find((e) => METRICS.some((m) => m.applies(e))) ?? h.exercises[0];
+  const saved = selection.ids?.map((key) => all.find((e) => seriesKey(e) === key)).filter((e) => e !== undefined);
+  const chosen = saved && (saved.length > 0 || selection.ids?.length === 0) ? saved.slice(0, MAX_SERIES) : [fallback];
 
-  const drawn = metric.additive ? usable : usable.slice(0, MAX_SERIES);
+  const metric = METRICS.find((m) => m.key === selection.metric) ?? METRICS.find((m) => chosen.some(m.applies)) ?? METRICS[0];
+  // Ölçü yeni seçilenlerin hiçbirine uymuyorsa uyan ilk ölçüye geçilir (yalnızca plank seçilince süre gibi).
+  const changeExercises = (ids: string[]) => {
+    const next = all.filter((e) => ids.includes(seriesKey(e)));
+    const fits = next.some(metric.applies) ? metric : METRICS.find((m) => next.some(m.applies));
+    change({ ids, metric: (fits ?? metric).key });
+  };
   const palette = [c.accent.blue, c.accent.orange, c.accent.purple];
-  const series = metric.additive
-    ? [{ key: 'total', color: c.primary, values: weekly(h, drawn, metric) }]
-    : drawn.map((e, i) => ({ key: seriesKey(e), color: palette[i], values: weekly(h, [e], metric) }));
+  // Renk egzersizin seçimdeki yerine bağlıdır; ölçü değişince değişmez.
+  const drawn = chosen.map((e, i) => ({ exercise: e, color: palette[i] })).filter((d) => metric.applies(d.exercise));
+  const bars = buckets(h, selection.period);
+  const series = drawn.map((d) => ({
+    key: seriesKey(d.exercise),
+    color: d.color,
+    values: bars.map((b) => metricValue(sessionsIn(b, d.exercise), metric)),
+  }));
 
-  const lastFilled = Array.from({ length: h.weeks }, (_, i) => i)
+  const lastFilled = bars
+    .map((_, i) => i)
     .filter((i) => series.some((s) => s.values[i] > 0))
     .pop();
-  const week = pickedWeek !== null && pickedWeek < h.weeks ? pickedWeek : (lastFilled ?? h.weeks - 1);
+  const current = picked !== null && picked < bars.length ? picked : (lastFilled ?? bars.length - 1);
+  const changePeriod = (period: Period) => {
+    setPicked(null);
+    change({ period });
+  };
 
   return (
-    <>
-      <Card>
-        <Wrap>
-          {metrics
-            .filter((m) => !m.advanced || moreMetrics || m.key === metric.key)
-            .map((m) => (
-              <Chip key={m.key} label={m.label} selected={m.key === metric.key} onPress={() => change({ metric: m.key })} />
-            ))}
-        </Wrap>
-        {metrics.some((m) => m.advanced && m.key !== metric.key) ? (
-          <Pressable onPress={() => setMoreMetrics(!moreMetrics)} hitSlop={8}>
-            <Txt size={13} color={c.primary}>
-              {moreMetrics ? 'Daha az ölçü' : 'Daha fazla ölçü'}
-            </Txt>
-          </Pressable>
-        ) : null}
-
-        <Pressable onPress={() => setPickingExercises(!pickingExercises)} hitSlop={8} accessibilityRole="button">
-          <Row>
-            <Txt style={{ flex: 1 }}>
-              Hareketler: <Txt bold>{ids === null ? `Tümü (${measurable.length})` : `${ids.length} hareket`}</Txt>
-            </Txt>
-            <Txt size={13} color={c.primary}>
-              {pickingExercises ? 'Kapat' : 'Değiştir'}
-            </Txt>
-          </Row>
+    <Card>
+      <Row style={{ alignItems: 'flex-start' }}>
+        <View style={{ flex: 1, gap: 6 }}>
+          {chosen.length === 0 ? <Txt muted>Grafiği görmek için egzersiz seç.</Txt> : null}
+          {chosen.map((e, i) => {
+            const shown = drawn.some((d) => d.exercise === e);
+            const note = e.sessions.length === 0 ? 'Henüz yapılmadı' : !shown ? 'Bu ölçüde yok' : null;
+            return (
+              <Row key={seriesKey(e)}>
+                <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: shown ? palette[i] : c.border }} />
+                <Txt bold={shown} muted={!shown} style={{ flexShrink: 1 }}>
+                  {e.name}
+                </Txt>
+                {note ? (
+                  <Txt muted size={12}>
+                    {note}
+                  </Txt>
+                ) : null}
+              </Row>
+            );
+          })}
+        </View>
+        <Pressable onPress={() => setPicking(true)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Egzersizleri değiştir">
+          <Txt color={c.primary}>{chosen.length > 0 ? 'Değiştir' : 'Seç'}</Txt>
         </Pressable>
-        {pickingExercises ? <ExerciseChips exercises={measurable} ids={ids} onChange={(next) => change({ ids: next })} /> : null}
-      </Card>
+      </Row>
+      <ExercisePicker visible={picking} onClose={() => setPicking(false)} groups={groups} selected={chosen.map(seriesKey)} onChange={changeExercises} />
 
-      {usable.length === 0 ? (
-        <Txt muted>Bu ölçüye uyan bir hareket bu dönemde yapılmadı.</Txt>
-      ) : (
+      <Segmented options={METRICS.map((m) => ({ key: m.key, label: m.short }))} value={metric.key} onChange={(key) => change({ metric: key })} />
+      {chosen.length > 0 && drawn.length === 0 ? (
+        <Txt muted size={13}>
+          {metric.missing}
+        </Txt>
+      ) : null}
+      {lastFilled !== undefined ? (
         <>
-          <Card>
-            <Headline h={h} metric={metric} drawn={drawn} series={series} range={range} />
-            <BarChart
-              series={series}
-              labels={Array.from({ length: h.weeks }, (_, i) => `${formatWeekRange(weekStart(h, i))} haftası`)}
-              selected={week}
-              onSelect={setPickedWeek}
-              visible={VISIBLE_WEEKS}
-              onRange={(start, end) => setRange([start, Math.min(end, h.weeks)])}
-            />
-            <Txt muted size={12}>
-              {metric.hint} Her sütun bir hafta{metric.additive ? ' (toplam)' : ' (o haftanın en iyisi)'}. Geçmişi görmek için sola kaydır, ayrıntı için sütuna dokun.
-              {usable.length > drawn.length ? ` Bu ölçüde en fazla ${MAX_SERIES} hareket çizilir; en sık yapılanlar gösteriliyor.` : ''}
-            </Txt>
-          </Card>
-          <WeekDetail
-            h={h}
-            week={week}
+          <Row style={{ justifyContent: 'flex-end', gap: 16 }}>
+            {PERIODS.map((p) => {
+              const on = p.key === selection.period;
+              return (
+                <Pressable key={p.key} onPress={() => changePeriod(p.key)} hitSlop={10} accessibilityRole="button" accessibilityState={{ selected: on }}>
+                  <Txt size={13} bold={on} color={on ? c.primary : c.muted}>
+                    {p.label}
+                  </Txt>
+                </Pressable>
+              );
+            })}
+          </Row>
+          <BarChart
+            key={selection.period}
+            series={series}
+            labels={bars.map(
+              (b, i) =>
+                `${b.title}: ${drawn.map((d, k) => `${d.exercise.name} ${series[k].values[i] > 0 ? withUnit(series[k].values[i], metric.unit) : 'yok'}`).join(', ')}`,
+            )}
+            captions={bars.map((b) => b.caption)}
+            format={(v) => withUnit(v, metric.unit)}
+            selected={current}
+            onSelect={setPicked}
+            visible={VISIBLE_BARS}
+          />
+          <Txt muted size={12}>
+            <Txt bold muted size={12}>
+              {metric.label}:
+            </Txt>{' '}
+            {metric.hint} {selection.period === 'week' ? 'Her sütun bir hafta, altındaki tarih haftanın ilk günü.' : 'Her sütun bir ay.'}
+          </Txt>
+          <View style={{ height: 1, backgroundColor: c.border }} />
+          <PeriodDetail
+            bucket={bars[current]}
             metric={metric}
-            drawn={drawn}
-            recs={recs}
+            rows={drawn.map((d, i) => ({
+              exercise: d.exercise,
+              sessions: sessionsIn(bars[current], d.exercise),
+              previous: previousBest(series[i].values, current),
+            }))}
             showSets={showSets}
             onToggleSets={() => setShowSets(!showSets)}
           />
         </>
-      )}
-
-    </>
+      ) : null}
+    </Card>
   );
 }
 
-/** "Tümü" seçiliyken bir harekete dokunmak yalnız onu seçer; sonrakiler ekler ya da çıkarır. */
-function ExerciseChips({
-  exercises,
-  ids,
+/** Egzersiz seçimi: programlardaki ve derslerde yapılanlar, aramalı; en fazla `MAX_SERIES` tanesi işaretlenir. */
+function ExercisePicker({
+  visible,
+  onClose,
+  groups,
+  selected,
   onChange,
 }: {
-  exercises: ExerciseSeries[];
-  ids: string[] | null;
-  onChange: (ids: string[] | null) => void;
-}) {
-  const toggle = (key: string) => {
-    const current = ids ?? [];
-    const next = current.includes(key) ? current.filter((x) => x !== key) : [...current, key];
-    // Hiçbiri ya da hepsi seçiliyse "Tümü".
-    const all = exercises.every((e) => next.includes(seriesKey(e)));
-    onChange(next.length === 0 || all ? null : next);
-  };
-
-  return (
-    <Wrap>
-      <Chip label="Tümü" selected={ids === null} onPress={() => onChange(null)} />
-      {exercises.map((e) => (
-        <Chip key={seriesKey(e)} label={e.name} selected={ids?.includes(seriesKey(e)) ?? false} onPress={() => toggle(seriesKey(e))} />
-      ))}
-    </Wrap>
-  );
-}
-
-/** Toplanan ölçüde dönem toplamı ve yarılar arası değişim; en iyi değer ölçüsünde hareket başına ilk → son. */
-function Headline({
-  h,
-  metric,
-  drawn,
-  series,
-  range,
-}: {
-  h: ProgressHistory;
-  metric: Metric;
-  drawn: ExerciseSeries[];
-  series: { key: string; color: string; values: number[] }[];
-  /** Grafikte görünen haftalar: [ilk, son + 1). */
-  range: [number, number];
+  visible: boolean;
+  onClose: () => void;
+  groups: ExerciseGroup[];
+  selected: string[];
+  onChange: (ids: string[]) => void;
 }) {
   const c = useColors();
-  const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
-  const [from, to] = [Math.min(range[0], h.weeks - 1), Math.min(range[1], h.weeks)];
-  const last = weekStart(h, to - 1);
-  last.setDate(last.getDate() + 6);
-  const period = `${formatDayLong(weekStart(h, from))} – ${formatDayLong(last)}`;
+  const [search, setSearch] = useState('');
+  const text = search.trim().toLocaleLowerCase('tr');
+  const found = groups
+    .map((g) => ({ ...g, exercises: g.exercises.filter((e) => e.name.toLocaleLowerCase('tr').includes(text)) }))
+    .filter((g) => g.exercises.length > 0);
+  const full = selected.length >= MAX_SERIES;
 
-  if (metric.additive) {
-    const values = series[0].values.slice(from, to);
-    const half = Math.floor(values.length / 2);
-    const pct = percentChange(sum(values.slice(0, half)), sum(values.slice(half)));
-    return (
-      <View>
-        <Row style={{ alignItems: 'flex-end' }}>
-          <Txt bold size={26} style={{ flex: 1 }}>
-            {withUnit(sum(values), metric.unit)}
-          </Txt>
-          {pct !== null ? (
-            <Txt bold color={pct > 0 ? c.primary : pct < 0 ? c.warning : c.muted}>
-              {pct > 0 ? '+' : pct < 0 ? '−' : '±'}%{Math.round(Math.abs(pct))}
-            </Txt>
-          ) : null}
-        </Row>
-        {pct !== null ? (
-          <Txt muted size={12}>
-            Yüzde, görünen aralığın ikinci yarısını ilk yarısıyla karşılaştırır.
-          </Txt>
-        ) : null}
-        <Txt muted size={12}>
-          {period}
-        </Txt>
-      </View>
-    );
+  function close() {
+    setSearch('');
+    onClose();
   }
 
   return (
-    <View style={{ gap: 4 }}>
-      <Txt muted size={12}>
-        {period}
-      </Txt>
-      {series.map((s, i) => {
-        const filled = s.values.slice(from, to).filter((v) => v > 0);
-        const first = filled[0] ?? 0;
-        const last = filled[filled.length - 1] ?? 0;
-        return (
-          <Row key={s.key}>
-            <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: s.color }} />
-            <Txt style={{ flex: 1 }}>{drawn[i].name}</Txt>
-            <Txt bold>
-              {filled.length > 1 ? rangeText(first, last, metric.unit) : withUnit(last, metric.unit)}
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
+      <Screen title="Egzersiz seç" right={<IconButton icon="check" label="Bitti" accessibilityLabel="Bitti" onPress={close} />}>
+        <Txt muted size={13}>
+          {full
+            ? `${MAX_SERIES} egzersiz seçili. Başkasını seçmek için birine dokunup kaldır.`
+            : `En fazla ${MAX_SERIES} egzersiz seçebilirsin (${selected.length} seçili).`}
+        </Txt>
+        <Field value={search} onChangeText={setSearch} placeholder="Egzersiz ara" autoCorrect={false} />
+        {found.length === 0 ? <Txt muted>Bu adla egzersiz yok</Txt> : null}
+        {found.map((g) => (
+          <View key={g.title} style={{ gap: 8 }}>
+            <Txt muted size={13}>
+              {g.title}
             </Txt>
-          </Row>
-        );
-      })}
-    </View>
+            <ListGroup>
+              {g.exercises.map((e, i) => {
+                const key = seriesKey(e);
+                const on = selected.includes(key);
+                return (
+                  <Pressable
+                    key={key}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: on, disabled: full && !on }}
+                    disabled={full && !on}
+                    onPress={() => onChange(on ? selected.filter((x) => x !== key) : [...selected, key])}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 12,
+                      paddingHorizontal: 14,
+                      paddingVertical: 13,
+                      borderTopWidth: i === 0 ? 0 : StyleSheet.hairlineWidth,
+                      borderTopColor: c.border,
+                      opacity: full && !on ? 0.4 : 1,
+                    }}>
+                    <Txt bold={on} style={{ flex: 1 }}>
+                      {e.name}
+                    </Txt>
+                    {e.sessions.length === 0 ? (
+                      <Txt muted size={12}>
+                        Henüz yapılmadı
+                      </Txt>
+                    ) : null}
+                    <View style={{ width: 18 }}>{on ? <Icon name="check" size={16} color={c.primary} /> : null}</View>
+                  </Pressable>
+                );
+              })}
+            </ListGroup>
+          </View>
+        ))}
+      </Screen>
+    </Modal>
   );
 }
 
-/** Seçili haftada hareket başına değer ve istenirse yapılan setler. */
-function WeekDetail({
-  h,
-  week,
+/** Seçili haftada ya da ayda hareket başına değer ve istenirse yapılan setler. */
+function PeriodDetail({
+  bucket,
   metric,
-  drawn,
-  recs,
+  rows,
   showSets,
   onToggleSets,
 }: {
-  h: ProgressHistory;
-  week: number;
+  bucket: Bucket;
   metric: Metric;
-  drawn: ExerciseSeries[];
-  recs: RecordEntry[];
+  /** `previous`: bu dönem rekorsa önceki en iyi değer. */
+  rows: { exercise: ExerciseSeries; sessions: ExerciseSessionPoint[]; previous: number | null }[];
   showSets: boolean;
   onToggleSets: () => void;
 }) {
   const c = useColors();
-  const rows = drawn
-    .map((e) => ({ exercise: e, sessions: e.sessions.filter((p) => weekOf(h, p.startsAt) === week) }))
-    .filter((r) => r.sessions.length > 0);
+  const done = rows.filter((r) => r.sessions.length > 0);
 
   return (
-    <Card>
-      <Txt bold>{formatWeekRange(weekStart(h, week))}</Txt>
-      {rows.length === 0 ? (
+    <View style={{ gap: 10 }}>
+      <Txt bold>{bucket.title}</Txt>
+      {done.length === 0 ? (
         <Txt muted size={13}>
-          Bu hafta seçili hareketler yapılmadı.
+          Seçili egzersizler bu dönemde yapılmadı.
         </Txt>
       ) : null}
-      {rows.map(({ exercise, sessions }) => {
-        const values = sessions.map(metric.value);
-        const value = metric.additive ? values.reduce((a, b) => a + b, 0) : Math.max(...values);
+      {done.map(({ exercise, sessions, previous }) => {
         return (
           <View key={seriesKey(exercise)} style={{ gap: 2 }}>
             <Row>
               <Txt style={{ flex: 1 }}>{exercise.name}</Txt>
               <Txt bold>
-                {withUnit(value, metric.unit)}
+                {withUnit(metricValue(sessions, metric), metric.unit)}
               </Txt>
             </Row>
-            {recs
-              .filter((r) => r.series === seriesKey(exercise) && sessions.some((p) => p.sessionId === r.sessionId))
-              .map((r) => (
-                <Txt key={r.sessionId} size={12} bold color={c.primary}>
-                  Yeni rekor: {withUnit(r.value, r.unit)} (önceki {r.unit === 'sn' ? withUnit(r.previous, r.unit) : formatNumber(r.previous)})
-                </Txt>
-              ))}
+            {previous !== null ? (
+              <Txt size={12} bold color={c.primary}>
+                Yeni rekor (önceki {withUnit(previous, metric.unit)})
+              </Txt>
+            ) : null}
             {showSets
               ? sessions.map((p) => (
                   <Txt key={p.sessionId} muted size={13}>
@@ -339,13 +348,13 @@ function WeekDetail({
           </View>
         );
       })}
-      {rows.length > 0 ? (
+      {done.length > 0 ? (
         <Pressable onPress={onToggleSets} hitSlop={8}>
           <Txt size={13} color={c.primary}>
             {showSets ? 'Setleri gizle' : 'Setleri göster'}
           </Txt>
         </Pressable>
       ) : null}
-    </Card>
+    </View>
   );
 }
