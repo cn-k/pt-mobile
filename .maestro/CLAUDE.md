@@ -143,48 +143,10 @@ Düzeltildi: içeriğin Android durum çubuğunun altına girmesi; egzersiz aram
 
 Veri `seed:gym` / `seed:gymclass` / `seed:gymfull` / `seed:gympack` ile kurulur. Biten dersi sayan sunucu işi 10 dakikada bir çalıştığı için `gym-package.sh` SQL adımından sonra sunucuyu yeniden başlatır. Kurum ve ilk şube `pt-server/scripts/create-gym.sql` ile test veritabanında açılır. `seed.py`'nin bütün türleri 2026-12-29'da sunucuya karşı denendi.
 
-## Sıradaki iş: `feature/grup-dersi` testleri (2026-12-29)
+## Yapılacaklar
 
-Dal `main`'e alınmadan önce, bu sırayla:
-
-1. `all.sh` ile eski senaryolar: 2026-12-29'da çalıştırıldı; kalanlar senaryo ve test düzeni kaynaklıydı, düzeltilip yeniden çalıştırılınca geçti.
-2. Yeni salon senaryoları: dördü de yazıldı ve telefonda geçti (yukarıda).
-3. Raporlar, hoca notu, salon bilgileri ve bildirimler ekranına şimdilik elle bakılır; tasarımları değişebilir.
-
-`group.yaml` salonun grup dersini değil, hocanın birden fazla öğrencisini seçtiği "ortak ders"i dener.
-Kuralların sunucu testleri var (`pt-server`, `feature/salon-grup-dersi` dalı, `Gym*ApiTest.kt`); telefonda yalnızca akış denenir.
-
-## Henüz test edilmeyenler (bildirimler hariç)
-
-Ders ve takvim:
-- Grup dersine sonradan öğrenci ekleme ve çıkarma
-- Saat değişikliğini öğrencinin istemesi ve reddedilmesi
-- "Ders yapıldı" / yoklamanın grup dersinde kullanımı
-- Dolu saatleri paylaşma; kapalı gün ve saatin öğrencide seçilememesi
-
-Antrenman ve program:
-- "Set girebilsin: Haber ver" (Evet ve Hayır denendi)
-- Derse özel egzersiz ekleme, çıkarma, sıra değiştirme; programsız antrenman
-- Kaydedilmemiş set taslağı uyarısı
-- Program düzenleyip gelecek dersleri güncelleme
-- "Programı öğrenci görebilsin" izni
-- Egzersiz etiketleri; kendi egzersizini ekleme; süreli egzersiz; program silme
-
-Paket, ölçüm, sağlık:
-- Paket geçmişi; "Hakka işlenmemiş dersler"
-- Çevre ve deri kıvrımı ölçümleri, ölçüm grafikleri
-- PAR-Q formunun değişikliklerle yeniden doldurulması
-
-Hesap ve bağlantı:
-- Firebase girişi: şifre, "Şifremi unuttum", e-posta doğrulama (testler `dev` girişini kullanıyor)
-- Birden fazla hoca; hocanın başka hocaya öğrenci olması
-- Dönem özeti
-- Profil bilgilerini düzenleme, bildirim ve e-postayla istek ayarları
-- "Güncelleme gerekli" ekranı
-- Hatalı değer girişi (geçersiz ölçüm, paket sayısı)
-- Ölçüm silme
-
-Platform: iOS, açık tema, büyük yazı boyutu, gerçek (EAS) derlemesi (testler Expo Go ile).
+Yazılacak ve çalıştırılacak testlerin tek listesi `TODO.md`; test oturumuna oradan başla ve sonunda güncelle.
+`group.yaml` salonun grup dersini değil "ortak ders"i dener.
 
 ## Diğer dosyalar
 
