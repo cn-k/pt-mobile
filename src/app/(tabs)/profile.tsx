@@ -309,6 +309,7 @@ const THRESHOLDS = [0, 1, 2, 3];
 function NotificationSettingsSection() {
   const settings = useNotificationSettings();
   const update = useUpdateNotificationSettings();
+  const teachesAtGym = (useGyms().data ?? []).some((g) => g.roles.includes('trainer'));
   const s = settings.data;
   if (!s) return <ErrorText error={settings.error} />;
   const set = (change: Partial<NotificationSettings>) => update.mutate(change);
@@ -354,7 +355,9 @@ function NotificationSettingsSection() {
             ? `Dersten önceki akşam ${String(s.eveningHour).padStart(2, '0')}:00'de "Yarın dersin var".`
             : s.reminderMode === 'hours'
               ? `Dersten ${s.hoursBefore} saat önce.`
-              : 'Hatırlatma gönderilmez.'}
+              : teachesAtGym
+                ? 'Hatırlatma gönderilmez. Yalnızca grup dersine katılan üyelere önceki akşam gider.'
+                : 'Hatırlatma gönderilmez.'}
         </Txt>
       </Card>
       <Card>

@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Alert } from '@/components/alert';
 import { ClassAddMember } from '@/components/class-add-member';
 import { Icon } from '@/components/icon';
-import { Avatar, Button, Card, ErrorText, IconButton, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
+import { Avatar, Button, Card, ErrorText, Field, IconButton, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
 import { type ClassScope, type GymClass, useClass, useClassAction } from '@/lib/api';
 import { formatDayLong, formatTime } from '@/lib/dates';
 
@@ -17,6 +18,8 @@ export default function ClassScreen() {
   const query = useClass(id);
   const action = useClassAction();
   const c = useColors();
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [reason, setReason] = useState('');
   const g = query.data;
 
   if (query.isLoading) return <Loading />;
@@ -31,19 +34,14 @@ export default function ClassScreen() {
   const left = g.capacity - g.enrolled;
   const running = (name: string) => action.isPending && action.variables?.action === name;
 
-  function confirmCancel() {
-    const cancel = (scope: ClassScope) => action.mutate({ id, action: 'cancel', scope });
-    if (g!.repeats) {
-      Alert.alert('Hangi dersler iptal edilsin?', 'Bu ders her hafta tekrarlıyor. İptal edilen derslere katılanlara bildirim gider.', [
-        { text: 'Yalnızca bu ders', style: 'destructive', onPress: () => cancel('one') },
-        { text: 'Bu ve sonrakiler', style: 'destructive', onPress: () => cancel('following') },
-        { text: 'Vazgeç', style: 'cancel' },
-      ]);
-      return;
-    }
-    Alert.alert('Dersi iptal et', g!.enrolled > 0 ? `Katılan ${g!.enrolled} kişiye bildirim gider.` : 'Bu dersi iptal etmek istiyor musun?', [
+  function cancel(scope: ClassScope) {
+    action.mutate({ id, action: 'cancel', scope, reason: reason.trim() || undefined }, { onSuccess: () => setCancelOpen(false) });
+  }
+
+  function confirmLeave() {
+    Alert.alert('Dersten ayrıl', 'Yerin boşalacak. Ders dolarsa yeniden katılamayabilirsin.', [
       { text: 'Vazgeç', style: 'cancel' },
-      { text: 'Dersi iptal et', style: 'destructive', onPress: () => cancel('one') },
+      { text: 'Ayrıl', style: 'destructive', onPress: () => action.mutate({ id, action: 'leave' }) },
     ]);
   }
 
@@ -72,7 +70,7 @@ export default function ClassScreen() {
         <Status g={g} />
         {g.canJoin ? <Button title="Katıl" icon="check" loading={running('join')} onPress={() => action.mutate({ id, action: 'join' })} /> : null}
         {g.canLeave ? (
-          <Button title="Dersten ayrıl" variant="secondary" loading={running('leave')} onPress={() => action.mutate({ id, action: 'leave' })} />
+          <Button title="Dersten ayrıl" variant="secondary" loading={running('leave')} onPress={confirmLeave} />
         ) : null}
         <ErrorText error={action.error} />
       </Card>
@@ -135,7 +133,31 @@ export default function ClassScreen() {
           onPress={() => router.push({ pathname: '/class/edit/[id]', params: { id } })}
         />
       ) : null}
-      {g.canCancel ? <Button title="Dersi iptal et" variant="danger" loading={running('cancel')} onPress={confirmCancel} /> : null}
+      {g.canCancel && !cancelOpen ? <Button title="Dersi iptal et" variant="danger" onPress={() => setCancelOpen(true)} /> : null}
+      {g.canCancel && cancelOpen ? (
+        <Card>
+          <Txt bold>Dersi iptal et</Txt>
+          <Txt muted size={14}>
+            {g.repeats
+              ? 'Bu ders her hafta tekrarlıyor. İptal edilen derslere katılanlara bildirim gider.'
+              : g.enrolled > 0
+                ? `Katılan ${g.enrolled} kişiye bildirim gider.`
+                : 'Bu derse henüz katılan yok.'}
+          </Txt>
+          <Field label="Neden (isteğe bağlı, katılanlar görür)" value={reason} onChangeText={setReason} placeholder="Örn. hoca hasta" maxLength={200} />
+          <Button
+            variant="danger"
+            title={g.repeats ? 'Yalnızca bu dersi iptal et' : 'İptal et'}
+            loading={running('cancel')}
+            onPress={() => cancel('one')}
+          />
+          {g.repeats ? (
+            <Button variant="danger" title="Bu ve sonraki dersleri iptal et" disabled={action.isPending} onPress={() => cancel('following')} />
+          ) : null}
+          <Button variant="secondary" title="Vazgeç" onPress={() => setCancelOpen(false)} />
+          <ErrorText error={action.error} />
+        </Card>
+      ) : null}
     </Screen>
   );
 }
@@ -152,7 +174,9 @@ function Info({ icon, text }: { icon: 'calendar' | 'repeat' | 'building' | 'pers
 
 function Status({ g }: { g: GymClass }) {
   const c = useColors();
-  if (g.status === 'cancelled') return <Txt color={c.danger}>Bu ders iptal edildi</Txt>;
+  if (g.status === 'cancelled') {
+    return <Txt color={c.danger}>{['Bu ders iptal edildi', g.cancelReason].filter(Boolean).join(' · ')}</Txt>;
+  }
   if (g.myStatus === 'confirmed') return <Txt color={c.success}>Bu derse katılıyorsun</Txt>;
   if (g.myStatus === 'attended') return <Txt color={c.success}>Bu derse katıldın</Txt>;
   if (g.myStatus === 'no_show') return <Txt color={c.warning}>Bu derse gelmedin</Txt>;

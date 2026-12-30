@@ -224,6 +224,8 @@ export type GymClass = {
   startsAt: string;
   endsAt: string;
   status: 'scheduled' | 'completed' | 'cancelled';
+  /** İptal edenin yazdığı neden; eski sunucuda yoktur. */
+  cancelReason?: string | null;
   capacity: number;
   enrolled: number;
   /** Benim katılımım; katılmıyorsam null. */
@@ -1945,7 +1947,7 @@ export function useClassAction() {
     mutationFn: (
       vars:
         | { id: string; action: 'join' | 'leave' }
-        | { id: string; action: 'cancel'; scope: ClassScope }
+        | { id: string; action: 'cancel'; scope: ClassScope; reason?: string }
         | { id: string; action: 'participants' | 'remove'; studentId: string }
         | { id: string; action: 'attendance'; studentId: string; attended: boolean },
     ) => {
