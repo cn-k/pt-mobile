@@ -7,7 +7,7 @@ Kullanıcı Türkçe yazıyor: cevaplar, arayüz metinleri ve commit mesajları 
 
 @AGENTS.md
 
-Yapılacaklar listesi: `TODO.md` (mobil ve backend için ortak). Kullanıcı "to-do" ya da "yapılacaklar" derse bu dosyayı okuyun, yeni maddeyi oraya ekleyin.
+Genel yapılacaklar listesi: `TODO.md` (mobil ve backend için ortak). Kullanıcı "to-do" ya da "yapılacaklar" derse bu dosyayı okuyun, yeni maddeyi oraya ekleyin. İki liste ayrıdır, karıştırmayın: test senaryoları ve test sırasında bulunan sorunlar `.maestro/TODO.md`'de, ürün işleri ve sorulacaklar genel listede. Kullanıcı hangisi olduğunu söylemezse genel listedir; maddeyi iki yere birden yazmayın.
 
 ## Yığın
 

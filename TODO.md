@@ -1,7 +1,9 @@
-# Fitle yapılacaklar
+# Fitle genel yapılacaklar
 
 Mobil ve backend için ortak, genel liste. Yeni madde uygun başlığın sonuna `- [ ]` ile eklenir; biten madde `- [x]` yapılır ve
 yanına tarih yazılır. Teknik "sıradaki işler" `CLAUDE.md`'de durur, burada tekrarlanmaz.
+
+**Testler buraya yazılmaz:** yazılacak ve çalıştırılacak test senaryolarının listesi ayrı, `.maestro/TODO.md`.
 
 ## Salon sahibine sorulacaklar
 
@@ -13,13 +15,9 @@ yanına tarih yazılır. Teknik "sıradaki işler" `CLAUDE.md`'de durur, burada 
 - [ ] **Doluluk:** Dersler doluyor mu? Doluyorsa bekleme listesi eklenir.
 - [ ] **Taksit ve iade:** Paketlerde kısmi ödeme alınıyor mu, iade yapılıyor mu? (Şu an paket ya ödendi ya ödenmedi.)
 
-## Telefonda denenecekler
+## Salon sahibine göstermeden önce
 
-- [ ] Yönetici grup dersi açıp üyelere duyursun.
-- [ ] Üye bildirimden derse girip katılsın.
-- [ ] Hoca dersin saatini değiştirsin; o saatte başka dersi olan üyeye çakışma uyarısı gelsin.
-- [ ] Hoca başlamış derste yoklama alsın.
-- [ ] Yönetici bir dersi neden yazarak iptal etsin, üye nedeni görsün.
+- [ ] Telefonda elle bir tur: yönetici ders açıp duyursun, üye bildirimden katılsın, hoca saati değiştirsin (çakışma uyarısı) ve yoklama alsın, yönetici nedenini yazarak iptal etsin.
 
 ## Diğer
 
