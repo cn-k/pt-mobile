@@ -1,21 +1,18 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
 
 import { Alert } from '@/components/alert';
 import { ShareLog } from '@/components/share-log';
-import { Button, Card, ErrorText, Field, Loading, Row, Screen, Txt } from '@/components/ui';
+import { Button, Card, ErrorText, Loading, Screen, Txt } from '@/components/ui';
+import { WeightForm } from '@/components/weight-form';
 import {
-  ApiError,
   errorMessage,
   type Nutrition,
-  useAddNutritionWeight,
   useNutrition,
   useNutritionSharing,
   useStopNutrition,
 } from '@/lib/api';
 import { formatDayLong } from '@/lib/dates';
-import { FOOD_SOURCES, formatAmount, numberOrNull } from '@/lib/nutrition';
+import { FOOD_SOURCES, formatAmount } from '@/lib/nutrition';
 
 export default function NutritionSettingsScreen() {
   const query = useNutrition();
@@ -74,26 +71,6 @@ export default function NutritionSettingsScreen() {
 }
 
 function WeightCard({ n }: { n: Nutrition }) {
-  const add = useAddNutritionWeight();
-  const [text, setText] = useState('');
-  const weight = numberOrNull(text);
-
-  function save(confirm = false) {
-    add.mutate(
-      { weightKg: weight!, confirm },
-      {
-        onSuccess: () => setText(''),
-        onError: (e) => {
-          if (!(e instanceof ApiError) || e.code !== 'confirm_weight') return;
-          Alert.alert('Kilonu doğrula', e.message, [
-            { text: 'Düzelt', style: 'cancel' },
-            { text: 'Doğru', onPress: () => save(true) },
-          ]);
-        },
-      },
-    );
-  }
-
   return (
     <Card>
       <Txt bold>Kilon</Txt>
@@ -103,13 +80,7 @@ function WeightCard({ n }: { n: Nutrition }) {
           {n.weight.enteredByStudent ? 'Sen girdin' : 'Hocan ölçtü'}
         </Txt>
       ) : null}
-      <Row>
-        <View style={{ flex: 1 }}>
-          <Field value={text} onChangeText={setText} placeholder="Bugünkü kilon (kg)" keyboardType="decimal-pad" maxLength={6} />
-        </View>
-        <Button small title="Kaydet" disabled={weight === null} loading={add.isPending} onPress={() => save()} />
-      </Row>
-      <ErrorText error={add.error instanceof ApiError && add.error.code === 'confirm_weight' ? null : add.error} />
+      <WeightForm />
     </Card>
   );
 }

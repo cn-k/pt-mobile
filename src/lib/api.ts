@@ -26,6 +26,8 @@ export type Me = {
   birthDate: string | null;
   gender: Gender | null;
   phone: string | null;
+  /** Boyun tek yeri; sağlık verisi rızası gerekir. Eski sunucuda yoktur. */
+  heightCm?: number | null;
   /** Onaylanan gizlilik metni sürümü; `PRIVACY_VERSION`'dan farklıysa yeniden onay istenir. */
   privacyAcceptedVersion: string | null;
   /** Vücut ölçümleri için açık rıza. */
@@ -291,6 +293,8 @@ export type ContactProfile = {
   birthDate: string | null;
   gender: Gender | null;
   phone: string | null;
+  /** Yalnızca hocaya, öğrencisinin boyu; eski sunucuda yoktur. */
+  heightCm?: number | null;
 };
 
 export type Relationship = {
@@ -923,7 +927,7 @@ export function useDeleteAccount() {
 
 export function useUpdateMe() {
   return useInvalidating(
-    // birthDate ("YYYY-MM-DD"), gender ve phone için "" alanı temizler.
+    // birthDate ("YYYY-MM-DD"), gender, phone ve heightCm (cm) için "" alanı temizler.
     (change: {
       displayName?: string;
       isTrainer?: boolean;
@@ -931,7 +935,8 @@ export function useUpdateMe() {
       birthDate?: string;
       gender?: Gender | '';
       phone?: string;
-      /** false: rızayı geri alır, ölçümler silinir. */
+      heightCm?: string;
+      /** false: rızayı geri alır, ölçümler ve boy silinir. */
       healthDataConsent?: boolean;
       autoWorkout?: boolean;
       gymAnnouncements?: boolean;
@@ -1323,10 +1328,12 @@ export type Measurement = {
   suprailiacMm?: number | null;
   note: string | null;
   recordedByMe: boolean;
+  /** Öğrencinin kendi girdiği kilo; eski sunucuda yoktur. */
+  byStudent?: boolean;
   createdAt: string;
 };
 
-export type MeasurementInput = Partial<Omit<Measurement, 'id' | 'recordedByMe' | 'createdAt' | 'note' | 'bodyFatSource'>> & { note?: string };
+export type MeasurementInput = Partial<Omit<Measurement, 'id' | 'recordedByMe' | 'byStudent' | 'createdAt' | 'note' | 'bodyFatSource'>> & { note?: string };
 
 /** Bağlantının öğrencisine ait ölçümler, en yeniden eskiye. */
 export function useMeasurements(relationshipId: string, enabled = true) {
@@ -1344,12 +1351,13 @@ export function useCreateMeasurement(relationshipId: string) {
         method: 'POST',
         body,
       }),
-    [keys.measurements],
+    // İlk boy profile yazılır, kilo beslenmede de kullanılır.
+    [keys.measurements, keys.profiles, keys.nutrition],
   );
 }
 
 export function useDeleteMeasurement() {
-  return useInvalidating((id: string) => api<null>(`/api/measurements/${id}`, { method: 'DELETE' }), [keys.measurements]);
+  return useInvalidating((id: string) => api<null>(`/api/measurements/${id}`, { method: 'DELETE' }), [keys.measurements, keys.nutrition]);
 }
 
 export type Parq = {
@@ -2085,7 +2093,12 @@ function useNutritionMutation<TVars>(fn: (vars: TVars) => Promise<Nutrition>) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: fn,
-    onSuccess: (data) => qc.setQueryData([...keys.nutrition, 'overview'], data),
+    onSuccess: (data) => {
+      qc.setQueryData([...keys.nutrition, 'overview'], data);
+      // Boy profile, kilo ölçümlere yazılır.
+      qc.invalidateQueries({ queryKey: keys.me });
+      qc.invalidateQueries({ queryKey: keys.measurements });
+    },
   });
 }
 

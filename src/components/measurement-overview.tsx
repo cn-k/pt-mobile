@@ -236,7 +236,8 @@ export function MeasurementOverview({ items, rel }: { items: Measurement[]; rel:
   const waist = series(items, 'waistCm');
   const hipP = series(items, 'hipCm')[0];
   const neckP = series(items, 'neckCm')[0];
-  const height = series(items, 'heightCm')[0]?.v;
+  // Boyun yeri profildir; eski sunucuda ölçümlerden okunur.
+  const height = profile?.heightCm ?? series(items, 'heightCm')[0]?.v;
   const newestOn = items[0].measuredOn;
 
   const tiles: Tile[] = [];

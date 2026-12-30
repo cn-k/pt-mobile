@@ -47,6 +47,7 @@ import { useAuth } from '@/lib/auth';
 import { summarize } from '@/lib/availability';
 import { config } from '@/lib/config';
 import { useProfileMode } from '@/lib/profile-mode';
+import { formatAmount, numberOrNull, toInput } from '@/lib/nutrition';
 import { ageFrom, formatBirthDate, type Gender, GENDER_LABELS, normalizePhone, parseBirthDate } from '@/lib/profile';
 
 export default function ProfileScreen() {
@@ -76,6 +77,7 @@ export default function ProfileScreen() {
               mode === 'manager' ? 'Yönetici' : isTrainer ? 'Hoca' : null,
               m.birthDate ? `${ageFrom(m.birthDate)} yaş` : null,
               m.gender ? GENDER_LABELS[m.gender] : null,
+              m.heightCm ? `${formatAmount(m.heightCm)} cm` : null,
               m.phone,
             ]
               .filter(Boolean)
@@ -165,7 +167,7 @@ export default function ProfileScreen() {
 }
 
 /**
- * Ad, doğum tarihi, cinsiyet ve telefon. Hepsi isteğe bağlı (ad hariç); bağlantılı olduğunuz hoca veya öğrenci
+ * Ad, doğum tarihi, cinsiyet, boy ve telefon. Hepsi isteğe bağlı (ad hariç); bağlantılı olduğunuz hoca veya öğrenci
  * bağlantı aktifken görür.
  */
 function PersonalInfoCard({ me, onSaved }: { me: Me; onSaved: () => void }) {
@@ -178,7 +180,10 @@ function PersonalInfoCard({ me, onSaved }: { me: Me; onSaved: () => void }) {
     birthDate: me.birthDate ? formatBirthDate(me.birthDate) : '',
     gender: (me.gender ?? '') as Gender | '',
     phone: me.phone ?? '',
+    height: toInput(me.heightCm),
   };
+  // Boy sağlık verisidir, rızasız kaydedilmez. Eski sunucuda alan hiç gelmez.
+  const heightSupported = me.heightCm !== undefined;
   // Kullanıcı düzenlemeye başlayana kadar sunucudaki değerler gösterilir.
   const [draft, setDraft] = useState<typeof initial | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -188,6 +193,9 @@ function PersonalInfoCard({ me, onSaved }: { me: Me; onSaved: () => void }) {
   const phone = normalizePhone(v.phone);
   // Hata yazmaya devam ederken değil, alan değiştikten ve biçim belli olduktan sonra gösterilir.
   const phoneError = phone === null && v.phone.replace(/\D/g, '').length >= 7 ? 'Geçerli bir telefon girin, ör. 0532 123 45 67' : null;
+
+  const height = numberOrNull(v.height);
+  const heightValid = v.height.trim() === '' || (height !== null && height >= 50 && height <= 250);
 
   function save() {
     const birthDate = parseBirthDate(v.birthDate);
@@ -201,7 +209,14 @@ function PersonalInfoCard({ me, onSaved }: { me: Me; onSaved: () => void }) {
     }
     setError(null);
     update.mutate(
-      { displayName: v.name.trim(), birthDate, gender: v.gender, phone },
+      {
+        displayName: v.name.trim(),
+        birthDate,
+        gender: v.gender,
+        phone,
+        // Yalnızca değişince gönderilir; bu arada başka yerden kaydedilen boyu ezmesin.
+        ...(v.height !== initial.height ? { heightCm: v.height.trim() } : {}),
+      },
       {
         onSuccess: () => {
           setDraft(null);
@@ -230,6 +245,20 @@ function PersonalInfoCard({ me, onSaved }: { me: Me; onSaved: () => void }) {
           <Chip key={g} label={GENDER_LABELS[g]} selected={v.gender === g} onPress={() => set({ gender: v.gender === g ? '' : g })} />
         ))}
       </Wrap>
+      {!heightSupported ? null : me.healthDataConsent ? (
+        <Field
+          label="Boy (cm, isteğe bağlı)"
+          value={v.height}
+          onChangeText={(height) => set({ height })}
+          keyboardType="decimal-pad"
+          maxLength={5}
+          error={v.height.length >= 3 && !heightValid ? 'Boy 50 ile 250 cm arasında olmalı' : null}
+        />
+      ) : (
+        <Txt muted size={13}>
+          Boyunu eklemek için önce Ayarlar bölümünden sağlık verisi rızası vermelisin.
+        </Txt>
+      )}
       <Field
         label={inGym ? 'Telefon' : 'Telefon (isteğe bağlı)'}
         value={v.phone}
@@ -249,7 +278,7 @@ function PersonalInfoCard({ me, onSaved }: { me: Me; onSaved: () => void }) {
       <Button
         icon={update.isSuccess && !changed ? 'check' : undefined}
         title={update.isSuccess && !changed ? 'Kaydedildi' : 'Kaydet'}
-        disabled={!changed || !v.name.trim() || phone === null}
+        disabled={!changed || !v.name.trim() || phone === null || !heightValid}
         loading={update.isPending}
         onPress={save}
       />
@@ -384,7 +413,7 @@ function HealthConsentRow({ enabled }: { enabled: boolean }) {
     if (v) return update.mutate({ healthDataConsent: true });
     Alert.alert(
       'Açık rızayı geri al',
-      'Vücut ölçümlerin ve sağlık formun silinir, yenisi kaydedilemez. Bu işlem geri alınamaz.',
+      'Boyun, vücut ölçümlerin, sağlık formun ve beslenme kayıtların silinir, yenisi kaydedilemez. Bu işlem geri alınamaz.',
       [
         { text: 'Vazgeç', style: 'cancel' },
         { text: 'Geri al ve sil', style: 'destructive', onPress: () => update.mutate({ healthDataConsent: false }) },
@@ -402,8 +431,8 @@ function HealthConsentRow({ enabled }: { enabled: boolean }) {
         update.error
           ? String((update.error as Error).message)
           : enabled
-            ? 'Ölçümlerin ve sağlık formun kaydedilebilir. Kapatırsan silinir.'
-            : 'Kapalıyken ölçüm ve sağlık formu kaydedilemez.'
+            ? 'Ölçümlerin, sağlık formun ve beslenmen kaydedilebilir. Kapatırsan silinir.'
+            : 'Kapalıyken ölçüm, sağlık formu ve beslenme kaydedilemez.'
       }
       right={<Switch accessibilityLabel="Sağlık verilerim için açık rıza" value={enabled} disabled={update.isPending} onValueChange={change} />}
     />

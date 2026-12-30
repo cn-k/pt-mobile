@@ -97,8 +97,8 @@ export function MeasurementCharts({ items, rel, showEval }: { items: Measurement
       unit: '',
       digits: 1,
       value: (m) => {
-        const h = m.weightKg != null ? heightFor(items, m, adultAt(m)) : null;
-        return m.weightKg != null && h ? bmi(m.weightKg, h.cm) : null;
+        const h = m.weightKg != null ? heightFor(items, m, profile) : null;
+        return m.weightKg != null && h ? bmi(m.weightKg, h) : null;
       },
       scale: BMI_SCALE,
     });
@@ -108,8 +108,8 @@ export function MeasurementCharts({ items, rel, showEval }: { items: Measurement
       unit: '',
       digits: 2,
       value: (m) => {
-        const h = m.waistCm != null ? heightFor(items, m, adultAt(m)) : null;
-        return m.waistCm != null && h ? waistHeight(m.waistCm, h.cm) : null;
+        const h = m.waistCm != null ? heightFor(items, m, profile) : null;
+        return m.waistCm != null && h ? waistHeight(m.waistCm, h) : null;
       },
       scale: WHTR_SCALE,
     });

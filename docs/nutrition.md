@@ -24,7 +24,7 @@ Hoca yemek listesi ya da diyet yazmaz. Arayüzde "diyet" yerine "beslenme", "hed
 - Hazır yemeğin değerini yanlış bulan öğrenci düzeltebilir; bu yalnızca kendi kopyasını etkiler, ortak liste değişmez.
 
 ### Profil ve kalori hesabı
-- Eldeki bilgiler (cinsiyet, doğum tarihi, boy, kilo) yeniden sorulmaz, yalnızca eksikler sorulur.
+- Cinsiyet, doğum tarihi ve boyun yeri profildir: varsa sorulmaz, eksikse sihirbaz bir kez sorar ve profile yazar. Kilo sık değiştiği için dolu gelir ama görünür kalır.
 - Yeni sorular: hedef, günlük hareket düzeyi ve sağlık soruları.
 - Formül Mifflin-St Jeor: `10 × kg + 6,25 × cm − 5 × yaş + 5` (erkek) ya da `− 161` (kadın), sonuç hareket katsayısıyla çarpılır, hedefe göre azaltılır ya da artırılır.
 - Hesap bir öneridir; öğrenci kabul eder ya da kendi hedefini yazar.
@@ -46,6 +46,8 @@ Hoca yemek listesi ya da diyet yazmaz. Arayüzde "diyet" yerine "beslenme", "hed
 - Diploma kontrolü gerekir. Hem hoca hem diyetisyen varsa diyetisyenin hedefi geçerli olur.
 
 ### Kilo girişi ve onay
+- Kilonun tek geçmişi Ölçümler'dir (`body_measurements`). Öğrenci Beslenme ayarlarından, sihirbazdan ya da Ölçümler ekranından girer; çalıştığı bütün hocalar görür. Aynı gün yeniden girerse kendi kaydı düzelir.
+- Eski ölçümlerin hesapları o günün kilosuyla kalır.
 - Öğrenci kilosunu kendisi girebilir. Kayıt hemen görünür, "Öğrenci girdi" etiketi taşır, onay beklemez.
 - Kilo onay istemez; onay yalnızca hedef içindir.
 - Kilo belirgin değişirse (2-3 kg) hedefi koyana (öğrenci ya da hoca) "Hedef güncellensin mi?" diye sorulur; o zamana kadar eski hedef geçerlidir.

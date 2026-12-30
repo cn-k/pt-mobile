@@ -22,7 +22,7 @@ import { ageFrom, formatBirthDate, type Gender, GENDER_LABELS, parseBirthDate } 
 
 const STEPS = ['goal', 'body', 'activity', 'health', 'result'] as const;
 
-/** Hesaplama sihirbazı: hedef → bilgiler → hareket → sağlık → öneri. Cinsiyet ve doğum tarihi profilde varsa sorulmaz, boy ve kilo dolu gelir; öneri değiştirilip kaydedilebilir. */
+/** Hesaplama sihirbazı: hedef → bilgiler → hareket → sağlık → öneri. Cinsiyet, doğum tarihi ve boy profilde varsa sorulmaz, kilo dolu gelir; öneri değiştirilip kaydedilebilir. */
 export default function NutritionSetupScreen() {
   const query = useNutrition();
   if (!query.data) {
@@ -57,8 +57,9 @@ function Wizard({ n }: { n: Nutrition }) {
   );
   const [shareLog, setShareLog] = useState(n.shareLog);
   const birthInProfile = n.birthDate !== null && ageFrom(n.birthDate) >= 5 && ageFrom(n.birthDate) <= 120;
+  const heightInProfile = n.heightCm !== null && n.heightCm >= 100;
   // Profilde olan bilgi yeniden sorulmaz. Açılıştaki duruma bakılır ki yazarken ya da kaydedince alan kaybolmasın.
-  const [ask, setAsk] = useState({ gender: n.gender === null, birth: !birthInProfile });
+  const [ask, setAsk] = useState({ gender: n.gender === null, birth: !birthInProfile, height: !heightInProfile });
 
   const birthDate = parseBirthDate(birthText) || null;
   const age = birthDate ? ageFrom(birthDate) : null;
@@ -158,22 +159,27 @@ function Wizard({ n }: { n: Nutrition }) {
           <Txt bold size={20}>
             Bilgilerin
           </Txt>
-          {ask.gender && ask.birth ? null : (
+          {ask.gender && ask.birth && ask.height ? null : (
             <Row style={{ justifyContent: 'space-between' }}>
               <Txt muted style={{ flex: 1 }}>
                 Profilinden:{' '}
-                {[!ask.gender && gender ? GENDER_LABELS[gender] : null, !ask.birth && age !== null ? `${age} yaş` : null]
+                {[
+                  !ask.gender && gender ? GENDER_LABELS[gender] : null,
+                  !ask.birth && age !== null ? `${age} yaş` : null,
+                  !ask.height && height !== null ? `${formatAmount(height)} cm` : null,
+                ]
                   .filter(Boolean)
                   .join(' · ')}
               </Txt>
-              <Txt bold size={14} color={c.primary} onPress={() => setAsk({ gender: true, birth: true })}>
+              <Txt bold size={14} color={c.primary} onPress={() => setAsk({ gender: true, birth: true, height: true })}>
                 Değiştir
               </Txt>
             </Row>
           )}
-          {ask.gender || ask.birth ? (
+          {ask.gender || ask.birth || ask.height ? (
             <Txt muted size={13}>
-              {ask.gender && ask.birth ? 'Cinsiyet ve doğum tarihi' : ask.gender ? 'Cinsiyet' : 'Doğum tarihi'} profiline de kaydedilir.
+              Girdiğin {[ask.gender ? 'cinsiyet' : null, ask.birth ? 'doğum tarihi' : null, ask.height ? 'boy' : null].filter(Boolean).join(', ')}{' '}
+              profiline de kaydedilir.
             </Txt>
           ) : null}
           {ask.gender ? (
@@ -194,14 +200,16 @@ function Wizard({ n }: { n: Nutrition }) {
               error={birthText.length === 10 && !birthValid ? 'Geçerli bir tarih gir' : null}
             />
           ) : null}
-          <Field
-            label="Boy (cm)"
-            value={heightText}
-            onChangeText={setHeightText}
-            keyboardType="decimal-pad"
-            maxLength={5}
-            error={heightText.length >= 3 && !heightValid ? 'Boy 100 ile 250 cm arasında olmalı' : null}
-          />
+          {ask.height ? (
+            <Field
+              label="Boy (cm)"
+              value={heightText}
+              onChangeText={setHeightText}
+              keyboardType="decimal-pad"
+              maxLength={5}
+              error={heightText.length >= 3 && !heightValid ? 'Boy 100 ile 250 cm arasında olmalı' : null}
+            />
+          ) : null}
           <Field
             label="Kilo (kg)"
             value={weightText}
