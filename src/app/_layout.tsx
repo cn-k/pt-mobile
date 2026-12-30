@@ -118,6 +118,11 @@ function RootNavigator() {
           <Stack.Screen name="invite-student" options={modalOptions('Öğrenci davet et')} />
           <Stack.Screen name="session/workout/[id]" options={{ title: 'Antrenman' }} />
           <Stack.Screen name="availability" options={{ title: 'Çalışma saatleri' }} />
+          <Stack.Screen name="my-nutrition" options={{ title: '' }} />
+          <Stack.Screen name="nutrition/setup" options={modalOptions('Günlük hedefin')} />
+          <Stack.Screen name="nutrition/add" options={modalOptions('Yemek ekle')} />
+          <Stack.Screen name="nutrition/entry" options={modalOptions('Kaydı düzenle')} />
+          <Stack.Screen name="nutrition/settings" options={{ title: 'Beslenme ayarları' }} />
           <Stack.Screen name="feedback" options={modalOptions('Geri bildirim')} />
         </Stack.Protected>
         <Stack.Protected guard={!user} redirectTo={{ name: '(tabs)' }}>

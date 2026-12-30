@@ -584,6 +584,102 @@ export type CreateSessionBody = {
   repeatUntil?: string;
 };
 
+export type Goal = 'lose' | 'keep' | 'gain';
+export type Activity = 'low' | 'light' | 'medium' | 'high';
+export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+
+/** Değerler 100 gram içindir. `mine`: kişinin kendi yemeği ya da hazır yemekte yaptığı düzeltme (`correctionOf`). */
+export type Food = {
+  id: string;
+  name: string;
+  category: string | null;
+  kcal: number;
+  proteinG: number | null;
+  carbG: number | null;
+  fatG: number | null;
+  portions: { id: string; label: string; grams: number }[];
+  mine: boolean;
+  correctionOf: string | null;
+  source: 'usda' | 'usda_similar' | 'recipe' | 'turkomp' | 'user';
+};
+
+export type FoodInput = {
+  name?: string;
+  kcal: number;
+  proteinG?: number;
+  carbG?: number;
+  fatG?: number;
+  /** Güncellemede verilmezse porsiyonlar olduğu gibi kalır. */
+  portions?: { label: string; grams: number }[];
+};
+
+export type NutritionTarget = {
+  id: string;
+  kcal: number;
+  proteinG: number;
+  setBy: 'student' | 'trainer';
+  approval: 'none' | 'pending' | 'approved';
+  createdAt: string;
+  /** Hedef konduğundan beri kilo belirgin değiştiyse farkı (kg). */
+  weightChangeKg: number | null;
+};
+
+export type Nutrition = {
+  active: boolean;
+  gender: Gender | null;
+  birthDate: string | null;
+  heightCm: number | null;
+  weight: { weightKg: number; measuredOn: string; enteredByStudent: boolean } | null;
+  goal: Goal | null;
+  activity: Activity | null;
+  /** Hedef verilmeme nedeni. */
+  targetBlocked: 'minor' | 'health' | null;
+  target: NutritionTarget | null;
+  /** Takip edebilecek aktif hocalar. */
+  trainers: { relationshipId: string; name: string }[];
+  /** Takip eden hoca. */
+  relationshipId: string | null;
+  shareLog: boolean;
+};
+
+export type NutritionSetup = {
+  goal: Goal;
+  activity: Activity;
+  healthRisk: boolean;
+  heightCm: number;
+  /** Yalnızca kişi yeni kilo girdiyse. */
+  weightKg?: number;
+  confirmWeight?: boolean;
+  kcal?: number;
+  proteinG?: number;
+  relationshipId?: string;
+  shareLog?: boolean;
+};
+
+export type NutritionSuggestion = { restingKcal: number; maintenanceKcal: number; kcal: number; proteinG: number; minKcal: number };
+
+/** Değerler yenen miktar içindir. */
+export type FoodLogEntry = {
+  id: string;
+  meal: Meal;
+  /** Yemek silindiyse null. */
+  foodId: string | null;
+  name: string;
+  grams: number;
+  portionLabel: string | null;
+  portionCount: number | null;
+  kcal: number;
+  proteinG: number | null;
+  carbG: number | null;
+  fatG: number | null;
+};
+
+export type NutritionTotals = { date: string; kcal: number; proteinG: number; carbG: number; fatG: number; entries: number };
+export type NutritionDay = { totals: NutritionTotals; entries: FoodLogEntry[] };
+
+/** Gram ya da porsiyon × adet. */
+export type FoodAmount = { grams: number } | { portionId: string; count: number };
+
 // ---- İstemci ----
 
 export class ApiError extends Error {
@@ -663,6 +759,8 @@ const keys = {
   classes: ['classes'] as const,
   notifications: ['notifications'] as const,
   notes: ['notes'] as const,
+  nutrition: ['nutrition'] as const,
+  foods: ['foods'] as const,
 };
 
 export function useMe() {
@@ -823,7 +921,7 @@ export function useUpdateMe() {
       autoWorkout?: boolean;
       gymAnnouncements?: boolean;
     }) => api<Me>('/api/me', { method: 'PATCH', body: change }),
-    [keys.me, keys.relationships, keys.sessions, keys.profiles, keys.measurements],
+    [keys.me, keys.relationships, keys.sessions, keys.profiles, keys.measurements, keys.nutrition, keys.foods],
   );
 }
 
@@ -1959,4 +2057,107 @@ export function useClassAction() {
     },
     onSettled: () => qc.invalidateQueries({ queryKey: keys.classes }),
   });
+}
+
+// ---- Beslenme ----
+
+export function useNutrition() {
+  return useQuery({ queryKey: [...keys.nutrition, 'overview'], queryFn: () => api<Nutrition>('/api/nutrition') });
+}
+
+/** Özeti döndüren işlemler: yanıt önbelleğe yazılır. */
+function useNutritionMutation<TVars>(fn: (vars: TVars) => Promise<Nutrition>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (data) => qc.setQueryData([...keys.nutrition, 'overview'], data),
+  });
+}
+
+export function useCalculateNutrition() {
+  return useMutation({
+    mutationFn: (body: NutritionSetup) => api<NutritionSuggestion>('/api/nutrition/calculate', { method: 'POST', body }),
+  });
+}
+
+export const useSetupNutrition = () =>
+  useNutritionMutation((body: NutritionSetup) => api<Nutrition>('/api/nutrition', { method: 'PUT', body }));
+
+/** Hedefi ve hocanın görmesini kapatır; geçmiş kayıtlar silinmez. */
+export const useStopNutrition = () => useNutritionMutation((_: void) => api<Nutrition>('/api/nutrition', { method: 'DELETE' }));
+
+export const useNutritionSharing = () =>
+  useNutritionMutation((body: { relationshipId?: string; shareLog?: boolean }) =>
+    api<Nutrition>('/api/nutrition/sharing', { method: 'PUT', body }),
+  );
+
+/** Öncekinden 10 kg ya da daha farklıysa `confirm_weight` hatası döner; kişi doğrularsa `confirm` ile yeniden gönderilir. */
+export const useAddNutritionWeight = () =>
+  useNutritionMutation((body: { weightKg: number; confirm?: boolean }) =>
+    api<Nutrition>('/api/nutrition/weight', { method: 'POST', body }),
+  );
+
+/** Kilo değişse de hedefi aynı bırakır. */
+export const useKeepNutritionTarget = () =>
+  useNutritionMutation((_: void) => api<Nutrition>('/api/nutrition/target/keep', { method: 'POST', body: {} }));
+
+/** date: "YYYY-MM-DD" */
+export function useNutritionDay(date: string, enabled = true) {
+  return useQuery({
+    queryKey: [...keys.nutrition, 'day', date],
+    queryFn: () => api<NutritionDay>(`/api/nutrition/days/${date}`),
+    enabled,
+  });
+}
+
+/** Son yenen farklı yemekler, en yeni üstte. */
+export function useRecentFoods() {
+  return useQuery({ queryKey: [...keys.nutrition, 'recent'], queryFn: () => api<FoodLogEntry[]>('/api/nutrition/recent') });
+}
+
+export function useLogFood() {
+  return useInvalidating(
+    ({ amount, ...body }: { date: string; meal: Meal; foodId: string; amount: FoodAmount }) =>
+      api<FoodLogEntry>('/api/nutrition/log', { method: 'POST', body: { ...body, ...amount } }),
+    [keys.nutrition],
+  );
+}
+
+export function useUpdateFoodLog() {
+  return useInvalidating(
+    ({ id, meal, amount }: { id: string; meal: Meal; amount?: FoodAmount }) =>
+      api<FoodLogEntry>(`/api/nutrition/log/${id}`, { method: 'PUT', body: { meal, ...amount } }),
+    [keys.nutrition],
+  );
+}
+
+export function useDeleteFoodLog() {
+  return useInvalidating((id: string) => api<void>(`/api/nutrition/log/${id}`, { method: 'DELETE' }), [keys.nutrition]);
+}
+
+export function useCopyNutritionDay() {
+  return useInvalidating(
+    ({ date, from }: { date: string; from: string }) =>
+      api<NutritionDay>(`/api/nutrition/days/${date}/copy`, { method: 'POST', body: { from } }),
+    [keys.nutrition],
+  );
+}
+
+/** Hazır yemekler ve kişinin kendi yemekleri, ada göre sıralı. */
+export function useFoods() {
+  return useQuery({ queryKey: keys.foods, queryFn: () => api<Food[]>('/api/foods'), staleTime: 10 * 60_000 });
+}
+
+/** `id` verilirse günceller; hazır yemekte kişiye özel düzeltme oluşur (yeni kimlikle döner). */
+export function useSaveFood() {
+  return useInvalidating(
+    ({ id, ...body }: FoodInput & { id?: string }) =>
+      api<Food>(id ? `/api/foods/${id}` : '/api/foods', { method: id ? 'PUT' : 'POST', body }),
+    [keys.foods],
+  );
+}
+
+/** Kendi yemeğini siler; düzeltme silinince hazır değerler geri gelir. */
+export function useDeleteFood() {
+  return useInvalidating((id: string) => api<void>(`/api/foods/${id}`, { method: 'DELETE' }), [keys.foods, keys.nutrition]);
 }

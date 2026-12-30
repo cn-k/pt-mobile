@@ -40,6 +40,11 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>Öğrenciler</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="person.2" md="group" />
       </NativeTabs.Trigger>
+      {/* Beslenme yalnızca öğrencide; kendisi de öğrenci olan hoca kendi beslenmesine Özetim'den girer. */}
+      <NativeTabs.Trigger name="nutrition" hidden={mode !== null || isTrainer}>
+        <NativeTabs.Trigger.Label>Beslenme</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="fork.knife" md="restaurant" />
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="me" hidden={mode !== null || (isTrainer && !hasTrainer)}>
         <NativeTabs.Trigger.Label>Özetim</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="chart.line.uptrend.xyaxis" md="trending_up" />

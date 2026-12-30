@@ -1,10 +1,11 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { JoinWithCode, PendingItem } from '@/components/connect-parts';
 import { RelationshipOverview } from '@/components/relationship-overview';
 import { TabScreen } from '@/components/tab-screen';
-import { Card, ErrorText, ListSkeleton, SectionTitle, Txt } from '@/components/ui';
-import { useRelationships } from '@/lib/api';
+import { Card, ErrorText, ListGroup, ListRow, ListSkeleton, SectionTitle, Txt } from '@/components/ui';
+import { useIsTrainer, useRelationships } from '@/lib/api';
 import { useRefreshOnFocus } from '@/lib/refresh';
 
 const TITLE = 'Özetim';
@@ -16,6 +17,7 @@ const TITLE = 'Özetim';
  */
 export default function MeScreen() {
   useRefreshOnFocus();
+  const isTrainer = useIsTrainer();
   const rels = useRelationships();
   const mine = (rels.data ?? []).filter((r) => r.myRole === 'student');
   const pending = mine.filter((r) => r.status === 'pending');
@@ -68,6 +70,11 @@ export default function MeScreen() {
       top={
         <>
           {pendingList}
+          {isTrainer ? (
+            <ListGroup>
+              <ListRow first icon="food" accent="green" title="Beslenme" subtitle="Günlük hedefin ve yediklerin" onPress={() => router.push('/my-nutrition')} />
+            </ListGroup>
+          ) : null}
         </>
       }
       trainers={choices.length > 1 ? { relationships: choices, onChange: setSelectedId } : undefined}

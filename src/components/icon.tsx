@@ -48,6 +48,7 @@ const ICONS = {
   key: { ios: 'key.fill', android: 'key' },
   building: { ios: 'building.2.fill', android: 'apartment' },
   plus: { ios: 'plus', android: 'add' },
+  food: { ios: 'fork.knife', android: 'restaurant' },
 } as const;
 
 export type IconName = keyof typeof ICONS;

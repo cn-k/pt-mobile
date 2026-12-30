@@ -1,6 +1,6 @@
 # Beslenme bölümü: tasarım notu
 
-Durum (2026-12-30): `feature/beslenme` dalında (iki depoda da). Sunucu ve 250 yemeklik liste yazıldı (V47, V48); mobil ekranlar sırada.
+Durum (2026-12-30): `feature/beslenme` dalında (iki depoda da). Sunucu ve 250 yemeklik liste yazıldı (V47, V48); öğrenci ekranları yazıldı. Sırada hoca ekranı (hedef, onay, günlük toplamlar, bildirime dokununca açılma) ve gizlilik metni.
 
 ## Amaç
 
@@ -97,7 +97,7 @@ Hoca yemek listesi ya da diyet yazmaz. Arayüzde "diyet" yerine "beslenme", "hed
 - [ ] Hukukçu (en geç yayından önce): beslenme verisi için KVKK metni
 - [ ] Tarifleri ve porsiyon gramlarını gözden geçir (`pt-server/scripts/foods/recipes.txt`, `foods.txt`)
 - [ ] TürKomp: ücretsiz kullanım için Bursa Gıda ve Yem Kontrol Merkez Araştırma Enstitüsü'nden yazılı izin al (bursagida@tarimorman.gov.tr); izin yoksa V48 çıkarılır
-- [ ] Uygulamada kaynak yaz: USDA FoodData Central ve TürKomp
+- [x] Uygulamada kaynak yaz: USDA FoodData Central ve TürKomp (günlük ekranın ve ayarların altında; TürKomp çıkarılırsa `lib/nutrition.ts` `FOOD_SOURCES` da değişir)
 - [ ] Kalori alt sınırını uzmana doğrulat
 
 Yayından önce 3-5 öğrenciyle iki hafta denenecek; ölçüt, iki hafta sonunda kaç kişinin hâlâ kayıt girdiği.
