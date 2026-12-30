@@ -22,7 +22,7 @@ import { ageFrom, formatBirthDate, type Gender, GENDER_LABELS, parseBirthDate } 
 
 const STEPS = ['goal', 'body', 'activity', 'health', 'result'] as const;
 
-/** Hesaplama sihirbazı: hedef → bilgiler → hareket → sağlık → öneri. Bilinenler dolu gelir; öneri değiştirilip kaydedilebilir. */
+/** Hesaplama sihirbazı: hedef → bilgiler → hareket → sağlık → öneri. Cinsiyet ve doğum tarihi profilde varsa sorulmaz, boy ve kilo dolu gelir; öneri değiştirilip kaydedilebilir. */
 export default function NutritionSetupScreen() {
   const query = useNutrition();
   if (!query.data) {
@@ -56,6 +56,9 @@ function Wizard({ n }: { n: Nutrition }) {
     n.relationshipId ?? (n.trainers.length === 1 ? n.trainers[0].relationshipId : null),
   );
   const [shareLog, setShareLog] = useState(n.shareLog);
+  const birthInProfile = n.birthDate !== null && ageFrom(n.birthDate) >= 5 && ageFrom(n.birthDate) <= 120;
+  // Profilde olan bilgi yeniden sorulmaz. Açılıştaki duruma bakılır ki yazarken ya da kaydedince alan kaybolmasın.
+  const [ask, setAsk] = useState({ gender: n.gender === null, birth: !birthInProfile });
 
   const birthDate = parseBirthDate(birthText) || null;
   const age = birthDate ? ageFrom(birthDate) : null;
@@ -155,23 +158,42 @@ function Wizard({ n }: { n: Nutrition }) {
           <Txt bold size={20}>
             Bilgilerin
           </Txt>
-          <Txt muted size={13}>
-            Cinsiyet ve doğum tarihi profiline de kaydedilir.
-          </Txt>
-          <Wrap>
-            {(Object.keys(GENDER_LABELS) as Gender[]).map((g) => (
-              <Chip key={g} label={GENDER_LABELS[g]} selected={gender === g} onPress={() => setGender(g)} />
-            ))}
-          </Wrap>
-          <Field
-            label="Doğum tarihi"
-            value={birthText}
-            onChangeText={setBirthText}
-            placeholder="GG.AA.YYYY"
-            keyboardType="numbers-and-punctuation"
-            maxLength={10}
-            error={birthText.length === 10 && !birthValid ? 'Geçerli bir tarih gir' : null}
-          />
+          {ask.gender && ask.birth ? null : (
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Txt muted style={{ flex: 1 }}>
+                Profilinden:{' '}
+                {[!ask.gender && gender ? GENDER_LABELS[gender] : null, !ask.birth && age !== null ? `${age} yaş` : null]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Txt>
+              <Txt bold size={14} color={c.primary} onPress={() => setAsk({ gender: true, birth: true })}>
+                Değiştir
+              </Txt>
+            </Row>
+          )}
+          {ask.gender || ask.birth ? (
+            <Txt muted size={13}>
+              {ask.gender && ask.birth ? 'Cinsiyet ve doğum tarihi' : ask.gender ? 'Cinsiyet' : 'Doğum tarihi'} profiline de kaydedilir.
+            </Txt>
+          ) : null}
+          {ask.gender ? (
+            <Wrap>
+              {(Object.keys(GENDER_LABELS) as Gender[]).map((g) => (
+                <Chip key={g} label={GENDER_LABELS[g]} selected={gender === g} onPress={() => setGender(g)} />
+              ))}
+            </Wrap>
+          ) : null}
+          {ask.birth ? (
+            <Field
+              label="Doğum tarihi"
+              value={birthText}
+              onChangeText={setBirthText}
+              placeholder="GG.AA.YYYY"
+              keyboardType="numbers-and-punctuation"
+              maxLength={10}
+              error={birthText.length === 10 && !birthValid ? 'Geçerli bir tarih gir' : null}
+            />
+          ) : null}
           <Field
             label="Boy (cm)"
             value={heightText}

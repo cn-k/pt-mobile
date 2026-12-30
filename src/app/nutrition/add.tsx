@@ -1,14 +1,15 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { FoodAmountForm } from '@/components/food-amount';
 import { FoodForm } from '@/components/food-form';
-import { Button, Card, ErrorText, Field, ListSkeleton, Screen, SectionTitle, Txt, useColors } from '@/components/ui';
+import { Button, Card, ErrorText, Field, ListSkeleton, Row, Screen, SectionTitle, Txt, useColors } from '@/components/ui';
 import { type Food, type FoodLogEntry, type Meal, useFoods, useLogFood, useRecentFoods } from '@/lib/api';
 import { amountText, currentFood, formatAmount, searchFoods } from '@/lib/nutrition';
 
-const MAX_ROWS = 40;
+/** Listenin bir seferde eklenen satır sayısı; aşağı kaydırdıkça devamı gelir. */
+const PAGE = 40;
 
 /** Yemek seçilir, miktarı yazılır. Eklenince liste açık kalır: bir öğünde genelde birden fazla yemek olur. */
 export default function AddFoodScreen() {
@@ -17,6 +18,7 @@ export default function AddFoodScreen() {
   const recent = useRecentFoods();
   const log = useLogFood();
   const [query, setQuery] = useState('');
+  const [visible, setVisible] = useState(PAGE);
   const [picked, setPicked] = useState<{ food: Food; entry: FoodLogEntry | null } | null>(null);
   const [form, setForm] = useState<{ food?: Food } | null>(null);
   const [added, setAdded] = useState<FoodLogEntry | null>(null);
@@ -36,6 +38,7 @@ export default function AddFoodScreen() {
   function pick(food: Food, entry: FoodLogEntry | null) {
     log.reset();
     setAdded(null);
+    setVisible(PAGE);
     setPicked({ food, entry });
   }
 
@@ -98,8 +101,17 @@ export default function AddFoodScreen() {
   }
 
   return (
-    <Screen withTopInset={false}>
-      <Field value={query} onChangeText={setQuery} placeholder="Yemek ara (ör. mercimek)" autoCorrect={false} returnKeyType="search" />
+    <Screen withTopInset={false} onEndReached={visible < results.length ? () => setVisible(visible + PAGE) : undefined}>
+      <Field
+        value={query}
+        onChangeText={(text) => {
+          setQuery(text);
+          setVisible(PAGE);
+        }}
+        placeholder="Yemek ara (ör. mercimek)"
+        autoCorrect={false}
+        returnKeyType="search"
+      />
       {added && !searching ? <Added entry={added} /> : null}
       {foods.isLoading ? <ListSkeleton /> : null}
       <ErrorText error={foods.error ?? recent.error} />
@@ -113,24 +125,20 @@ export default function AddFoodScreen() {
           </Card>
         </>
       ) : null}
+      {/* Liste kaydırdıkça uzadığı için düğme sonda değil başta durur. */}
+      {foods.data ? <Button small icon="plus" title="Listede yok, kendim ekleyeyim" onPress={() => setForm({})} /> : null}
       {foods.data ? (
         <>
           <SectionTitle>{searching ? 'Sonuçlar' : 'Bütün yemekler'}</SectionTitle>
           {results.length > 0 ? (
             <Card style={{ gap: 0, paddingVertical: 4 }}>
-              {results.slice(0, MAX_ROWS).map((food, i) => (
+              {results.slice(0, visible).map((food, i) => (
                 <FoodRow key={food.id} food={food} first={i === 0} detail={foodDetail(food)} onPress={() => pick(food, null)} />
               ))}
             </Card>
           ) : (
             <Txt muted>Bu adla yemek yok. Kendin ekleyebilirsin.</Txt>
           )}
-          {results.length > MAX_ROWS ? (
-            <Txt muted size={13}>
-              {results.length} yemekten ilk {MAX_ROWS} tanesi görünüyor; diğerleri için adını ara.
-            </Txt>
-          ) : null}
-          <Button icon="plus" title="Listede yok, kendim ekleyeyim" onPress={() => setForm({})} />
         </>
       ) : null}
     </Screen>
@@ -146,11 +154,19 @@ function foodDetail(food: Food): string {
 function Added({ entry }: { entry: FoodLogEntry }) {
   const c = useColors();
   return (
-    <View accessibilityLiveRegion="polite">
-      <Txt bold size={14} color={c.success}>
-        Eklendi: {entry.name}, {formatAmount(entry.kcal, 0)} kcal
-      </Txt>
-    </View>
+    <Card>
+      <Row>
+        <View accessibilityLiveRegion="polite" style={{ flex: 1, gap: 2 }}>
+          <Txt bold size={14} color={c.success}>
+            Eklendi: {entry.name}, {formatAmount(entry.kcal, 0)} kcal
+          </Txt>
+          <Txt muted size={13}>
+            Başka yemek seçebilir ya da bitirebilirsin.
+          </Txt>
+        </View>
+        <Button small icon="check" title="Bitti" onPress={() => router.back()} />
+      </Row>
+    </Card>
   );
 }
 

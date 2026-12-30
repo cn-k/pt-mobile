@@ -9,6 +9,7 @@ import {
   type Nutrition,
   type NutritionTotals,
   useCopyNutritionDay,
+  useDeleteFoodLog,
   useKeepNutritionTarget,
   useMe,
   useNutrition,
@@ -18,6 +19,7 @@ import { addDays, daysBetween, formatDayLong, toLocalDateString } from '@/lib/da
 import { amountText, FOOD_SOURCES, formatAmount, MEALS } from '@/lib/nutrition';
 
 import { Alert } from './alert';
+import { Icon } from './icon';
 import { TabScreen } from './tab-screen';
 import { Button, Card, ErrorText, IconButton, ListSkeleton, Row, Txt, useColors } from './ui';
 
@@ -228,7 +230,20 @@ function CopyPrevious({ day }: { day: Date }) {
 
 function MealCard({ meal, label, date, entries }: { meal: Meal; label: string; date: string; entries: FoodLogEntry[] }) {
   const c = useColors();
+  const remove = useDeleteFoodLog();
   const total = Math.round(entries.reduce((sum, e) => sum + e.kcal, 0));
+
+  function confirmDelete(e: FoodLogEntry) {
+    Alert.alert('Kaydı sil', `${e.name}, ${amountText(e)} silinsin mi?`, [
+      { text: 'Vazgeç', style: 'cancel' },
+      {
+        text: 'Sil',
+        style: 'destructive',
+        onPress: () => remove.mutate(e.id, { onError: (err) => Alert.alert('Silinemedi', errorMessage(err)) }),
+      },
+    ]);
+  }
+
   return (
     <Card>
       <Row style={{ justifyContent: 'space-between' }}>
@@ -247,29 +262,32 @@ function MealCard({ meal, label, date, entries }: { meal: Meal; label: string; d
         />
       </Row>
       {entries.map((e) => (
-        <Pressable
-          key={e.id}
-          accessibilityRole="button"
-          onPress={() => router.push({ pathname: '/nutrition/entry', params: { id: e.id, date } })}
-          style={({ pressed }) => ({
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 8,
-            paddingTop: 10,
-            borderTopWidth: StyleSheet.hairlineWidth,
-            borderTopColor: c.border,
-            opacity: pressed ? 0.6 : 1,
-          })}>
-          <View style={{ flex: 1 }}>
-            <Txt>{e.name}</Txt>
-            <Txt muted size={13}>
-              {amountText(e)}
+        <Row key={e.id} style={{ gap: 14, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint="Miktarı ya da öğünü değiştir"
+            onPress={() => router.push({ pathname: '/nutrition/entry', params: { id: e.id, date } })}
+            style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.6 : 1 })}>
+            <View style={{ flex: 1 }}>
+              <Txt>{e.name}</Txt>
+              <Txt muted size={13}>
+                {amountText(e)}
+              </Txt>
+            </View>
+            <Txt muted size={14}>
+              {formatAmount(e.kcal, 0)} kcal
             </Txt>
-          </View>
-          <Txt muted size={14}>
-            {formatAmount(e.kcal, 0)} kcal
-          </Txt>
-        </Pressable>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${e.name} kaydını sil`}
+            hitSlop={10}
+            disabled={remove.isPending}
+            onPress={() => confirmDelete(e)}
+            style={({ pressed }) => ({ opacity: pressed || remove.isPending ? 0.5 : 1 })}>
+            <Icon name="trash" size={18} color={c.muted} />
+          </Pressable>
+        </Row>
       ))}
     </Card>
   );

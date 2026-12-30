@@ -72,6 +72,7 @@ export function Screen({
   refreshing,
   onRefresh,
   withTopInset = true,
+  onEndReached,
 }: {
   title?: string;
   /** Başlığın yanındaki küçük, dokunulmayan etiket. */
@@ -82,6 +83,8 @@ export function Screen({
   onRefresh?: () => void;
   /** Sekme ekranlarında başlık çubuğu olmadığı için üst boşluk eklenir; yığın ekranlarında gerekmez. */
   withTopInset?: boolean;
+  /** İçeriğin sonuna yaklaşınca, kaydırma sürdükçe birden çok kez çağrılabilir (uzun listeyi parça parça göstermek için). */
+  onEndReached?: () => void;
 }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -99,6 +102,14 @@ export function Screen({
         gap: 12,
       }}
       keyboardShouldPersistTaps="handled"
+      scrollEventThrottle={onEndReached ? 100 : undefined}
+      onScroll={
+        onEndReached
+          ? ({ nativeEvent: { contentOffset, layoutMeasurement, contentSize } }) => {
+              if (contentOffset.y + layoutMeasurement.height * 2 >= contentSize.height) onEndReached();
+            }
+          : undefined
+      }
       // Yığın ekranlarında iOS başlık çubuğu yarı saydamdır; içeriğin başlık altında kalmaması için
       // sistem, başlık yüksekliği kadar boşluğu kendisi ekler. Sekme ekranlarında boşluğu biz veriyoruz.
       contentInsetAdjustmentBehavior={withTopInset ? 'never' : 'automatic'}
