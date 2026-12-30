@@ -29,6 +29,9 @@ export function PersonalRow({ workout: w, first = true }: { workout: PersonalWor
       })}>
       <View style={{ width: 46 }}>
         <Txt bold>{formatTime(w.startsAt)}</Txt>
+        <Txt muted size={12}>
+          {formatTime(w.endsAt)}
+        </Txt>
       </View>
       <View style={{ width: 36, alignItems: 'center' }}>
         <Icon name="dumbbell" size={22} color={c.primary} />

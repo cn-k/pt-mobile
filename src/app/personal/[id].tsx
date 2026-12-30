@@ -8,6 +8,7 @@ import { SaveBar } from '@/components/save-bar';
 import { SetList, useSetEntry } from '@/components/set-entry';
 import { SlotPicker, slotStart } from '@/components/slot-picker';
 import { Button, Card, ErrorText, Loading, Row, Screen, Txt, useColors } from '@/components/ui';
+import { DurationCard, OverlapNote } from '@/components/workout-time';
 import {
   errorMessage,
   type PersonalWorkout,
@@ -74,7 +75,7 @@ export default function PersonalWorkoutScreen() {
             {w.name}
           </Txt>
           <Txt muted>
-            {formatDayLong(w.startsAt)}, {formatTime(w.startsAt)}
+            {formatDayLong(w.startsAt)}, {formatTime(w.startsAt)}-{formatTime(w.endsAt)}
           </Txt>
           {w.doneAt ? (
             <Row>
@@ -124,7 +125,7 @@ export default function PersonalWorkoutScreen() {
         {moving ? (
           <MoveForm workout={w} onDone={() => setMoving(false)} />
         ) : (
-          <Button variant="secondary" icon="clock" title="Günü ya da saati değiştir" onPress={() => setMoving(true)} />
+          <Button variant="secondary" icon="clock" title="Gün, saat ya da süreyi değiştir" onPress={() => setMoving(true)} />
         )}
         <Button variant="secondary" icon="trash" title="Antrenmanı sil" loading={remove.isPending} onPress={confirmDelete} />
       </Screen>
@@ -139,19 +140,21 @@ function MoveForm({ workout, onDone }: { workout: PersonalWorkout; onDone: () =>
   const today = startOfDay(new Date());
   const first = startOfDay(start);
   const [day, setDay] = useState(first);
-  const [slot, setSlot] = useState<number | null>(null);
+  const [slot, setSlot] = useState(start.getHours() * 60 + start.getMinutes());
+  const [minutes, setMinutes] = useState(workout.durationMinutes);
   return (
     <>
+      <DurationCard value={minutes} onChange={setMinutes} />
       <SlotPicker
         day={day}
         slot={slot}
         duration={30}
         past
         firstDay={first < today ? first : today}
-        current={start}
         onDayChange={setDay}
         onSlotChange={setSlot}
       />
+      <OverlapNote start={slotStart(day, slot)} minutes={minutes} />
       <ErrorText error={move.error} />
       <Row>
         <View style={{ flex: 1 }}>
@@ -160,9 +163,8 @@ function MoveForm({ workout, onDone }: { workout: PersonalWorkout; onDone: () =>
         <View style={{ flex: 1 }}>
           <Button
             title="Kaydet"
-            disabled={slot === null}
             loading={move.isPending}
-            onPress={() => move.mutate(slotStart(day, slot!).toISOString(), { onSuccess: onDone })}
+            onPress={() => move.mutate({ startsAt: slotStart(day, slot).toISOString(), durationMinutes: minutes }, { onSuccess: onDone })}
           />
         </View>
       </Row>

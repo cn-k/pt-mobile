@@ -6,8 +6,8 @@ import { addDays, dayShortName, daysBetween, startOfDay, startOfWeek, toLocalDat
 
 import { isSlotOpen, SlotPicker, slotStart } from './slot-picker';
 import { Button, Card, Chip, ErrorText, Field, Row, Txt, Wrap } from './ui';
+import { DurationCard } from './workout-time';
 
-const DURATIONS = [30, 60, 90, 120];
 const MAX_CAPACITY = 100;
 const PICKER_DAYS = 28;
 const REPEAT_WEEKS: { label: string; weeks: number | null }[] = [
@@ -131,6 +131,7 @@ export function ClassForm({
         </Card>
       ) : null}
 
+      <DurationCard value={duration} onChange={setDuration} />
       <SlotPicker
         day={day}
         slot={slot}
@@ -142,15 +143,6 @@ export function ClassForm({
         }}
         onSlotChange={setSlot}
       />
-
-      <Card>
-        <Txt bold>Süre</Txt>
-        <Wrap>
-          {DURATIONS.map((d) => (
-            <Chip key={d} label={`${d} dk`} selected={duration === d} onPress={() => setDuration(d)} />
-          ))}
-        </Wrap>
-      </Card>
 
       {isNew ? (
         <Card>

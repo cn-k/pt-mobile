@@ -35,7 +35,7 @@ export default function StudentPersonalWorkoutsScreen() {
             </Txt>
           </Row>
           <Txt muted size={13}>
-            {formatDayLong(w.startsAt)}, {formatTime(w.startsAt)}
+            {formatDayLong(w.startsAt)}, {formatTime(w.startsAt)}-{formatTime(w.endsAt)}
           </Txt>
           {w.exercises.map((e) => (
             <Txt key={e.id} size={14}>

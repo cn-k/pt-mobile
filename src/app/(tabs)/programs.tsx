@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
+import { AssignedProgramRow } from '@/components/assigned-program-row';
 import { Icon } from '@/components/icon';
 import { TabScreen } from '@/components/tab-screen';
-import { Button, Card, ErrorText, IconButton, ListGroup, ListRow, ListSkeleton, Row, SectionTitle, Txt, useColors } from '@/components/ui';
+import { Button, Card, ErrorText, IconButton, ListGroup, ListSkeleton, Row, SectionTitle, Txt, useColors } from '@/components/ui';
 import { type ProgramSummary, useIsTrainer, usePrograms, useRelationships } from '@/lib/api';
 import { useRefreshOnFocus } from '@/lib/refresh';
 
@@ -30,18 +31,10 @@ export default function ProgramsScreen() {
 
       {assigned.length > 0 ? (
         <>
-          <SectionTitle>Hocanın programı</SectionTitle>
+          <SectionTitle>{assigned.length > 1 ? 'Hocalarının programları' : 'Hocanın programı'}</SectionTitle>
           <ListGroup>
             {assigned.map((r, i) => (
-              <ListRow
-                key={r.id}
-                first={i === 0}
-                icon="list"
-                accent="teal"
-                title={r.assignedProgram!.name}
-                subtitle={[r.trainer.displayName, ...r.assignedProgram!.dayNames].join(' · ')}
-                onPress={r.programShared ? () => router.push({ pathname: '/relationship/[id]/program', params: { id: r.id } }) : undefined}
-              />
+              <AssignedProgramRow key={r.id} rel={r} first={i === 0} showTrainer />
             ))}
           </ListGroup>
           <SectionTitle>Kendi programların</SectionTitle>

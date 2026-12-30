@@ -5,10 +5,10 @@ import { Switch } from 'react-native';
 import { Alert } from '@/components/alert';
 import { isSlotOpen, SlotPicker, slotStart } from '@/components/slot-picker';
 import { Button, Card, Chip, ErrorText, Field, Loading, Row, Screen, Txt, useColors, Wrap } from '@/components/ui';
+import { DurationCard } from '@/components/workout-time';
 import { type LocationType, useCreateSession, useRelationshipAvailability, useRelationships, useTrainerBusy, lacksCredit } from '@/lib/api';
 import { addDays, formatDayLong, startOfDay, toLocalDateString } from '@/lib/dates';
 
-const DURATIONS = [30, 60, 90, 120];
 const REPEAT_OPTIONS: { label: string; weeks: number | null }[] = [
   { label: '4 hafta', weeks: 4 },
   { label: '8 hafta', weeks: 8 },
@@ -140,6 +140,7 @@ export default function NewSessionScreen() {
             ) : null}
           </Card>
 
+          <DurationCard value={duration} onChange={setDuration} />
           <SlotPicker
             day={day}
             slot={slot}
@@ -152,15 +153,6 @@ export default function NewSessionScreen() {
             }}
             onSlotChange={setSlot}
           />
-
-          <Card>
-            <Txt bold>Süre</Txt>
-            <Wrap>
-              {DURATIONS.map((d) => (
-                <Chip key={d} label={`${d} dk`} selected={duration === d} onPress={() => setDuration(d)} />
-              ))}
-            </Wrap>
-          </Card>
 
           <Card>
             <Txt bold>Yer</Txt>

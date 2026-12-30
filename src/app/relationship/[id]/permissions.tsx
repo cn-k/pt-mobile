@@ -4,6 +4,7 @@ import { Switch, View } from 'react-native';
 import { Alert } from '@/components/alert';
 import { usePageRelationship } from '@/components/relationship-parts';
 import { SetPermissionCard } from '@/components/set-permission';
+import { StudentPermissions } from '@/components/student-permissions';
 import { Card, Chip, Loading, Row, Screen, Txt, Wrap } from '@/components/ui';
 import {
   errorMessage,
@@ -15,16 +16,17 @@ import {
   useSetRelationshipGym,
 } from '@/lib/api';
 
-/** Hocanın bu öğrenciye özel izinleri. Yeni bir izin buraya kart olarak eklenir. */
+/** Hocada bu öğrenciye özel izinler, öğrencide bu hocaya verdikleri. Hocanın yeni izni buraya kart olarak eklenir. */
 export default function PermissionsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { rel } = usePageRelationship(id);
 
   if (!rel) return <Loading />;
+  if (rel.myRole === 'student' && rel.status === 'active') return <StudentPermissions rel={rel} />;
   if (rel.myRole !== 'trainer' || rel.status !== 'active') {
     return (
       <Screen withTopInset={false}>
-        <Txt muted>İzinleri yalnızca aktif öğrencin için değiştirebilirsin.</Txt>
+        <Txt muted>İzinler yalnızca çalışma sürerken değiştirilebilir.</Txt>
       </Screen>
     );
   }

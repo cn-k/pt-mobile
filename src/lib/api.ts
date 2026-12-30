@@ -1807,14 +1807,19 @@ export type PersonalWorkout = {
   id: string;
   name: string;
   startsAt: string;
+  endsAt: string;
+  durationMinutes: number;
   doneAt: string | null;
   /** Sahibi, antrenmanın gününden itibaren set girebilir ve "Yaptım" diyebilir. */
   canLog: boolean;
+  /** Programdan eklendiyse günü. */
+  programDayId?: string | null;
   exercises: WorkoutExercise[];
 };
 
 export type PersonalWorkoutBody = {
   startsAt: string;
+  durationMinutes: number;
   /** Ya kendi programından bir gün ya da egzersizler. */
   programDayId?: string;
   exercises?: ProgramInput['days'][number]['exercises'];
@@ -1858,8 +1863,8 @@ function usePersonalMutation<TVars>(id: string, fn: (vars: TVars) => Promise<Per
 }
 
 export function useMovePersonalWorkout(id: string) {
-  return usePersonalMutation(id, (startsAt: string) =>
-    api<PersonalWorkout>(`/api/personal-workouts/${id}`, { method: 'PUT', body: { startsAt } }),
+  return usePersonalMutation(id, (body: { startsAt: string; durationMinutes: number }) =>
+    api<PersonalWorkout>(`/api/personal-workouts/${id}`, { method: 'PUT', body }),
   );
 }
 
