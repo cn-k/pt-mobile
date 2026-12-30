@@ -1,18 +1,25 @@
-import { type ComponentProps, type Ref, useEffect, useRef, useState } from 'react';
+import { type ComponentProps, type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, ScrollView, View } from 'react-native';
 
 import { Txt, useColors } from './ui';
 
 const GAP = 4;
+/** Sütunların dilimdeki payı; az dilimde onlar da genişler, aralar açılmaz. İki üç dilimde devasa olmasın diye üst sınır var. */
+const BAR_SHARE = '82%';
+const MAX_BAR = 96;
+/** `floor` verildiğinde en küçük değerin yüksekliği. */
+const FLOOR_HEIGHT = 16;
 
 /** react-native `ScrollView` örnek tipini dışa açmıyor; ref özelliğinden çıkarılır. */
 type ScrollInstance = ComponentProps<typeof ScrollView> extends { ref?: Ref<infer T> } ? T : never;
 
 /**
- * Sıfırdan başlayan sütun grafiği. Her `series` bir renk; birden fazlaysa her dilimde yan yana durur.
+ * Sütun grafiği; `floor` verilmezse sıfırdan başlar. Her `series` bir renk; birden fazlaysa her dilimde yan yana durur.
  * Bir dilime dokununca `onSelect` çağrılır ve seçili dilim belirginleşir.
  * `visible`: aynı anda görünen dilim sayısı; dilim sayısı bundan fazlaysa grafik yana kaydırılır (en yeni dilimde açılır).
  * `format` verilirse değer sütunun üstüne, `captions` verilirse kısa metin (tarih gibi) altına yazılır.
+ * `floor`: kilo gibi az değişen değerlerde farkın görünmesi için sütunların başladığı değer.
+ * `fill`: sütunun içini dilime göre çizer (aralık rengi, yağ / yağsız kütle gibi); verilmezse serinin rengi.
  */
 export function BarChart({
   series,
@@ -23,6 +30,8 @@ export function BarChart({
   visible,
   format,
   captions,
+  floor,
+  fill,
 }: {
   series: { key: string; color: string; values: number[] }[];
   /** Dilim başına erişilebilirlik metni. */
@@ -33,11 +42,13 @@ export function BarChart({
   visible?: number;
   format?: (value: number) => string;
   captions?: string[];
+  floor?: number;
+  fill?: (index: number) => ReactNode;
 }) {
   const c = useColors();
   const scroller = useRef<ScrollInstance>(null);
   const [width, setWidth] = useState(0);
-  const max = Math.max(1, ...series.flatMap((s) => s.values));
+  const max = Math.max(...series.flatMap((s) => s.values)) || 1;
   const n = labels.length;
   const scrolls = visible !== undefined && n > visible;
   const slot = scrolls && width > 0 ? (width + GAP) / visible : 0;
@@ -47,8 +58,13 @@ export function BarChart({
     if (scrolls && slot > 0) scroller.current?.scrollToEnd({ animated: false });
   }, [n, slot, scrolls]);
 
+  const heightOf = (v: number) => {
+    if (v <= 0) return 2;
+    if (floor === undefined) return Math.max(4, (v / max) * height);
+    return FLOOR_HEIGHT + ((v - floor) / (max - floor || 1)) * (height - FLOOR_HEIGHT);
+  };
   /** Değer yazısı sütunun hemen üstünde dursun diye alan en uzun sütun kadardır; yazı yoksa tamamı. */
-  const barHeight = (i: number) => (format ? Math.max(4, (Math.max(...series.map((s) => s.values[i])) / max) * height) : height);
+  const barHeight = (i: number) => (format ? Math.max(...series.map((s) => heightOf(s.values[i]))) : height);
 
   const bars = labels.map((label, i) => (
     <Pressable
@@ -71,17 +87,29 @@ export function BarChart({
             ) : null,
           )
         : null}
-      <View style={{ height: barHeight(i), flexDirection: 'row', alignItems: 'flex-end', gap: 1, opacity: selected === i ? 1 : 0.5 }}>
+      <View
+        style={{
+          height: barHeight(i),
+          width: BAR_SHARE,
+          maxWidth: MAX_BAR,
+          alignSelf: 'center',
+          flexDirection: 'row',
+          alignItems: 'flex-end',
+          gap: 1,
+          opacity: selected === i ? 1 : 0.5,
+        }}>
         {series.map((s) => (
           <View
             key={s.key}
             style={{
               flex: 1,
-              height: s.values[i] > 0 ? Math.max(4, (s.values[i] / max) * height) : 2,
+              height: heightOf(s.values[i]),
               borderRadius: 3,
+              overflow: 'hidden',
               backgroundColor: s.values[i] > 0 ? s.color : c.border,
-            }}
-          />
+            }}>
+            {fill?.(i)}
+          </View>
         ))}
       </View>
       {captions ? (

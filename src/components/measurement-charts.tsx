@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
+import { BarChart } from '@/components/bar-chart';
 import { toneColor } from '@/components/measurement-overview';
 import { Card, Chip, Row, SectionTitle, Txt, Wrap, useColors } from '@/components/ui';
 import { type Measurement, type Relationship } from '@/lib/api';
@@ -17,6 +18,7 @@ import {
   whrScale,
   type Scale,
 } from '@/lib/body-metrics';
+import { formatDateShort } from '@/lib/dates';
 import { heightFor } from '@/lib/height';
 import { formatBirthDate } from '@/lib/profile';
 import { useSubjectProfile } from '@/lib/use-subject-profile';
@@ -57,7 +59,22 @@ const RAW: { key: NumKey; label: string; unit: string }[] = [
 ];
 
 const MAX_POINTS = 12;
-const CHART_HEIGHT = 120;
+const CHART_HEIGHT = 100;
+/** Aynı anda görünen sütun sayısı; daha eskisi yana kaydırarak görülür. */
+const VISIBLE_BARS = 5;
+
+/** Sütunların başladığı değer: en küçük ölçüm; fark değerin %5'inden azsa daha aşağısı ki küçük değişim büyük düşüş gibi görünmesin. */
+function floorOf(values: number[]): number {
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  return min - Math.max(0, max * 0.05 - (max - min));
+}
+
+/** "2026-12-05" → "5 Ara" */
+function shortDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return formatDateShort(new Date(y, m - 1, d));
+}
 
 function fmt(n: number, digits = 1): string {
   return n.toLocaleString('tr-TR', { maximumFractionDigits: digits });
@@ -147,45 +164,6 @@ export function MeasurementCharts({ items, rel, showEval }: { items: Measurement
   );
 }
 
-/** Sütunlar eskiden yeniye dizilir; seçili sütun vurgulanır. */
-function Columns({
-  values,
-  colors,
-  selected,
-  onSelect,
-}: {
-  values: number[];
-  colors: string[];
-  selected: number;
-  onSelect: (i: number) => void;
-}) {
-  const c = useColors();
-  const min = Math.min(...values);
-  const span = Math.max(...values) - min || 1;
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: CHART_HEIGHT }}>
-      {values.map((v, i) => (
-        <Pressable
-          key={i}
-          onPress={() => onSelect(i)}
-          accessibilityRole="button"
-          style={{ flex: 1, height: '100%', justifyContent: 'flex-end' }}>
-          <View
-            style={{
-              height: 16 + ((v - min) / span) * (CHART_HEIGHT - 16),
-              borderRadius: 5,
-              backgroundColor: colors[i],
-              opacity: i === selected ? 1 : 0.45,
-              borderWidth: i === selected ? 2 : 0,
-              borderColor: c.text,
-            }}
-          />
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-
 function TrendBody({ items, def, adultOf }: { items: Measurement[]; def: SeriesDef; adultOf: (m: Measurement) => boolean }) {
   const c = useColors();
   const [pick, setPick] = useState<number | null>(null);
@@ -233,15 +211,18 @@ function TrendBody({ items, def, adultOf }: { items: Measurement[]; def: SeriesD
           </Txt>
         </View>
       </Row>
-      <Columns values={values} colors={colors} selected={selected} onSelect={setPick} />
-      <Row>
-        <Txt muted size={12} style={{ flex: 1 }}>
-          {formatBirthDate(points[0].measuredOn)}
-        </Txt>
-        <Txt muted size={12}>
-          {formatBirthDate(points[points.length - 1].measuredOn)}
-        </Txt>
-      </Row>
+      <BarChart
+        height={CHART_HEIGHT}
+        floor={floorOf(values)}
+        series={[{ key: def.key, color: c.primary, values }]}
+        fill={(i) => <View style={{ flex: 1, backgroundColor: colors[i] }} />}
+        labels={points.map((m, i) => `${formatBirthDate(m.measuredOn)}: ${withUnit(values[i], def.unit, def.digits)}`)}
+        captions={points.map((m) => shortDate(m.measuredOn))}
+        format={(v) => withUnit(v, def.unit, def.digits)}
+        selected={selected}
+        onSelect={setPick}
+        visible={VISIBLE_BARS}
+      />
       {mixed ? (
         <Txt muted size={12}>
           Mor: deri kıvrımı · Mavi: cihaz. Yöntem değişince değerler birebir karşılaştırılamaz.
@@ -266,55 +247,35 @@ function CompositionBody({ items }: { items: Measurement[] }) {
     .map((m) => ({ on: m.measuredOn, weight: m.weightKg as number, ...bodyMasses(m.weightKg as number, m.bodyFatPct as number) }));
   const [pick, setPick] = useState<number | null>(null);
   const selected = Math.min(pick ?? points.length - 1, points.length - 1);
-  const max = Math.max(...points.map((p) => p.weight));
-  const min = Math.min(...points.map((p) => p.weight)) * 0.85;
-  const span = max - min || 1;
   const now = points[selected];
-  const firstP = points[0];
-  const lastP = points[points.length - 1];
 
   return (
     <>
-      <Row style={{ alignItems: 'flex-end' }}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Txt bold size={20}>
-            {fmt(now.lean)} kg yağsız
-          </Txt>
-          <Txt muted size={13}>
-            {fmt(now.fat)} kg yağ · {formatBirthDate(now.on)}
-          </Txt>
-        </View>
-        <View style={{ alignItems: 'flex-end', gap: 2 }}>
-          <Txt size={13}>Yağsız {signed(lastP.lean - firstP.lean)} kg</Txt>
-          <Txt size={13}>Yağ {signed(lastP.fat - firstP.fat)} kg</Txt>
-        </View>
-      </Row>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: CHART_HEIGHT }}>
-        {points.map((p, i) => {
-          const total = 12 + ((p.weight - min) / span) * (CHART_HEIGHT - 12);
-          const fatShare = p.fat / p.weight;
-          return (
-            <Pressable
-              key={p.on + i}
-              onPress={() => setPick(i)}
-              accessibilityRole="button"
-              style={{ flex: 1, height: '100%', justifyContent: 'flex-end' }}>
-              <View
-                style={{
-                  height: total,
-                  borderRadius: 5,
-                  overflow: 'hidden',
-                  opacity: i === selected ? 1 : 0.45,
-                  borderWidth: i === selected ? 2 : 0,
-                  borderColor: c.text,
-                }}>
-                <View style={{ flex: fatShare, backgroundColor: c.accent.orange }} />
-                <View style={{ flex: 1 - fatShare, backgroundColor: c.primary }} />
-              </View>
-            </Pressable>
-          );
-        })}
+      <View style={{ gap: 2 }}>
+        <Txt bold size={20}>
+          {fmt(now.lean)} kg yağsız
+        </Txt>
+        <Txt muted size={13}>
+          {fmt(now.fat)} kg yağ · {formatBirthDate(now.on)}
+        </Txt>
       </View>
+      <BarChart
+        height={CHART_HEIGHT}
+        floor={Math.min(...points.map((p) => p.weight)) * 0.85}
+        series={[{ key: 'weight', color: c.primary, values: points.map((p) => p.weight) }]}
+        fill={(i) => (
+          <>
+            <View style={{ flex: points[i].fat, backgroundColor: c.accent.orange }} />
+            <View style={{ flex: points[i].lean, backgroundColor: c.primary }} />
+          </>
+        )}
+        labels={points.map((p) => `${formatBirthDate(p.on)}: ${fmt(p.lean)} kg yağsız, ${fmt(p.fat)} kg yağ`)}
+        captions={points.map((p) => shortDate(p.on))}
+        format={(v) => `${fmt(v)} kg`}
+        selected={selected}
+        onSelect={setPick}
+        visible={VISIBLE_BARS}
+      />
       <Row style={{ gap: 14 }}>
         <Legend color={c.primary} label="Yağsız kütle" />
         <Legend color={c.accent.orange} label="Yağ kütlesi" />

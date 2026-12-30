@@ -127,7 +127,7 @@ export function RelationshipOverview({
   const topExercise = progress.data?.exercises.find((e) => e.workouts > 1 && e.last !== e.first) ?? progress.data?.exercises[0];
   const active = rel.status === 'active';
 
-  const go = (path: 'parq' | 'progress' | 'measurements' | 'nutrition' | 'sessions' | 'classes' | 'packages' | 'note' | 'program' | 'programs' | 'permissions' | 'personal', params: Record<string, string> = {}) =>
+  const go = (path: 'parq' | 'progress' | 'measurements' | 'measurement-new' | 'nutrition' | 'sessions' | 'classes' | 'packages' | 'note' | 'program' | 'programs' | 'permissions' | 'personal', params: Record<string, string> = {}) =>
     router.push({ pathname: `/relationship/[id]/${path}`, params: { id, ...params } } as Href);
   const currentAssignment = history.data?.find((a) => !a.endedAt);
   const since = currentAssignment
@@ -373,7 +373,7 @@ export function RelationshipOverview({
         {active ? (
           <Row style={{ marginTop: 10, alignSelf: 'stretch' }}>
             <ActionButton icon="calendarAdd" label="Ders iste" onPress={requestLesson} />
-            <ActionButton icon="ruler" label="Ölçüm ekle" onPress={() => go('measurements', { add: '1' })} />
+            <ActionButton icon="ruler" label="Ölçüm ekle" onPress={() => go('measurement-new')} />
             <ActionButton icon="phone" label="Ara" disabled={!phone} onPress={call} />
             <ActionButton icon="mail" label="E-posta" disabled={!email} onPress={mail} />
           </Row>
