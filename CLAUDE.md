@@ -7,6 +7,8 @@ Kullanıcı Türkçe yazıyor: cevaplar, arayüz metinleri ve commit mesajları 
 
 @AGENTS.md
 
+Yapılacaklar listesi: `TODO.md` (mobil ve backend için ortak). Kullanıcı "to-do" ya da "yapılacaklar" derse bu dosyayı okuyun, yeni maddeyi oraya ekleyin.
+
 ## Yığın
 
 Expo SDK 58, React Native 0.88, React 19, TypeScript, Expo Router (NativeTabs, `Stack.Protected`, typed routes),
