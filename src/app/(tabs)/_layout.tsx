@@ -28,7 +28,8 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>Takvim</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="calendar" md="calendar_month" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="programs" hidden={!isTrainer}>
+      {/* Hoca program şablonlarını, öğrenci kendi programlarını yazar. */}
+      <NativeTabs.Trigger name="programs" hidden={mode === 'manager'}>
         <NativeTabs.Trigger.Label>Programlar</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="dumbbell" md="fitness_center" />
       </NativeTabs.Trigger>

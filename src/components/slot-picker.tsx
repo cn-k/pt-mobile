@@ -52,6 +52,8 @@ export function SlotPicker({
   busy,
   current,
   dayCount = 28,
+  past = false,
+  firstDay,
   onDayChange,
   onSlotChange,
 }: {
@@ -66,10 +68,18 @@ export function SlotPicker({
   /** Saati değiştirilen dersin şimdiki başlangıcı; ızgarada işaretli ve seçilemez görünür. */
   current?: Date;
   dayCount?: number;
+  /** Geçmiş saatler de seçilebilir (yapılmış kişisel antrenman). */
+  past?: boolean;
+  /** İlk gün; verilmezse bugün. */
+  firstDay?: Date;
   onDayChange: (day: Date) => void;
   onSlotChange: (minutes: number) => void;
 }) {
-  const days = useMemo(() => Array.from({ length: dayCount }, (_, i) => addDays(startOfDay(new Date()), i)), [dayCount]);
+  const firstTime = firstDay?.getTime();
+  const days = useMemo(
+    () => Array.from({ length: dayCount }, (_, i) => addDays(startOfDay(firstTime === undefined ? new Date() : new Date(firstTime)), i)),
+    [dayCount, firstTime],
+  );
   const [showNight, setShowNight] = useState(false);
   const now = new Date();
   const dayClosed = (d: Date) => slotsOn(hours, d)?.some((h) => h.weekday === weekdayOf(d)) === false;
@@ -121,7 +131,7 @@ export function SlotPicker({
                 key={m}
                 label={isCurrent ? `${label(m)} · şimdiki` : taken ? `${label(m)} · dolu` : label(m)}
                 selected={slot === m}
-                disabled={isCurrent || !isSlotOpen(day, m, duration, hours, busy)}
+                disabled={isCurrent || (!past && !isSlotOpen(day, m, duration, hours, busy))}
                 onPress={() => onSlotChange(m)}
               />
             );

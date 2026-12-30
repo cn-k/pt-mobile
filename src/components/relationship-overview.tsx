@@ -1,7 +1,8 @@
 import { type Href, router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, Pressable, Switch, View } from 'react-native';
 
+import { Alert } from '@/components/alert';
 import { AssignedProgramCard, canSeeBodyData, EndRelationshipLink, usePageRelationship } from '@/components/relationship-parts';
 import { TabScreen } from '@/components/tab-screen';
 import { ActionButton, Avatar, Card, ErrorText, ListGroup, ListRow, ListSkeleton, Row, StatTile, Txt, useColors } from '@/components/ui';
@@ -23,6 +24,8 @@ import {
   useStudentNutrition,
   useTrainerNote,
   useTrainingProgress,
+  errorMessage,
+  useSetPersonalSharing,
 } from '@/lib/api';
 import { formatDate } from '@/lib/credits';
 import { formatDayLong, toLocalDateString } from '@/lib/dates';
@@ -124,7 +127,7 @@ export function RelationshipOverview({
   const topExercise = progress.data?.exercises.find((e) => e.workouts > 1 && e.last !== e.first) ?? progress.data?.exercises[0];
   const active = rel.status === 'active';
 
-  const go = (path: 'parq' | 'progress' | 'measurements' | 'nutrition' | 'sessions' | 'classes' | 'packages' | 'note' | 'program' | 'programs' | 'permissions', params: Record<string, string> = {}) =>
+  const go = (path: 'parq' | 'progress' | 'measurements' | 'nutrition' | 'sessions' | 'classes' | 'packages' | 'note' | 'program' | 'programs' | 'permissions' | 'personal', params: Record<string, string> = {}) =>
     router.push({ pathname: `/relationship/[id]/${path}`, params: { id, ...params } } as Href);
   const currentAssignment = history.data?.find((a) => !a.endedAt);
   const since = currentAssignment
@@ -231,6 +234,15 @@ export function RelationshipOverview({
         }
         onPress={() => go('sessions')}
       />
+      {isTrainer && active && rel.personalShared ? (
+        <ListRow
+          icon="dumbbell"
+          accent="blue"
+          title="Kendi antrenmanları"
+          subtitle="Öğrencinin tek başına yaptıkları"
+          onPress={() => go('personal')}
+        />
+      ) : null}
       {visits.data?.classes ? (
         <ListRow
           icon="users"
@@ -335,6 +347,7 @@ export function RelationshipOverview({
         ) : null}
         {stats}
         {details}
+        {active && rel.personalShared !== undefined ? <PersonalSharing rel={rel} /> : null}
         {active ? <EndRelationshipLink rel={rel} /> : null}
       </>,
     );
@@ -380,6 +393,29 @@ export function RelationshipOverview({
       {details}
       {active ? <EndRelationshipLink rel={rel} /> : null}
     </>,
+  );
+}
+
+/** Öğrenci: Takvim'e kendisinin eklediği antrenmanları bu hoca görsün mü. */
+function PersonalSharing({ rel }: { rel: Relationship }) {
+  const sharing = useSetPersonalSharing(rel.id);
+  return (
+    <Card>
+      <Row style={{ gap: 12 }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt>Kendi antrenmanlarımı hocam görsün</Txt>
+          <Txt muted size={13}>
+            Takvimine kendin eklediğin antrenmanlar. Bunu açmazsan yalnızca sen görürsün.
+          </Txt>
+        </View>
+        <Switch
+          accessibilityLabel="Kendi antrenmanlarımı hocam görsün"
+          value={rel.personalShared === true}
+          disabled={sharing.isPending}
+          onValueChange={(v) => sharing.mutate(v, { onError: (e) => Alert.alert('Hata', errorMessage(e)) })}
+        />
+      </Row>
+    </Card>
   );
 }
 

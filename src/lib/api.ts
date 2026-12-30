@@ -321,6 +321,8 @@ export type Relationship = {
   calendarShared?: boolean;
   /** Hoca, ölçümlerdeki hesaplanan değerleri ve renkli aralıkları öğrencinin de görmesine izin veriyor mu; eski sunucuda yoktur. */
   measurementEvalShared?: boolean;
+  /** Öğrenci kendi eklediği antrenmanları bu hocaya gösteriyor mu; öğrenci değiştirir, eski sunucuda yoktur. */
+  personalShared?: boolean;
   /** Ölçüm ekleme izni sunucudan gelir; eski sunucuda bu alan yoktur. */
   canAddMeasurement?: boolean;
   /** Hocaya: öğrencinin henüz görmediği bir sağlık formu var. */
@@ -789,6 +791,7 @@ const keys = {
   notes: ['notes'] as const,
   nutrition: ['nutrition'] as const,
   foods: ['foods'] as const,
+  personal: ['personal'] as const,
 };
 
 export function useMe() {
@@ -1795,6 +1798,102 @@ export function useDeleteSet(sessionId: string, studentId?: string) {
     api<WorkoutEnvelope>(`/api/sessions/${sessionId}/workout/exercises/${vars.exerciseId}/sets/${vars.setIndex}${forStudent(studentId)}`, {
       method: 'DELETE',
     }),
+  );
+}
+
+// ---- Kişisel antrenman: kişinin takvimine kendisinin eklediği, dersten bağımsız ----
+
+export type PersonalWorkout = {
+  id: string;
+  name: string;
+  startsAt: string;
+  doneAt: string | null;
+  /** Sahibi, antrenmanın gününden itibaren set girebilir ve "Yaptım" diyebilir. */
+  canLog: boolean;
+  exercises: WorkoutExercise[];
+};
+
+export type PersonalWorkoutBody = {
+  startsAt: string;
+  /** Ya kendi programından bir gün ya da egzersizler. */
+  programDayId?: string;
+  exercises?: ProgramInput['days'][number]['exercises'];
+};
+
+export function usePersonalWorkouts(from: Date, to: Date, enabled: boolean) {
+  const q = `from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`;
+  return useQuery({
+    queryKey: [...keys.personal, 'range', from.toISOString(), to.toISOString()],
+    queryFn: () => api<PersonalWorkout[]>(`/api/personal-workouts?${q}`),
+    enabled,
+  });
+}
+
+export function usePersonalWorkout(id: string) {
+  return useQuery({ queryKey: [...keys.personal, 'one', id], queryFn: () => api<PersonalWorkout>(`/api/personal-workouts/${id}`) });
+}
+
+export function useCreatePersonalWorkout() {
+  return useInvalidating((body: PersonalWorkoutBody) => api<PersonalWorkout>('/api/personal-workouts', { method: 'POST', body }), [keys.personal]);
+}
+
+export function useDeletePersonalWorkout(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<void>(`/api/personal-workouts/${id}`, { method: 'DELETE' }),
+    // Silinenin kendisi yeniden istenmesin.
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...keys.personal, 'range'] }),
+  });
+}
+
+function usePersonalMutation<TVars>(id: string, fn: (vars: TVars) => Promise<PersonalWorkout>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (data) => {
+      qc.setQueryData([...keys.personal, 'one', id], data);
+      return qc.invalidateQueries({ queryKey: [...keys.personal, 'range'] });
+    },
+  });
+}
+
+export function useMovePersonalWorkout(id: string) {
+  return usePersonalMutation(id, (startsAt: string) =>
+    api<PersonalWorkout>(`/api/personal-workouts/${id}`, { method: 'PUT', body: { startsAt } }),
+  );
+}
+
+/** Set girilmemişse sunucu hedefleri yapılmış sayar. */
+export function usePersonalWorkoutDone(id: string) {
+  return usePersonalMutation(id, (done: boolean) =>
+    api<PersonalWorkout>(`/api/personal-workouts/${id}/done`, { method: 'POST', body: { done } }),
+  );
+}
+
+export function useLogPersonalSet(id: string) {
+  return usePersonalMutation(id, ({ exerciseId, setIndex, ...body }: { exerciseId: string; setIndex: number; weightKg?: number; reps?: number; seconds?: number }) =>
+    api<PersonalWorkout>(`/api/personal-workouts/${id}/exercises/${exerciseId}/sets/${setIndex}`, { method: 'PUT', body }),
+  );
+}
+
+export function useDeletePersonalSet(id: string) {
+  return usePersonalMutation(id, ({ exerciseId, setIndex }: { exerciseId: string; setIndex: number }) =>
+    api<PersonalWorkout>(`/api/personal-workouts/${id}/exercises/${exerciseId}/sets/${setIndex}`, { method: 'DELETE' }),
+  );
+}
+
+/** Hocaya: öğrencinin kendi antrenmanları (son 30, gelecek 14 gün), yalnızca öğrenci gösteriyorsa. */
+export function useStudentPersonalWorkouts(relationshipId: string) {
+  return useQuery({
+    queryKey: [...keys.personal, 'student', relationshipId],
+    queryFn: () => api<{ shared: boolean; workouts: PersonalWorkout[] }>(`/api/relationships/${relationshipId}/personal-workouts`),
+  });
+}
+
+export function useSetPersonalSharing(relationshipId: string) {
+  return useInvalidating(
+    (shared: boolean) => api<Relationship>(`/api/relationships/${relationshipId}/personal-sharing`, { method: 'PUT', body: { shared } }),
+    [keys.relationships],
   );
 }
 

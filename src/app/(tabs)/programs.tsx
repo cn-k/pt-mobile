@@ -3,8 +3,8 @@ import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { TabScreen } from '@/components/tab-screen';
-import { Button, Card, ErrorText, IconButton, ListSkeleton, Row, Txt, useColors } from '@/components/ui';
-import { type ProgramSummary, usePrograms } from '@/lib/api';
+import { Button, Card, ErrorText, IconButton, ListGroup, ListRow, ListSkeleton, Row, SectionTitle, Txt, useColors } from '@/components/ui';
+import { type ProgramSummary, useIsTrainer, usePrograms, useRelationships } from '@/lib/api';
 import { useRefreshOnFocus } from '@/lib/refresh';
 
 const openProgram = (id: string) => router.push({ pathname: '/program/[id]', params: { id } });
@@ -14,6 +14,10 @@ export default function ProgramsScreen() {
   const programs = usePrograms();
   const c = useColors();
   const list = programs.data ?? [];
+  const isTrainer = useIsTrainer();
+  // Hocada atanan program Özetim'dedir; burada şablonlarıyla karışmasın.
+  const rels = useRelationships().data ?? [];
+  const assigned = isTrainer ? [] : rels.filter((r) => r.myRole === 'student' && r.status === 'active' && r.assignedProgram);
 
   return (
     <TabScreen
@@ -24,6 +28,26 @@ export default function ProgramsScreen() {
       {programs.isLoading ? <ListSkeleton /> : null}
       <ErrorText error={programs.error} />
 
+      {assigned.length > 0 ? (
+        <>
+          <SectionTitle>Hocanın programı</SectionTitle>
+          <ListGroup>
+            {assigned.map((r, i) => (
+              <ListRow
+                key={r.id}
+                first={i === 0}
+                icon="list"
+                accent="teal"
+                title={r.assignedProgram!.name}
+                subtitle={[r.trainer.displayName, ...r.assignedProgram!.dayNames].join(' · ')}
+                onPress={r.programShared ? () => router.push({ pathname: '/relationship/[id]/program', params: { id: r.id } }) : undefined}
+              />
+            ))}
+          </ListGroup>
+          <SectionTitle>Kendi programların</SectionTitle>
+        </>
+      ) : null}
+
       {programs.data && list.length === 0 ? (
         <Card style={{ alignItems: 'center', gap: 8, paddingVertical: 28 }}>
           <View
@@ -31,10 +55,12 @@ export default function ProgramsScreen() {
             <Icon name="dumbbell" size={26} color={c.primary} />
           </View>
           <Txt bold size={17}>
-            Henüz programınız yok
+            {isTrainer ? 'Henüz programınız yok' : 'Henüz kendi programın yok'}
           </Txt>
           <Txt muted size={13} style={{ textAlign: 'center' }}>
-            Program şablonlarınızı burada yazın. Bir derse programın bir gününü (ör. Pull Day) antrenman olarak ekleyebilirsiniz.
+            {isTrainer
+              ? 'Program şablonlarınızı burada yazın. Bir derse programın bir gününü (ör. Pull Day) antrenman olarak ekleyebilirsiniz.'
+              : 'Hocandan bağımsız yaptığın antrenmanları burada yaz, bir gününü Takvim’den kendine ekle. Tek bir koşu için program gerekmez.'}
           </Txt>
           <Button small variant="secondary" icon="plus" title="Program oluştur" onPress={() => openProgram('new')} />
         </Card>

@@ -83,6 +83,8 @@ function RootNavigator() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="session/new" options={modalOptions('Ders iste')} />
           <Stack.Screen name="session/[id]" options={{ title: 'Ders' }} />
+          <Stack.Screen name="personal/new" options={modalOptions('Antrenman ekle')} />
+          <Stack.Screen name="personal/[id]" options={{ title: 'Antrenmanım' }} />
           <Stack.Screen name="notifications" options={{ title: 'Bildirimler' }} />
           <Stack.Screen name="class/new" options={modalOptions('Grup dersi ekle')} />
           <Stack.Screen name="class/edit/[id]" options={modalOptions('Dersi düzenle')} />
@@ -108,6 +110,7 @@ function RootNavigator() {
           <Stack.Screen name="relationship/[id]/measurements" options={{ title: 'Ölçümler' }} />
           <Stack.Screen name="relationship/[id]/parq" options={{ title: 'Sağlık formu' }} />
           <Stack.Screen name="relationship/[id]/nutrition" options={{ title: '' }} />
+          <Stack.Screen name="relationship/[id]/personal" options={{ title: 'Kendi antrenmanları' }} />
           <Stack.Screen name="relationship/[id]/sessions" options={{ title: 'Dersler' }} />
           <Stack.Screen name="relationship/[id]/classes" options={{ title: 'Grup dersleri' }} />
           <Stack.Screen name="relationship/[id]/packages" options={{ title: 'Paketler' }} />
