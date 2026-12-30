@@ -47,7 +47,7 @@ export default function NotificationsScreen() {
 
 function NotificationRow({ item, first }: { item: AppNotification; first: boolean }) {
   const c = useColors();
-  const opens = !!(item.sessionId || item.classId || item.parqRelationshipId);
+  const opens = !!(item.sessionId || item.classId || item.parqRelationshipId || item.nutritionRelationshipId);
   const time = isSameDay(new Date(item.createdAt), new Date()) ? 'Bugün' : formatDayLong(item.createdAt);
   return (
     <Pressable

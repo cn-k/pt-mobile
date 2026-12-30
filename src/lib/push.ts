@@ -27,13 +27,19 @@ async function notifications() {
 }
 
 /** Bildirimin ilgili ekranını açar; telefondaki bildirim ve uygulamadaki liste ortak kullanır. */
-export function openNotification(data: { sessionId?: unknown; classId?: unknown; parqRelationshipId?: unknown }) {
-  const { sessionId: id, classId, parqRelationshipId: rel } = data;
-  // Birebir ders ve sağlık formu yönetici hesabında hoca profiline aittir.
-  if (typeof id === 'string' || typeof rel === 'string') setProfileMode('trainer');
+export function openNotification(data: {
+  sessionId?: unknown;
+  classId?: unknown;
+  parqRelationshipId?: unknown;
+  nutritionRelationshipId?: unknown;
+}) {
+  const { sessionId: id, classId, parqRelationshipId: rel, nutritionRelationshipId: nutrition } = data;
+  // Birebir ders, sağlık formu ve beslenme yönetici hesabında hoca profiline aittir.
+  if (typeof id === 'string' || typeof rel === 'string' || typeof nutrition === 'string') setProfileMode('trainer');
   if (typeof id === 'string') router.push({ pathname: '/session/[id]', params: { id } });
   if (typeof classId === 'string') router.push({ pathname: '/class/[id]', params: { id: classId } });
   if (typeof rel === 'string') router.push({ pathname: '/relationship/[id]/parq', params: { id: rel } });
+  if (typeof nutrition === 'string') router.push({ pathname: '/relationship/[id]/nutrition', params: { id: nutrition } });
 }
 
 /** Ön planda gelen bildirimi göster; bildirime dokununca ilgili ders açılsın. */

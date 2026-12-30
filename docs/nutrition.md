@@ -1,6 +1,6 @@
 # Beslenme bölümü: tasarım notu
 
-Durum (2026-12-30): `feature/beslenme` dalında (iki depoda da). Sunucu ve 250 yemeklik liste yazıldı (V47, V48); öğrenci ekranları yazıldı. Sırada hoca ekranı (hedef, onay, günlük toplamlar, bildirime dokununca açılma) ve gizlilik metni.
+Durum (2026-12-30): `feature/beslenme` dalında (iki depoda da). Sunucu ve 250 yemeklik liste yazıldı (V47, V48); öğrenci ve hoca ekranları yazıldı. Sırada gizlilik metni ve telefonda deneme.
 
 ## Amaç
 

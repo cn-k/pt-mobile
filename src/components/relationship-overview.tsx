@@ -12,6 +12,7 @@ import { SetsAlert } from '@/components/set-permission';
 import { TrainerSheet } from '@/components/trainer-picker';
 import {
   type Relationship,
+  type StudentNutrition,
   useCounterpartProfile,
   useCredits,
   useMeasurements,
@@ -19,11 +20,13 @@ import {
   useProgramHistory,
   useRelationshipMetrics,
   useRelationshipVisits,
+  useStudentNutrition,
   useTrainerNote,
   useTrainingProgress,
 } from '@/lib/api';
 import { formatDate } from '@/lib/credits';
 import { formatDayLong, toLocalDateString } from '@/lib/dates';
+import { formatAmount } from '@/lib/nutrition';
 import { ageFrom, GENDER_LABELS } from '@/lib/profile';
 import { describeChange } from '@/lib/progress';
 
@@ -31,6 +34,13 @@ import { describeChange } from '@/lib/progress';
 function permissionSummary(rel: Relationship): string {
   const set = rel.setPermission ? `Set: ${{ allow: 'Evet', notify: 'Haber ver', deny: 'Hayır' }[rel.setPermission]} · ` : '';
   return `${set}Program: ${rel.programShared ? 'görünür' : 'gizli'}`;
+}
+
+function nutritionSummary(n: StudentNutrition): string {
+  if (!n.following) return 'Öğrencin takip başlatmadı';
+  if (!n.target) return 'Hedef yok';
+  const kcal = `Hedef ${formatAmount(n.target.kcal)} kcal`;
+  return n.canSetTarget && n.target.approval === 'pending' ? `${kcal} · onayını bekliyor` : kcal;
 }
 
 /**
@@ -68,6 +78,7 @@ export function RelationshipOverview({
   const measurements = useMeasurements(id, bodyVisible);
   const progress = useTrainingProgress(id, 4, bodyVisible);
   const parq = useParq(id, bodyVisible);
+  const nutrition = useStudentNutrition(id, rel?.myRole === 'trainer' && rel.status === 'active');
   const profile = useCounterpartProfile(id, rel?.status === 'active');
   const history = useProgramHistory(id);
   const colors = useColors();
@@ -78,6 +89,7 @@ export function RelationshipOverview({
     metrics.refetch();
     visits.refetch();
     if (rel?.myRole === 'trainer') note.refetch();
+    if (rel?.myRole === 'trainer' && rel.status === 'active') nutrition.refetch();
     history.refetch();
     if (rel?.status === 'active') profile.refetch();
     if (bodyVisible) {
@@ -112,7 +124,7 @@ export function RelationshipOverview({
   const topExercise = progress.data?.exercises.find((e) => e.workouts > 1 && e.last !== e.first) ?? progress.data?.exercises[0];
   const active = rel.status === 'active';
 
-  const go = (path: 'parq' | 'progress' | 'measurements' | 'sessions' | 'classes' | 'packages' | 'note' | 'program' | 'programs' | 'permissions', params: Record<string, string> = {}) =>
+  const go = (path: 'parq' | 'progress' | 'measurements' | 'nutrition' | 'sessions' | 'classes' | 'packages' | 'note' | 'program' | 'programs' | 'permissions', params: Record<string, string> = {}) =>
     router.push({ pathname: `/relationship/[id]/${path}`, params: { id, ...params } } as Href);
   const currentAssignment = history.data?.find((a) => !a.endedAt);
   const since = currentAssignment
@@ -202,6 +214,10 @@ export function RelationshipOverview({
           }
           onPress={() => go('measurements')}
         />
+      ) : null}
+      {/* Eski sunucuda ve hata olunca satır çıkmaz. */}
+      {isTrainer && active && nutrition.data ? (
+        <ListRow icon="food" accent="green" title="Beslenme" subtitle={nutritionSummary(nutrition.data)} onPress={() => go('nutrition')} />
       ) : null}
       <ListRow
         first={!bodyVisible}

@@ -107,6 +107,7 @@ function RootNavigator() {
           <Stack.Screen name="relationship/[id]/progress" options={{ title: 'Antrenman gelişimi' }} />
           <Stack.Screen name="relationship/[id]/measurements" options={{ title: 'Ölçümler' }} />
           <Stack.Screen name="relationship/[id]/parq" options={{ title: 'Sağlık formu' }} />
+          <Stack.Screen name="relationship/[id]/nutrition" options={{ title: '' }} />
           <Stack.Screen name="relationship/[id]/sessions" options={{ title: 'Dersler' }} />
           <Stack.Screen name="relationship/[id]/classes" options={{ title: 'Grup dersleri' }} />
           <Stack.Screen name="relationship/[id]/packages" options={{ title: 'Paketler' }} />

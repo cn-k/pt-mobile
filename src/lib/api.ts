@@ -48,6 +48,8 @@ export type AppNotification = {
   sessionId: string | null;
   classId: string | null;
   parqRelationshipId: string | null;
+  /** Beslenme hedefi; eski sunucuda yoktur. */
+  nutritionRelationshipId?: string | null;
 };
 
 export type GymRole = 'manager' | 'trainer' | 'student';
@@ -676,6 +678,19 @@ export type FoodLogEntry = {
 
 export type NutritionTotals = { date: string; kcal: number; proteinG: number; carbG: number; fatG: number; entries: number };
 export type NutritionDay = { totals: NutritionTotals; entries: FoodLogEntry[] };
+
+/** Hocanın gördüğü. `days`: son 14 günden kayıt girilenler, en yeni üstte; öğrenci izin vermediyse boş. */
+export type StudentNutrition = {
+  /** Öğrenci takip yapıyor ve takip eden hoca olarak beni seçti. */
+  following: boolean;
+  targetBlocked: boolean;
+  target: NutritionTarget | null;
+  /** Hoca hedef koyup onaylayabilir mi; sunucu ayarıyla kapatılabilir. */
+  canSetTarget: boolean;
+  minKcal: number | null;
+  shareLog: boolean;
+  days: NutritionTotals[];
+};
 
 /** Gram ya da porsiyon × adet. */
 export type FoodAmount = { grams: number } | { portionId: string; count: number };
@@ -2142,6 +2157,43 @@ export function useCopyNutritionDay() {
     [keys.nutrition],
   );
 }
+
+/** Hocaya: öğrencinin beslenmesi. */
+export function useStudentNutrition(relationshipId: string, enabled = true) {
+  return useQuery({
+    queryKey: [...keys.nutrition, 'student', relationshipId],
+    queryFn: () => api<StudentNutrition>(`/api/relationships/${relationshipId}/nutrition`),
+    enabled,
+  });
+}
+
+export function useStudentNutritionDay(relationshipId: string, date: string) {
+  return useQuery({
+    queryKey: [...keys.nutrition, 'student', relationshipId, date],
+    queryFn: () => api<NutritionDay>(`/api/relationships/${relationshipId}/nutrition/days/${date}`),
+  });
+}
+
+function useStudentTargetMutation<TVars>(relationshipId: string, method: string, path: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: TVars) =>
+      api<StudentNutrition>(`/api/relationships/${relationshipId}/nutrition/target${path}`, { method, body: body ?? {} }),
+    onSuccess: (data) => qc.setQueryData([...keys.nutrition, 'student', relationshipId], data),
+    // Öğrenci hedefini bu arada değiştirdiyse yeni hali görünsün.
+    onError: () => qc.invalidateQueries({ queryKey: [...keys.nutrition, 'student', relationshipId] }),
+  });
+}
+
+export const useSetStudentTarget = (relationshipId: string) =>
+  useStudentTargetMutation<{ kcal: number; proteinG: number }>(relationshipId, 'PUT', '');
+
+/** Yalnızca ekranda görülen hedef onaylanır; değiştiyse 409. */
+export const useApproveStudentTarget = (relationshipId: string) =>
+  useStudentTargetMutation<{ targetId: string }>(relationshipId, 'POST', '/approve');
+
+/** Öğrencinin kilosu değişse de hocanın koyduğu hedef aynı kalır. */
+export const useKeepStudentTarget = (relationshipId: string) => useStudentTargetMutation<void>(relationshipId, 'POST', '/keep');
 
 /** Hazır yemekler ve kişinin kendi yemekleri, ada göre sıralı. */
 export function useFoods() {
