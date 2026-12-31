@@ -14,6 +14,7 @@ Grup dersi (`feature/grup-dersi`); senaryo yaz ve telefonda çalıştır:
 Yeniden çalıştır (`sql/` dosyaları değiştikten sonra çalışmadı):
 - [ ] `workout.sh`
 - [ ] `student.sh`
+- [ ] `all.sh` (bütün senaryolar): testlerden sonra zil, ölçüm ekleme sayfası, antrenman gelişimi, "+1 ders" ve Salon başlığı değişti
 
 ## Canlıya almadan önce
 
@@ -26,6 +27,9 @@ Yeniden çalıştır (`sql/` dosyaları değiştikten sonra çalışmadı):
 
 Salon:
 - [ ] Paketi başka hocaya aktarma
+- [ ] Yöneticinin hoca ve öğrenci çıkarması; üyenin salondan ayrılması
+- [ ] İkinci şube: şube seçimi, hoca koduyla birden fazla şubeye bağlanma
+- [ ] "Üyelere duyur" bildirimi ve "Salon duyuruları"nı kapatma
 - [ ] Yöneticinin sağlık formu, ölçüm ve antrenmanı görememesi (ekranda; sunucuda testli)
 - [ ] "Özel öğrencim" (ekranda; sunucuda testli)
 - [ ] Yönetici davet etme ve yetkisi; şube kapatma ve geri açma; salon bilgileri
@@ -56,6 +60,11 @@ Hesap ve diğer:
 - [ ] Profil düzenleme, bildirim ayarları, "Güncelleme gerekli" ekranı
 - [ ] Hatalı değer girişi (geçersiz ölçüm, paket sayısı)
 - [ ] iOS, açık tema, büyük yazı
+
+Testlerden sonra eklenen özellikler (senaryosu yok):
+- [ ] Beslenme: hedef sihirbazı, yemek ekleme, hocanın onayı ve görünümü
+- [ ] Kişisel antrenman: ekleme, "Yaptım", hocanın izinli görünümü
+- [ ] Egzersizde Tekrar / Süre seçimi
 
 ## Test sırasında bulunan açık sorunlar
 
