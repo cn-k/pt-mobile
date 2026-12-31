@@ -50,7 +50,7 @@ Hoca yemek listesi ya da diyet yazmaz. Arayüzde "diyet" yerine "beslenme", "hed
 - Eski ölçümlerin hesapları o günün kilosuyla kalır.
 - Öğrenci kilosunu kendisi girebilir. Kayıt hemen görünür, "Öğrenci girdi" etiketi taşır, onay beklemez.
 - Kilo onay istemez; onay yalnızca hedef içindir.
-- Kilo belirgin değişirse (2-3 kg) hedefi koyana (öğrenci ya da hoca) "Hedef güncellensin mi?" diye sorulur; o zamana kadar eski hedef geçerlidir.
+- Kilo belirgin değişirse (2-3 kg) hedefi koyana (öğrenci ya da hoca) "Hedef güncellensin mi?" diye sorulur; o zamana kadar eski hedef geçerlidir. Hedefi eski hoca koyduysa takip eden yeni hocaya, takip eden hoca yoksa öğrenciye sorulur.
 - Öğrencinin girdiği kilo hocanın ölçümünü değiştirmez ve silmez. Hesapta en yeni kilo kullanılır, kimin girdiği yazar.
 - Olağan dışı girişte (ör. bir haftada 10 kg fark) öğrenciye "Doğru mu?" diye sorulur.
 

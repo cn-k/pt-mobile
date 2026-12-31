@@ -187,16 +187,16 @@ function Bar({ value, color }: { value: number; color: string }) {
   );
 }
 
-/** Hedefi öğrenci koyduysa kilosu değişince ona sorulur; hoca koyduysa hocaya sorulur. */
+/** Kilo değişince sorulur. Hocanın koyduğu hedef takip eden hocaya sorulur; o durumda sunucu değişimi göndermez. */
 function WeightChange({ n }: { n: Nutrition }) {
   const keep = useKeepNutritionTarget();
   const change = n.target?.weightChangeKg;
-  if (!change || n.target?.setBy !== 'student') return null;
+  if (!change) return null;
   return (
     <Card>
       <Txt bold>Hedefin güncellensin mi?</Txt>
       <Txt muted size={14}>
-        Hedefini koyduğundan beri kilon {formatAmount(Math.abs(change))} kg {change < 0 ? 'azaldı' : 'arttı'}.
+        Hedefin konduğundan beri kilon {formatAmount(Math.abs(change))} kg {change < 0 ? 'azaldı' : 'arttı'}.
       </Txt>
       <ErrorText error={keep.error} />
       <Row>
