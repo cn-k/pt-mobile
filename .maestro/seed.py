@@ -1,6 +1,6 @@
 """Creates test accounts and data through the dev-auth API, much faster than through the screens.
 
-Usage: seed.py BASE_URL pair|lesson|invite|request|shots|gym|gymclass. Prints NAME=value lines that run.sh passes to Maestro.
+Usage: seed.py BASE_URL pair|lesson|invite|request|shots|gym|gymclass|gymfull|gympack|gymseries. Prints NAME=value lines that run.sh passes to Maestro.
 """
 import datetime
 import json
@@ -85,7 +85,7 @@ if KIND == 'shots':
 trainer, student = f'hoca-{run}@test.local', f'ogrenci-{run}@test.local'
 account(trainer, 'Test Hoca', True)
 account(student, 'Test Ogrenci', False)
-if KIND in ('gym', 'gymclass', 'gymfull', 'gympack'):
+if KIND in ('gym', 'gymclass', 'gymfull', 'gympack', 'gymseries'):
     # A manager with one branch. The trainer and the student are not connected to each other.
     manager = f'yonetici-{run}@test.local'
     account(manager, 'Test Yonetici', False)
@@ -107,6 +107,16 @@ if KIND in ('gym', 'gymclass', 'gymfull', 'gympack'):
         lesson = call(trainer, 'POST', f'/api/gyms/{gym}/classes',
                       {'title': 'Pilates', 'startsAt': tomorrow.isoformat(), 'capacity': 1})
         call(other, 'POST', f"/api/classes/{lesson['id']}/join")
+    if KIND == 'gymseries':
+        # A weekly class from tomorrow, four weeks; the member has joined the first two.
+        call(trainer, 'POST', f'/api/gyms/{gym}/classes', {
+            'title': 'Pilates', 'startsAt': tomorrow.isoformat(), 'capacity': 10,
+            'repeat': {'weekdays': [tomorrow.isoweekday()],
+                       'until': (tomorrow.date() + datetime.timedelta(days=21)).isoformat()}})
+        utc = lambda t: t.astimezone(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+        classes = call(student, 'GET', f'/api/classes?from={utc(tomorrow)}&to={utc(tomorrow + datetime.timedelta(days=13))}')
+        for lesson in classes:
+            call(student, 'POST', f"/api/classes/{lesson['id']}/join")
     if KIND == 'gympack':
         # The member is also the trainer's student, with one confirmed lesson and no package yet.
         code = call(trainer, 'POST', '/api/invites')['code']

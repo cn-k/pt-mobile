@@ -6,10 +6,10 @@ Nasıl çalıştırılır: `CLAUDE.md` (bu klasörde). Sunucu kurallarının tes
 ## Sıradaki oturum (2026-12-30'da istendi)
 
 Grup dersi (`feature/grup-dersi`); senaryo yaz ve telefonda çalıştır:
-- [ ] Dersi düzenleme
-- [ ] Dersi iptal etme (katılanda görünmesi ve bildirim)
-- [ ] Haftalık tekrar: "Yalnızca bu ders" / "Bu ve sonrakiler" (düzenleme ve iptal)
-- [ ] Yöneticinin ders açıp hocayı seçmesi
+- [x] Dersi düzenleme (senaryo: `gym-class-edit.sh`; telefonda geçti 2026-12-31)
+- [x] Dersi iptal etme (katılanda görünmesi ve bildirim) (senaryo: `gym-class-edit.sh`; telefonda geçti 2026-12-31)
+- [x] Haftalık tekrar: "Yalnızca bu ders" / "Bu ve sonrakiler" (düzenleme ve iptal) (senaryo: `gym-class-edit.sh`; telefonda geçti 2026-12-31)
+- [x] Yöneticinin ders açıp hocayı seçmesi (senaryo: `gym-manager-class.sh`; telefonda geçti 2026-12-31)
 
 Yeniden çalıştır (`sql/` dosyaları değiştikten sonra çalışmadı):
 - [ ] `workout.sh`
@@ -63,7 +63,7 @@ Hesap ve diğer:
 
 Testlerden sonra eklenen özellikler (senaryosu yok):
 - [ ] Beslenme: hedef sihirbazı, yemek ekleme, hocanın onayı ve görünümü
-- [ ] Kişisel antrenman: ekleme, "Yaptım", hocanın izinli görünümü
+- [x] Kişisel antrenman: ekleme, "Yaptım", hocanın izinli görünümü (senaryo: `personal.sh`; telefonda geçti 2026-12-31)
 - [ ] Egzersizde Tekrar / Süre seçimi
 
 ## Test sırasında bulunan açık sorunlar

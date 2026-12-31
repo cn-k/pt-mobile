@@ -1,0 +1,9 @@
+appId: host.exp.exponent
+---
+# The calendar opens on today: select tomorrow's class day (on Sunday it is in the next week).
+- runFlow:
+    when:
+      true: ${new Date().getDay() === 0}
+    commands:
+      - tapOn: "Sonraki hafta"
+- tapOn: ".*, 1 ders"

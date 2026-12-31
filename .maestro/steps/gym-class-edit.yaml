@@ -1,0 +1,100 @@
+appId: host.exp.exponent
+---
+# After seed:gymseries: the trainer edits one week, then "this and the following"; cancels one week,
+# then "this and the following". The member opens the cancelled class from the notification.
+- runFlow: ../parts/open.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${TRAINER}" }
+
+# Week 1: only this class.
+- runFlow: ../parts/tomorrow.yaml
+- tapOn: ".*Pilates.*"
+- scrollUntilVisible:
+    element: "Dersi düzenle"
+- tapOn: "Dersi düzenle"
+- tapOn: "Pilates"
+- eraseText
+- inputText: "Yoga"
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Kaydet"
+    speed: 80
+    timeout: 60000
+- tapOn: "Kaydet"
+- assertVisible: "Hangi dersler değişsin\\?"
+- tapOn: "Yalnızca bu ders"
+- assertVisible: "Yoga"
+- back
+
+# Week 2 keeps the old name; this and the following are renamed.
+- tapOn: "Sonraki hafta"
+- tapOn: ".*Pilates.*"
+- scrollUntilVisible:
+    element: "Dersi düzenle"
+- tapOn: "Dersi düzenle"
+- tapOn: "Pilates"
+- eraseText
+- inputText: "Reformer"
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Kaydet"
+    speed: 80
+    timeout: 60000
+- tapOn: "Kaydet"
+- tapOn: "Bu ve sonrakiler"
+- assertVisible: "Reformer"
+- back
+- tapOn: "Sonraki hafta"
+- assertVisible: ".*Reformer.*"
+- tapOn: "Önceki hafta"
+- tapOn: "Önceki hafta"
+- assertVisible: ".*Yoga.*"
+
+# Cancel only week 1.
+- tapOn: ".*Yoga.*"
+- scrollUntilVisible:
+    element: "Dersi iptal et"
+- tapOn: "Dersi iptal et"
+- scrollUntilVisible:
+    element: "Örn. hoca hasta"
+- tapOn: "Örn. hoca hasta"
+- inputText: "Hoca hasta"
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Yalnızca bu dersi iptal et"
+- tapOn: "Yalnızca bu dersi iptal et"
+- scrollUntilVisible:
+    element: "Bu ders iptal edildi · Hoca hasta"
+    direction: UP
+- back
+
+# Cancel week 2 and the following.
+- tapOn: "Sonraki hafta"
+- assertNotVisible: ".*İptal.*"
+- tapOn: ".*Reformer.*"
+- scrollUntilVisible:
+    element: "Dersi iptal et"
+- tapOn: "Dersi iptal et"
+- scrollUntilVisible:
+    element: "Bu ve sonraki dersleri iptal et"
+- tapOn: "Bu ve sonraki dersleri iptal et"
+- scrollUntilVisible:
+    element: "Bu ders iptal edildi.*"
+    direction: UP
+- back
+- tapOn: "Sonraki hafta"
+- assertVisible: ".*İptal.*"
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml
+
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${STUDENT}" }
+- tapOn: "Bildirimler.*"
+- tapOn: ".*Grup dersi iptal edildi.*Hoca hasta.*"
+- assertVisible: "Bu ders iptal edildi · Hoca hasta"
+- back
+- back
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml

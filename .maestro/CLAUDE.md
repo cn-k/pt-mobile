@@ -140,8 +140,11 @@ Düzeltildi: içeriğin Android durum çubuğunun altına girmesi; egzersiz aram
 | `gym-class.sh` | Hoca grup dersi açar, üye katılır, ayrılır, yeniden katılır |
 | `gym-full.sh` | Dolu derse katılınamaz; hoca bir üyeyi çıkarınca katılınır; "Gelmedi" yoklamasını öğrenci görür |
 | `gym-package.sh` | Paket girişi salona alınır; yönetici paket ve ödeme girer; hoca ücreti görmez; ders bitince hak düşer |
+| `gym-class-edit.sh` | Haftalık dersi tek hafta / bu ve sonrakiler olarak düzenleme ve iptal; üye iptali bildirimden görür |
+| `gym-manager-class.sh` | Yönetici hocayı seçerek grup dersi açar; hoca kendi dersi olarak görür |
+| `personal.sh` | Öğrenci süreli kendi antrenmanını ekler, "Yaptım" der, hocayla paylaşır |
 
-Veri `seed:gym` / `seed:gymclass` / `seed:gymfull` / `seed:gympack` ile kurulur. Biten dersi sayan sunucu işi 10 dakikada bir çalıştığı için `gym-package.sh` SQL adımından sonra sunucuyu yeniden başlatır. Kurum ve ilk şube `pt-server/scripts/create-gym.sql` ile test veritabanında açılır. `seed.py`'nin bütün türleri 2026-12-29'da sunucuya karşı denendi.
+Veri `seed:gym` / `seed:gymclass` / `seed:gymfull` / `seed:gympack` / `seed:gymseries` ile kurulur. Biten dersi sayan sunucu işi 10 dakikada bir çalıştığı için `gym-package.sh` SQL adımından sonra sunucuyu yeniden başlatır. Kurum ve ilk şube `pt-server/scripts/create-gym.sql` ile test veritabanında açılır. `seed.py`'nin bütün türleri 2026-12-29'da sunucuya karşı denendi.
 
 ## Yapılacaklar
 

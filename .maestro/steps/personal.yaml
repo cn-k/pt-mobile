@@ -1,0 +1,56 @@
+appId: host.exp.exponent
+---
+# After seed:pair: the student adds a timed exercise of their own, marks it done and shares it with
+# the trainer.
+- runFlow: ../parts/open.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${STUDENT}" }
+- tapOn: "Ders ya da antrenman ekle"
+- tapOn: "Kendi antrenmanım"
+- tapOn: "Egzersiz seç"
+- tapOn: "Ara .*"
+- inputText: "incline"
+- pressKey: Enter
+- tapOn: "Incline Bench Press"
+- tapOn: "Süre"
+- tapOn:
+    below: "Dakika"
+    index: 1 # the row reads Set, Dakika, Saniye
+- inputText: "5"
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Takvime ekle"
+    speed: 80
+    timeout: 60000
+- tapOn: "Takvime ekle"
+- scrollUntilVisible:
+    element: ".*Incline Bench Press.*"
+- tapOn: ".*Incline Bench Press.*"
+- assertVisible: ".*5 dk.*"
+- tapOn: "Yaptım"
+- assertVisible: "Yapıldı"
+- back
+
+- tapOn: "Özetim"
+- scrollUntilVisible:
+    element: "İzinler"
+- tapOn: "İzinler"
+- tapOn: "Kendi antrenmanlarımı hocam görsün"
+- back
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml
+
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${TRAINER}" }
+- tapOn: "Öğrenciler"
+- tapOn: ".*Test Ogrenci.*"
+- scrollUntilVisible:
+    element: "Kendi antrenmanları"
+- tapOn: "Kendi antrenmanları"
+- assertVisible: ".*Incline Bench Press.*"
+- back
+- back
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml
