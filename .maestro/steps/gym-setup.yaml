@@ -7,7 +7,7 @@ appId: host.exp.exponent
     file: ../parts/sign-in.yaml
     env: { EMAIL: "${MANAGER}" }
 - tapOn: "Salon"
-- tapOn: "[+] Şube"
+- tapOn: "Şube ekle"
 # The label does not focus the input; tap the element right below it.
 - tapOn:
     below: "Şube adı"

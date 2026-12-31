@@ -38,7 +38,7 @@ export default function GymInfoScreen() {
   function confirmClose() {
     Alert.alert(
       `${name} kapatılsın mı?`,
-      'Şube listelerden ve takvimden kalkar, üyeleri ve hocaları artık göremez. Geçmiş dersler ve tahsilat raporlarda kalır. Sonra "+ Şube" ekranından geri açabilirsin.',
+      'Şube listelerden ve takvimden kalkar, üyeleri ve hocaları artık göremez. Geçmiş dersler ve tahsilat raporlarda kalır. Sonra "Şube ekle" ekranından geri açabilirsin.',
       [
         { text: 'Vazgeç', style: 'cancel' },
         { text: 'Şubeyi kapat', style: 'destructive', onPress: () => close.mutate(id, { onSuccess: () => router.back() }) },

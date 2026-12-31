@@ -4,7 +4,7 @@ import { NotificationBell } from './notification-bell';
 import { Row, Screen } from './ui';
 
 /**
- * Sekme ekranı: bildirim zili her sekmede başlığın sağında, ekranın kendi düğmesinin solunda durur.
+ * Sekme ekranı: bildirim zili her sekmede başlığın en sağında, ekranın kendi düğmesi onun solunda durur.
  * `stacked`: aynı içerik yığın ekranında açıldığında; geri butonu olan ekranda zil yoktur.
  */
 export function TabScreen({
@@ -21,8 +21,8 @@ export function TabScreen({
           right
         ) : (
           <Row style={{ gap: 10 }}>
-            <NotificationBell />
             {right}
+            <NotificationBell />
           </Row>
         )
       }

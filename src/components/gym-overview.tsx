@@ -34,9 +34,9 @@ function todaySummary(classes: GymClass[]): string {
 /**
  * Salonun yönetimi (yönetici ve hoca): kartta şubenin adı ve sayıları, altında kendi ekranlarına giden liste
  * (Raporlar ve İzinler sadece yöneticiye, Yöneticiler sadece kurum yöneticisine). Üyeler yöneticinin Öğrenciler sekmesindedir.
- * Yöneticide Salon sekmesi (`title` ve şube seçimi `top` ile), diğerlerinde yığın ekranı.
+ * Yöneticide Salon sekmesi (`title`, şube seçimi `top` ve başlık düğmesi `right` ile), diğerlerinde yığın ekranı.
  */
-export function GymOverview({ id, title, top }: { id: string; title?: string; top?: ReactNode }) {
+export function GymOverview({ id, title, top, right }: { id: string; title?: string; top?: ReactNode; right?: ReactNode }) {
   const screen = { title: title ?? 'Salon', stacked: title === undefined };
   const query = useGymDetail(id);
   const leave = useLeaveGym();
@@ -50,7 +50,7 @@ export function GymOverview({ id, title, top }: { id: string; title?: string; to
 
   if (!query.data) {
     return (
-      <TabScreen {...screen} refreshing={query.isRefetching} onRefresh={() => query.refetch()}>
+      <TabScreen {...screen} right={right} refreshing={query.isRefetching} onRefresh={() => query.refetch()}>
         {top}
         {query.isLoading ? <Loading /> : <ErrorText error={query.error} />}
       </TabScreen>
@@ -78,7 +78,7 @@ export function GymOverview({ id, title, top }: { id: string; title?: string; to
   return (
     <TabScreen
       {...screen}
-      right={invitesHere ? <InviteToggle label="Üye davet et" open={inviting} onChange={setInviting} /> : null}
+      right={invitesHere ? <InviteToggle label="Üye davet et" open={inviting} onChange={setInviting} /> : right}
       refreshing={query.isRefetching}
       onRefresh={() => query.refetch()}>
       {top}
