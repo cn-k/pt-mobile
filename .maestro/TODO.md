@@ -68,6 +68,4 @@ Testlerden sonra eklenen özellikler (senaryosu yok):
 
 ## Test sırasında bulunan açık sorunlar
 
-- Davet linkiyle açılan ekranda hocanın adı yok.
-- Bekleyen davet hesaba bağlı değil: linki açıp giriş yapılmazsa sonraki giren hesaba davet ekranı açılır (koddan; denenmedi).
-- Profil'de "E-postayla davet al" açıklaması A10'da kesiliyor.
+(açık sorun yok)

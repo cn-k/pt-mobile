@@ -6,10 +6,21 @@ appId: host.exp.exponent
 - extendedWaitUntil:
     visible: "Devam et"
     timeout: 60000
+- assertVisible: "Test Hoca.*davet ediyor.*"
+- tapOn: "Devam et"
+# The pending invite is shown on the sign-in screen and can be dropped by someone else.
+- assertVisible: "Test Hoca seni davet etti"
+- tapOn: "Bu davet benim değil"
+- assertNotVisible: "Test Hoca seni davet etti"
+- openLink: "${APP_URL}/--/invite/${CODE}"
+- extendedWaitUntil:
+    visible: "Devam et"
+    timeout: 60000
 - tapOn: "Devam et"
 - runFlow:
     file: sign-in-invited.yaml
     env: { EMAIL: "${STUDENT}" }
+- assertVisible: "Kabul ettiğinizde Test Hoca hocanız olur."
 - assertVisible: "Daveti kabul et"
 - tapOn: "Daveti kabul et"
 - assertVisible: "Özetim'e git"

@@ -1,7 +1,7 @@
 # Gizlilik metni taslağı: beslenme ve kişisel antrenman
 
-Durum: taslak, hukukçu incelemesini bekliyor. Uygulamadaki metin (`src/lib/privacy.ts`, sürüm 2026-12-29) değişmedi.
-Aşağıda yalnızca değişen yerler var; yazmayan bölümler aynı kalır. **[YENİ]** eklenen, **[DEĞİŞTİ]** eskisinin yerine geçen cümledir.
+Durum: metin uygulamaya işlendi (`src/lib/privacy.ts`, sürüm 2026-12-31), hukukçu incelemesini hâlâ bekliyor. Hukukçu değişiklik isterse sürüm yeniden artırılır.
+Aşağıda yalnızca 2026-12-29 sürümüne göre değişen yerler var; yazmayan bölümler aynı kalır. **[YENİ]** eklenen, **[DEĞİŞTİ]** eskisinin yerine geçen cümledir.
 
 ## 1. Metin değişiklikleri
 
@@ -86,10 +86,10 @@ Aşağıda yalnızca değişen yerler var; yazmayan bölümler aynı kalır. **[
 6. 18 yaş altındakilerin yemek kaydı ve açık rızası için veli onayı gerekir mi?
 7. Eskiden kalanlar: yurt dışına aktarımın dayanağı (KVKK m. 9) ve veri sorumlusunun açık adresi.
 
-## 5. Onaylandıktan sonra değişecek yerler
+## 5. Değişen yerler
 
-- [ ] `src/lib/privacy.ts` metin ve `PRIVACY_VERSION` (herkesten yeniden onay istenir)
-- [ ] `src/components/privacy-gate.tsx` rıza kutusu ve özet
-- [ ] `pt-server` `src/main/resources/privacy.json` ve `web/PublicPages.kt` hesap silme sayfası
-- [ ] `cn-k.github.io/fitle` `privacy.html` ve `delete-account.html`
+- [x] `src/lib/privacy.ts` metin ve `PRIVACY_VERSION` (herkesten yeniden onay istenir)
+- [x] `src/components/privacy-gate.tsx` rıza kutusu ve özet
+- [x] `pt-server` `src/main/resources/privacy.json` ve `web/PublicPages.kt` hesap silme sayfası
+- [x] (yayınlanmadı) `cn-k.github.io/fitle` `privacy.html` ve `delete-account.html`
 - [ ] Soru 1'in cevabına göre: beslenme rızası ayrıysa ayrı kutu (yeni metinle rıza zaten herkesten yeniden isteniyor)

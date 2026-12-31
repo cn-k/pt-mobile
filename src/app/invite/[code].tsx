@@ -1,7 +1,7 @@
 import { type Href, router, useLocalSearchParams } from 'expo-router';
 
 import { Button, Card, ErrorText, Screen, Txt } from '@/components/ui';
-import { useAcceptInvite } from '@/lib/api';
+import { useAcceptInvite, useInvitePreview } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { savePendingInvite } from '@/lib/pending-invite';
 
@@ -13,6 +13,7 @@ export default function InviteScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const { user } = useAuth();
   const normalized = (code ?? '').toUpperCase();
+  const { trainerName, rejected } = useInvitePreview(normalized);
 
   if (!user) {
     return (
@@ -21,28 +22,42 @@ export default function InviteScreen() {
           <Txt bold size={20}>
             Hoca daveti
           </Txt>
+          {trainerName ? (
+            <Txt>
+              <Txt bold>{trainerName}</Txt> seni öğrencisi olarak davet ediyor.
+            </Txt>
+          ) : null}
           <Txt>
             Davet kodu: <Txt bold>{normalized}</Txt>
           </Txt>
-          <Txt muted size={13}>
-            Daveti kabul etmek için önce hesap oluştur ya da giriş yap. Sonra bu davete otomatik olarak geri döneceksin.
-          </Txt>
-          <Button
-            title="Devam et"
-            icon="person"
-            onPress={async () => {
-              await savePendingInvite(normalized);
-              router.replace({ pathname: '/sign-in', params: { invite: normalized } });
-            }}
-          />
+          {rejected ? (
+            <>
+              <ErrorText error={rejected} />
+              <Button variant="secondary" title="Giriş ekranına git" onPress={() => router.replace('/sign-in')} />
+            </>
+          ) : (
+            <>
+              <Txt muted size={13}>
+                Daveti kabul etmek için önce hesap oluştur ya da giriş yap. Sonra bu davete otomatik olarak geri döneceksin.
+              </Txt>
+              <Button
+                title="Devam et"
+                icon="person"
+                onPress={async () => {
+                  await savePendingInvite(normalized);
+                  router.replace({ pathname: '/sign-in', params: { invite: normalized } });
+                }}
+              />
+            </>
+          )}
         </Card>
       </Screen>
     );
   }
-  return <AcceptInvite code={normalized} />;
+  return <AcceptInvite code={normalized} trainerName={trainerName} />;
 }
 
-function AcceptInvite({ code: normalized }: { code: string }) {
+function AcceptInvite({ code: normalized, trainerName }: { code: string; trainerName: string | null }) {
   const accept = useAcceptInvite();
 
   return (
@@ -62,7 +77,13 @@ function AcceptInvite({ code: normalized }: { code: string }) {
         ) : (
           <>
             <Txt muted size={13}>
-              Kabul ettiğinizde bu hocanın öğrencisi olarak eklenirsiniz.
+              {trainerName ? (
+                <>
+                  Kabul ettiğinizde <Txt bold size={13}>{trainerName}</Txt> hocanız olur.
+                </>
+              ) : (
+                'Kabul ettiğinizde bu hocanın öğrencisi olarak eklenirsiniz.'
+              )}
             </Txt>
             <ErrorText error={accept.error} />
             <Button title="Daveti kabul et" loading={accept.isPending} onPress={() => accept.mutate(normalized)} />

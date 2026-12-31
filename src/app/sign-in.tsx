@@ -1,19 +1,21 @@
 import { type Href, router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 
 import { Alert } from '@/components/alert';
 import { Button, Card, CheckRow, Chip, ErrorText, Field, Screen, Txt, useColors, Wrap } from '@/components/ui';
+import { useInvitePreview } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { config } from '@/lib/config';
+import { clearPendingInvite, readPendingInvite } from '@/lib/pending-invite';
 import { isValidEmail } from '@/lib/profile';
 
 export default function SignInScreen() {
   const { signIn, signUp, resetPassword } = useAuth();
   const c = useColors();
   // Davet linkinden gelen kişi çoğunlukla yeni öğrencidir: kayıt açık gelir, "Hoca mısın?" sorulmaz.
-  const { invite } = useLocalSearchParams<{ invite?: string }>();
-  const [mode, setMode] = useState<'signIn' | 'signUp'>(invite ? 'signUp' : 'signIn');
+  const params = useLocalSearchParams<{ invite?: string }>();
+  const [mode, setMode] = useState<'signIn' | 'signUp'>(params.invite ? 'signUp' : 'signIn');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -21,6 +23,20 @@ export default function SignInScreen() {
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  // Uygulama kapanıp açılınca adres parametresi kaybolur; saklanan davet yine görünsün ki başkası girecekse vazgeçebilsin.
+  const [storedInvite, setStoredInvite] = useState<string | null>(null);
+  const [inviteDismissed, setInviteDismissed] = useState(false);
+  useEffect(() => {
+    readPendingInvite().then(setStoredInvite);
+  }, []);
+  const invite = inviteDismissed ? null : (params.invite ?? storedInvite);
+  const { trainerName } = useInvitePreview(invite);
+
+  async function dismissInvite() {
+    await clearPendingInvite();
+    setInviteDismissed(true);
+  }
+
   async function forgotPassword() {
     setError(null);
     if (!isValidEmail(email)) return setError(new Error('Şifre sıfırlama bağlantısı için önce e-posta adresini yaz'));
@@ -57,9 +73,12 @@ export default function SignInScreen() {
         <Txt muted>Hocalar ve öğrenciler için ders takvimi.</Txt>
         {invite ? (
           <Card>
-            <Txt bold>Hocanın davetiyle geldin</Txt>
+            <Txt bold>{trainerName ? `${trainerName} seni davet etti` : 'Hocanın davetiyle geldin'}</Txt>
             <Txt muted size={13}>
               Davet kodu {invite}. Hesabını oluştur ya da giriş yap; ardından daveti kabul edeceğin ekran açılacak.
+            </Txt>
+            <Txt size={14} color={c.primary} onPress={dismissInvite}>
+              Bu davet benim değil
             </Txt>
           </Card>
         ) : null}

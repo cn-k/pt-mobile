@@ -490,11 +490,11 @@ function EmailRequestsRow({ enabled }: { enabled: boolean }) {
       icon="mail"
       accent="teal"
       title="E-postayla davet al"
-      subtitleLines={3}
+      subtitleLines={5}
       subtitle={
         update.error
           ? String((update.error as Error).message)
-          : 'Açıkken hocalar e-posta adresinizle size davet gönderebilir. Kapalıyken sadece davet kodu veya linkiyle eklenebilirsiniz.'
+          : 'Açıkken hocalar e-posta adresinle sana davet gönderebilir. Kapalıyken yalnızca davet kodu ya da linkiyle eklenirsin.'
       }
       right={<Switch accessibilityLabel="E-postayla davet al" value={enabled} disabled={update.isPending} onValueChange={(v) => update.mutate({ acceptsEmailRequests: v })} />}
     />

@@ -44,7 +44,7 @@ export function PrivacyGate({ healthDataConsent }: { healthDataConsent: boolean 
         <Txt bold>Verilerin nasıl işleniyor?</Txt>
         <Txt size={14}>
           Ders, paket ve antrenman bilgilerini birlikte çalıştığın hoca veya öğrencilerle paylaşırız. Bir salona bağlanırsan salon
-          yönetimi üyeliğini, derslerini ve paketini görebilir; ölçümlerini, sağlık formunu ve antrenmanlarını göremez. Verilerin
+          yönetimi üyeliğini, derslerini ve paketini görebilir; ölçümlerini, sağlık formunu, beslenmeni ve antrenmanlarını göremez. Verilerin
           reklam için kullanılmaz, satılmaz. Hesabını istediğin zaman Profil&apos;den silebilirsin.
         </Txt>
         <Txt size={13} color={c.primary} onPress={() => router.push('/privacy' as Href)}>
@@ -57,9 +57,9 @@ export function PrivacyGate({ healthDataConsent }: { healthDataConsent: boolean 
         </CheckRow>
         <CheckRow checked={health} onChange={setHealth}>
           <Txt size={14}>
-            Sağlık verilerimin (vücut ölçümleri ve sağlık formu) işlenmesine açık rıza veriyorum.{' '}
+            Sağlık verilerimin (vücut ölçümleri, sağlık formu ve beslenme bilgileri) işlenmesine açık rıza veriyorum.{' '}
             <Txt muted size={13}>
-              İsteğe bağlı. Vermezsen ölçüm ve sağlık formu kaydedilemez; sonra Profil&apos;den değiştirebilirsin.
+              İsteğe bağlı. Vermezsen ölçüm, sağlık formu ve beslenme kaydedilemez; sonra Profil&apos;den değiştirebilirsin.
             </Txt>
           </Txt>
         </CheckRow>

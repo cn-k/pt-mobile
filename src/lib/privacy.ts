@@ -5,7 +5,7 @@
  * ve pt-server `src/main/resources/privacy.json` (`/privacy` sayfası).
  * Metin değişince PRIVACY_VERSION'ı artırın; kullanıcılardan yeniden onay istenir.
  */
-export const PRIVACY_VERSION = '2026-12-29';
+export const PRIVACY_VERSION = '2026-12-31';
 
 export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   {
@@ -23,9 +23,12 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
       '• Paket bilgileri: ders hakları, geçerlilik süresi ve hocanın ya da salonun girdiği paket ücreti.\n' +
       '• Salon: üye olduğunuz ya da ders verdiğiniz salon, üyelik tarihi ve grup derslerine katılımınız.\n' +
       '• Antrenman: programlar, derslerde girilen setler (ağırlık, tekrar, süre).\n' +
+      '• Kendi antrenmanlarınız: hocanızdan bağımsız olarak takviminize eklediğiniz antrenmanların günü, saati, süresi, egzersizleri ve girdiğiniz setler; kendiniz için yazdığınız programlar.\n' +
       '• Hoca notu: hocanızın sizin için tuttuğu, yalnızca kendisinin gördüğü çalışma notu. Bu alana sağlık bilgisi yazılmaması istenir.\n' +
-      '• Sağlık verileri: kilo, boy, yağ oranı, çevre ve deri kıvrımı ölçüleri ile sağlık formu (PAR-Q+) yanıtları. Bunlar özel nitelikli kişisel veridir ' +
+      '• Sağlık verileri: kilo, boy, yağ oranı, çevre ve deri kıvrımı ölçüleri; sağlık formu (PAR-Q+) yanıtları; beslenme bilgileri. Bunlar özel nitelikli kişisel veri olarak korunur ' +
       've yalnızca açık rızanızla işlenir.\n' +
+      '• Beslenme bilgileri şunlardır: hedefiniz (kilo vermek, korumak, almak), günlük hareket düzeyiniz, kalori, protein, yağ ve karbonhidrat hedefiniz ile kimin belirlediği ve onayladığı, yediklerinizin adı, miktarı, öğünü ve günü, kendi eklediğiniz ya da düzelttiğiniz yemekler.\n' +
+      '• Beslenme hedefi hesaplanmadan önce hamilelik, emzirme, yeme bozukluğu ya da beslenmeyi etkileyen bir hastalık olup olmadığını sorarız. Yalnızca "en az biri var" ya da "yok" yanıtını saklarız; hangisi olduğunu sormaz ve kaydetmeyiz.\n' +
       '• Geri bildirim: uygulama içinden gönderdiğiniz mesajlar.\n' +
       '• Teknik: oturum için kimlik doğrulama bilgisi, uygulama sürümü ve cihaz türü, bildirim gönderebilmek için ' +
       'cihaz bildirim adresi, uygulama hata kayıtları.',
@@ -33,11 +36,12 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   {
     title: 'Neden işliyoruz ve hukuki sebebi ne?',
     body:
-      '• Hesabınızı oluşturmak, hocalarla öğrencileri eşleştirmek, salon üyeliğini, dersleri, paketleri ve antrenmanları yönetmek: ' +
+      '• Hesabınızı oluşturmak, hocalarla öğrencileri eşleştirmek, salon üyeliğini, dersleri, paketleri ve antrenmanları yönetmek, kendi antrenmanlarınızı kaydetmenizi sağlamak: ' +
       'sözleşmenin kurulması ve ifası (KVKK m. 5/2-c).\n' +
       '• Uygulamanın güvenliği, hataların giderilmesi ve geri bildirimlerin değerlendirilmesi: meşru menfaat (KVKK m. 5/2-f).\n' +
       '• Mevzuattan doğan saklama yükümlülükleri: kanunlarda açıkça öngörülmesi ve hukuki yükümlülük (KVKK m. 5/2-a, 5/2-ç).\n' +
-      '• Sağlık verileri: açık rızanız (KVKK m. 6). Rıza vermezseniz ölçüm ve sağlık formu kaydedilemez; uygulamanın geri kalanını kullanmaya devam edersiniz.',
+      '• Sağlık verileri: açık rızanız (KVKK m. 6). Ölçümlerinizi ve sağlık formunuzu antrenmanınızın size uygun planlanması için, beslenme bilgilerinizi günlük hedefinizi hesaplamak ve yediklerinizi takip etmeniz için işleriz. Rıza vermezseniz ölçüm, sağlık formu ve beslenme kaydedilemez; uygulamanın geri kalanını kullanmaya devam edersiniz.\n' +
+      '• Beslenme hedefi; boy, kilo, yaş, cinsiyet, hareket düzeyi ve hedefinizden genel bir formülle kendiliğinden hesaplanan bir öneridir, değiştirebilirsiniz. 18 yaşından küçükseniz ya da sağlık sorusuna "en az biri var" derseniz hedef verilmez. Bu hesap tıbbi tavsiye ya da kişiye özel diyet değildir.',
   },
   {
     title: 'Verilerinizi kimler görür?',
@@ -46,7 +50,10 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
       've ölçüm bilgilerini görür; iletişim ve profil bilgileri yalnızca çalışma sürerken görünür.\n' +
       '• Birden fazla hocayla çalışıyorsanız: vücut ölçümleriniz ve sağlık formunuz (PAR-Q+) size aittir; çalışması süren her ' +
       'hocanız, başka bir hocanın girdiği ölçümler dahil, bunların tümünü görür. Paketler ve dersler hocaya göre ayrıdır.\n' +
-      '• Salon yönetimi (bir salona üyeyseniz): salonun yöneticileri (şubenizin yöneticileri ve bağlı olduğu kurumun yöneticileri) adınızı, telefon numaranızı, e-posta adresinizi, üyelik tarihinizi ve grup derslerine katılımınızı görür. Hocanız da aynı salondaysa, bundan sonraki birebir ve ortak derslerinizin zamanını ve durumunu, o sırada süren ve sonradan eklenen paketlerinizi, kalan hakkınızı, paket ücretini ve ödeme durumunu da görür. Paketinizi salon da satıp yönetebilir. Hocanız bu görünürlüğü sizin için kapatabilir; salonun sattığı paket bitmeden kapatamaz. Ölçümleriniz, sağlık formunuz ve antrenmanlarınız salon yönetimine gösterilmez. Salondan ayrılırsanız bu bilgiler artık görünmez; yalnızca geçmiş grup derslerinin kaydında adınız kalır ve salonun size sattığı paket, bitene kadar görünür.\n' +
+      '• Beslenmeniz: yalnızca beslenmenizi takip etmesi için seçtiğiniz hoca görür. Bu hoca günlük hedefinizi, onay durumunu ve hedef konduğundan beri belirgin kilo değişiminizi görür; size hedef verilemiyorsa bunu görür, nedenini görmez. Yediklerinizi ve günlük toplamlarınızı, izin vermeden önceki günler dahil, ancak siz izin verirseniz görür. İzni istediğiniz zaman geri alabilirsiniz. Takibi bıraktığınızda ya da çalışmanız bittiğinde hoca bunları artık göremez.\n' +
+      '• Girdiğiniz kilo ölçümlerinize yazılır; çalışması süren her hocanız görür.\n' +
+      '• Kendi antrenmanlarınız: yalnızca siz görürsünüz. İzin verdiğiniz hoca son 30 günü ve önümüzdeki 14 günü görür, değiştiremez. İzin her hoca için ayrıdır ve istediğiniz zaman geri alabilirsiniz.\n' +
+      '• Salon yönetimi (bir salona üyeyseniz): salonun yöneticileri (şubenizin yöneticileri ve bağlı olduğu kurumun yöneticileri) adınızı, telefon numaranızı, e-posta adresinizi, üyelik tarihinizi ve grup derslerine katılımınızı görür. Hocanız da aynı salondaysa, bundan sonraki birebir ve ortak derslerinizin zamanını ve durumunu, o sırada süren ve sonradan eklenen paketlerinizi, kalan hakkınızı, paket ücretini ve ödeme durumunu da görür. Paketinizi salon da satıp yönetebilir. Hocanız bu görünürlüğü sizin için kapatabilir; salonun sattığı paket bitmeden kapatamaz. Ölçümleriniz, sağlık formunuz, beslenmeniz, derslerdeki ve kendi eklediğiniz antrenmanlarınız salon yönetimine gösterilmez. Salondan ayrılırsanız bu bilgiler artık görünmez; yalnızca geçmiş grup derslerinin kaydında adınız kalır ve salonun size sattığı paket, bitene kadar görünür.\n' +
       '• Grup dersleri: dersin hocası ve salonun yöneticileri adınızı ve katılım durumunuzu görür; diğer üyeler yalnızca katılan sayısını görür. Aynı salonda birlikte çalıştığınız hocanız da o salondaki grup derslerine katılımınızı görür. Salondan ayrılsanız da yapılmış dersleriniz salonun aylık toplam sayılarında adınız olmadan kalır.\n' +
       '• Bir salonda hocaysanız: salonun yöneticileri adınızı, telefon numaranızı, e-posta adresinizi, salona görünen derslerinizi, öğrencilerinizi ve aylık ders sayılarınızı görür. Salona görünmeyen derslerinizin yalnızca saatleri görünür. Salonun üyeleri, verdiğiniz grup derslerinde adınızı görür.\n' +
       '• Bir salonda yöneticiyseniz: aynı kurumun kurum yöneticileri adınızı, telefon numaranızı, e-posta adresinizi ve yönettiğiniz şubeleri görür.\n' +
@@ -59,10 +66,12 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
     title: 'Ne kadar süre saklıyoruz?',
     body:
       'Verileriniz hesabınız açık olduğu sürece saklanır. Hesabınızı Profil ekranından silebilirsiniz: e-posta, telefon, doğum tarihi, ' +
-      'cinsiyet, ölçümleriniz, sağlık formunuz ve hocalarınızın sizin için tuttuğu notlar silinir. ' +
+      'cinsiyet, boy, ölçümleriniz, sağlık formunuz, beslenme bilgileriniz, kendi antrenmanlarınız ve hocalarınızın sizin için tuttuğu notlar silinir. ' +
+      'Bir öğrenciye atadığınız programlar, o öğrencinin geçmişi bozulmasın diye kalır; diğer programlarınız silinir. ' +
       'Silinen veriler şifreli yedeklerde en fazla 30 gün daha bulunabilir. Birlikte çalıştığınız kişinin kayıtlarının (geçmiş dersler, paketler) bozulmaması ve olası ' +
       'yasal saklama yükümlülükleri için adınız bu kayıtlarda "(hesap silindi)" ekiyle kalır. Sağlık verileri için verdiğiniz açık rızayı ' +
-      'Profil ekranından geri alabilirsiniz; bu durumda ölçümleriniz ve sağlık formunuz silinir.',
+      'Profil ekranından geri alabilirsiniz; bu durumda boyunuz, ölçümleriniz, sağlık formunuz ve beslenme bilgileriniz silinir. ' +
+      'Beslenme takibini bırakmak kayıtlarınızı silmez: hedefiniz kapanır, hocanız artık göremez, geçmişiniz size açık kalır. Silmek için kayıtları tek tek silebilir ya da sağlık verisi rızanızı geri alabilirsiniz (ölçümleriniz ve sağlık formunuz da silinir).',
   },
   {
     title: 'Haklarınız',

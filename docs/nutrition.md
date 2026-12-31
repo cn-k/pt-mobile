@@ -84,7 +84,7 @@ Hoca yemek listesi ya da diyet yazmaz. Arayüzde "diyet" yerine "beslenme", "hed
 
 ### Gizlilik ve mağaza
 - Beslenme kaydı sağlık verisi gibi ele alınır: sağlık verisi rızası yoksa bölüm açılmaz.
-- Gizlilik metninin taslağı ve hukukçu soruları: `docs/privacy-draft.md`. Onaylanınca gizlilik metni, `PRIVACY_VERSION`, web sayfası ve `pt-server` `privacy.json` birlikte güncellenir.
+- Gizlilik metninin taslağı ve hukukçu soruları: `docs/privacy-draft.md`. Metin 2026-12-31 sürümüyle uygulamaya, web sayfasına ve `pt-server` `privacy.json`'a işlendi; hukukçu onayı bekleniyor.
 - "Hesabımı sil" beslenme kayıtlarını, hedefleri ve öğrencinin eklediği yemekleri de siler.
 - Hesabın yönteminin kaynağı uygulamada gösterilir; mağaza veri beyanları güncellenir (kurallar o tarihte yeniden kontrol edilecek).
 - Büyük özellik olduğu için `eas update` ile değil, mağaza sürümüyle çıkar.

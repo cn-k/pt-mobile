@@ -963,6 +963,21 @@ export function useCreateInvite() {
   });
 }
 
+/** Sunucunun davet kodu için verdiği kesin ret; ağ hatası ve bu adresi tanımayan eski sunucu sayılmaz. */
+const INVITE_REJECTIONS = ['invalid_code', 'not_found', 'invite_used', 'invite_expired'];
+
+/** Davet kodunun hocası; oturum gerekmez. `rejected`: kod kullanılamaz. Ad alınamazsa ekran adsız çalışmaya devam eder. */
+export function useInvitePreview(code: string | null) {
+  const query = useQuery({
+    queryKey: ['invite-preview', code],
+    queryFn: () => api<{ trainerName: string }>(`/public/invites/${encodeURIComponent(code ?? '')}`),
+    enabled: !!code,
+    retry: false,
+  });
+  const rejected = query.error instanceof ApiError && INVITE_REJECTIONS.includes(query.error.code) ? query.error : null;
+  return { trainerName: query.data?.trainerName ?? null, rejected };
+}
+
 export function useAcceptInvite() {
   return useInvalidating(
     (code: string) =>
