@@ -280,7 +280,7 @@ function Wizard({ n }: { n: Nutrition }) {
                   {formatAmount(calculate.data.kcal)} kcal. İstersen değiştir.
                 </Txt>
               ) : null}
-              <TargetFields text={target} onChange={setTarget} minKcal={minKcal} />
+              <TargetFields text={target} onChange={setTarget} minKcal={minKcal} suggestedKcal={calculate.data?.kcal ?? null} />
               {n.target?.setBy === 'trainer' ? (
                 <Txt size={13} color={c.warning}>
                   Kaydedersen hocanın belirlediği {formatAmount(n.target.kcal)} kcal hedefinin yerine geçer.

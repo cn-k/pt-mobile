@@ -112,14 +112,10 @@ function TargetCard({ n }: { n: Nutrition }) {
     );
   }
 
-  const suggested = n.suggestion ? targetText(n.suggestion) : null;
   return (
     <Card>
       <Txt bold>Günlük hedefin</Txt>
-      <TargetFields text={text} onChange={setText} minKcal={minKcal} />
-      {suggested && JSON.stringify(suggested) !== JSON.stringify(text) ? (
-        <Button small title={`Önerilene dön (${formatAmount(n.suggestion!.kcal)} kcal)`} onPress={() => setText(suggested)} />
-      ) : null}
+      <TargetFields text={text} onChange={setText} minKcal={minKcal} suggestedKcal={n.suggestion?.kcal ?? null} />
       {n.target?.setBy === 'trainer' ? (
         <Txt size={13} color={c.warning}>
           Kaydedersen hocanın belirlediği hedefin yerine geçer.
