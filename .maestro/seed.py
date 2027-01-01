@@ -1,6 +1,6 @@
 """Creates test accounts and data through the dev-auth API, much faster than through the screens.
 
-Usage: seed.py BASE_URL pair|lesson|invite|request|shots|gym|gymclass|gymfull|gympack|gymseries. Prints NAME=value lines that run.sh passes to Maestro.
+Usage: seed.py BASE_URL pair|lesson|invite|request|shots|gym|gymclass|gymfull|gympack|gymseries|nutrition. Prints NAME=value lines that run.sh passes to Maestro.
 """
 import datetime
 import json
@@ -124,6 +124,37 @@ if KIND in ('gym', 'gymclass', 'gymfull', 'gympack', 'gymseries'):
         lesson = call(trainer, 'POST', '/api/sessions', {'relationshipId': rel, 'startsAt': tomorrow.isoformat()})[0]
         call(student, 'POST', f"/api/sessions/{lesson['id']}/respond", {'accept': True})
     print(f'MANAGER={manager}\nTRAINER={trainer}\nSTUDENT={student}')
+    sys.exit()
+if KIND == 'nutrition':
+    # Two students whose target was set by a trainer who no longer follows them, and whose weight then dropped:
+    # one has a new following trainer (who is asked), the other has none (the student is asked).
+    lone = f'tek-{run}@test.local'
+    account(lone, 'Test Tek', False)
+    newer = f'yeni-{run}@test.local'
+    account(newer, 'Yeni Hoca', True)
+
+    def connect(who, coach):
+        invite = call(coach, 'POST', '/api/invites')['code']
+        return call(who, 'POST', '/api/invites/accept', {'code': invite})['id']
+
+    def follow(who, rel):
+        call(who, 'PATCH', '/api/me', {'gender': 'male', 'birthDate': '1995-01-01', 'healthDataConsent': True})
+        call(who, 'PUT', '/api/nutrition', {'goal': 'lose', 'activity': 'medium', 'healthRisk': False,
+                                            'heightCm': 180, 'weightKg': 80, 'relationshipId': rel})
+
+    old_rel = connect(student, trainer)
+    follow(student, old_rel)
+    call(trainer, 'PUT', f'/api/relationships/{old_rel}/nutrition/target', {'kcal': 2100, 'proteinG': 140})
+    new_rel = connect(student, newer)
+    call(student, 'PUT', '/api/nutrition/sharing', {'relationshipId': new_rel})
+    call(student, 'POST', '/api/nutrition/weight', {'weightKg': 76})
+
+    lone_rel = connect(lone, trainer)
+    follow(lone, lone_rel)
+    call(trainer, 'PUT', f'/api/relationships/{lone_rel}/nutrition/target', {'kcal': 2100, 'proteinG': 140})
+    call(lone, 'POST', f'/api/relationships/{lone_rel}/end')
+    call(lone, 'POST', '/api/nutrition/weight', {'weightKg': 76})
+    print(f'TRAINER={newer}\nSTUDENT={lone}')
     sys.exit()
 code = call(trainer, 'POST', '/api/invites')['code']
 if KIND == 'invite':

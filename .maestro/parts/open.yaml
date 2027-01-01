@@ -6,6 +6,11 @@ appId: host.exp.exponent
     timeout: 240000
 - waitForAnimationToEnd
 # A session left from an earlier run meets an empty database and stops at the privacy gate.
+# The gate can show up a few seconds after the first screen, so give it a moment.
+- extendedWaitUntil:
+    visible: "Devam et"
+    timeout: 45000
+    optional: true
 - runFlow:
     when:
       visible: "Devam et"

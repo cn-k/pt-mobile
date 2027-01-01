@@ -38,6 +38,7 @@ appId: host.exp.exponent
 - tapOn: ".*Pilates.*"
 - assertVisible: "Bu derse katılıyorsun"
 - tapOn: "Dersten ayrıl"
+- tapOn: "Ayrıl" # the confirmation dialog
 - assertVisible: ".*0/10 kişi.*"
 - tapOn: "Katıl"
 - assertVisible: "Bu derse katılıyorsun"

@@ -28,11 +28,10 @@ appId: host.exp.exponent
 - tapOn: "Ölçüm ekle"
 - scrollUntilVisible:
     element: "Kilo \\(kg\\)"
-# Two columns: the Kilo box is under its label, above the next label and left of "Boy".
+# Two columns (Kilo, Yağ oranı): the Kilo box is the first element under its label.
 - tapOn:
     below: "Kilo \\(kg\\)"
-    above: "Yağ oranı \\(%\\)"
-    leftOf: "Boy \\(cm\\)"
+    index: 0
 - inputText: "70"
 - pressKey: Enter
 - scrollUntilVisible:
@@ -40,8 +39,9 @@ appId: host.exp.exponent
     speed: 80
     timeout: 60000
 - tapOn: "Kaydet"
-- assertVisible: ".*70.*kg.*"
-- back
+# Saving closes the form: back on the student page, the tile shows the value and the unit apart.
+- assertVisible: "Kilo \\(kg\\)"
+- assertVisible: "70"
 - scrollUntilVisible:
     element: "İzinler"
     speed: 80

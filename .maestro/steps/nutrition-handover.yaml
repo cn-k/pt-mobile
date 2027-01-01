@@ -1,0 +1,33 @@
+appId: host.exp.exponent
+---
+# After seed:nutrition: the new following trainer is asked about the earlier trainer's target and keeps it;
+# a student with no trainer is asked in the Nutrition tab and keeps it too.
+- runFlow: ../parts/open.yaml
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${TRAINER}" }
+- tapOn: "Öğrenciler"
+- tapOn: ".*Test Ogrenci.*"
+- scrollUntilVisible:
+    element: "Beslenme"
+    centerElement: true
+- tapOn: "Beslenme"
+- assertVisible: ".*kilosu 4 kg azaldı.*"
+- tapOn: "Aynı kalsın"
+- assertNotVisible: ".*kilosu 4 kg azaldı.*"
+- assertNotVisible: "Aynı kalsın"
+- back
+- back
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml
+
+- runFlow:
+    file: ../parts/sign-in.yaml
+    env: { EMAIL: "${STUDENT}" }
+- tapOn: "Beslenme"
+- assertVisible: "Hedefin güncellensin mi\\?"
+- assertVisible: ".*kilon 4 kg azaldı.*"
+- tapOn: "Aynı kalsın"
+- assertNotVisible: "Hedefin güncellensin mi\\?"
+- tapOn: "Profil"
+- runFlow: ../parts/sign-out.yaml

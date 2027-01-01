@@ -27,7 +27,8 @@ appId: host.exp.exponent
       EMAIL: "ogrenci-${output.run}@test.local"
       ROLE: "Hayır, ders alıyorum"
 - assertVisible: "Takvim"
-- assertNotVisible: "Programlar"
+# Students have the Programs tab too (their own programs); only Students is trainer-only.
+- tapOn: "Programlar"
 - assertNotVisible: "Öğrenciler"
 - tapOn: "Özetim"
 - tapOn: "Profil"

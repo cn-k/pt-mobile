@@ -12,9 +12,9 @@ Grup dersi (`feature/grup-dersi`); senaryo yaz ve telefonda çalıştır:
 - [x] Yöneticinin ders açıp hocayı seçmesi (senaryo: `gym-manager-class.sh`; telefonda geçti 2026-12-31)
 
 Yeniden çalıştır (`sql/` dosyaları değiştikten sonra çalışmadı):
-- [ ] `workout.sh`
-- [ ] `student.sh`
-- [ ] `all.sh` (bütün senaryolar): testlerden sonra zil, ölçüm ekleme sayfası, antrenman gelişimi, "+1 ders" ve Salon başlığı değişti
+- [x] `workout.sh` (geçti 2026-12-31)
+- [x] `student.sh` (geçti 2026-12-31)
+- [x] `all.sh` (bütün senaryolar): 2026-12-31, `feature/sureli-egzersiz`, A10. İlk turda 24'ün 19'u geçti; kalan 5'i eski kalmış test adımlarıydı, düzeltilip tek tek geçti (uygulama hatası yok)
 
 ## Canlıya almadan önce
 
@@ -63,6 +63,8 @@ Hesap ve diğer:
 
 Testlerden sonra eklenen özellikler (senaryosu yok):
 - [ ] Beslenme: hedef sihirbazı, yemek ekleme, hocanın onayı ve görünümü
+- [x] Beslenme: hoca değişince "Aynı kalsın" (yeni hoca ve hocasız öğrenci) (senaryo: `nutrition-handover.sh`; telefonda geçti 2026-12-31)
+- [ ] Beslenme hedefinde karbonhidratı elle girme, kalorinin uyması (elle)
 - [x] Kişisel antrenman: ekleme, "Yaptım", hocanın izinli görünümü (senaryo: `personal.sh`; telefonda geçti 2026-12-31)
 - [ ] Egzersizde Tekrar / Süre seçimi
 
